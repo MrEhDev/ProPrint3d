@@ -99,6 +99,19 @@ def sanitize_filename(name):
     clean = re.sub(r'[^\w\-]', '_', normalized).strip('_')
     return re.sub(r'_+', '_', clean) or "Catalogo"
 
+
+def _build_product_whatsapp_url(product, wa_phone, greeting, website_url, category_name=None):
+    """Genera la URL de WhatsApp pre-rellenada con el enlace web del producto para previsualizar su imagen."""
+    p_title = str(product.title or 'Pieza 3D')
+    if category_name:
+        intro = f"Hola {greeting}, me interesa la pieza '{p_title}' del catálogo de {category_name}."
+    else:
+        intro = f"Hola {greeting}, me interesa la pieza '{p_title}' del catálogo."
+    product_url = f"{website_url}{product.get_absolute_url()}" if product.slug else website_url
+    msg = f"{intro}\n\n{product_url}"
+    return f"https://wa.me/{wa_phone}?text={urllib.parse.quote(msg)}"
+
+
 def build_catalog_context(
     category_slug=None,
     category_slugs=None,
@@ -120,6 +133,7 @@ def build_catalog_context(
     whatsapp_display = branch.display_phone_national if branch else "621 042 622"
     location = branch.display_location if branch else "Lliçà d'Amunt (Barcelona, España)"
     greeting = branch.greeting_name if branch else "ProPrint3D"
+    website_url = "https://proprint3d.shop"
 
     static_dir = os.path.join(settings.BASE_DIR, 'static', 'images')
     logo_path = os.path.join(static_dir, 'logo_square.png')
@@ -189,8 +203,7 @@ def build_catalog_context(
             seen_product_ids.add(p.id)
 
             p_title = str(p.title or 'Pieza 3D')
-            msg = f"Hola {greeting}, me interesa la pieza '{p_title}' del catálogo de {cat.name}."
-            wa_url = f"https://wa.me/{wa_phone}?text={urllib.parse.quote(msg)}"
+            wa_url = _build_product_whatsapp_url(p, wa_phone, greeting, website_url, category_name=cat.name)
             qr_b64 = generate_qr_base64(wa_url)
 
             # Imagen optimizada del producto (con fallback a hero_b64)
@@ -251,8 +264,7 @@ def build_catalog_context(
             seen_product_ids.add(p.id)
 
             p_title = str(p.title or 'Pieza 3D')
-            msg = f"Hola {greeting}, me interesa la pieza '{p_title}' del catálogo."
-            wa_url = f"https://wa.me/{wa_phone}?text={urllib.parse.quote(msg)}"
+            wa_url = _build_product_whatsapp_url(p, wa_phone, greeting, website_url)
             qr_b64 = generate_qr_base64(wa_url)
             img_b64 = get_optimized_image_base64(p.main_image, max_dim=300, quality=75) or hero_b64
 
@@ -298,7 +310,6 @@ def build_catalog_context(
 
     general_wa_msg = f"Hola {greeting}, he visto vuestro catálogo y me gustaría solicitar información."
     general_wa_url = f"https://wa.me/{wa_phone}?text={urllib.parse.quote(general_wa_msg)}"
-    website_url = "https://proprint3d.shop"
 
     return {
         'category_name': display_title,

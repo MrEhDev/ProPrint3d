@@ -917,6 +917,56 @@ class CrmKanbanProductLinkTestCase(TestCase):
         self.assertEqual(detail_resp.status_code, 200)
 
 
+class CatalogPdfWhatsAppMessageTestCase(TestCase):
+    def test_catalog_pdf_whatsapp_message_includes_product_web_url(self):
+        import urllib.parse
+        from proprint3d.models import Category
+        from proprint3d.utils.catalog_pdf import build_catalog_context
+
+        branch, _ = Branch.objects.get_or_create(
+            slug="espana",
+            defaults={
+                "name": "España",
+                "whatsapp": "34621042622",
+                "greeting_name": "ProPrint3D",
+                "is_main": True,
+                "is_active": True,
+            },
+        )
+        cat = Category.objects.create(name="Llaveros", slug="llaveros")
+        prod_cat = Product.objects.create(
+            title="Llavero Copa Mundial",
+            slug="llavero-copa-mundial",
+            price=Decimal('7.50'),
+            is_active=True,
+        )
+        prod_cat.categories.add(cat)
+
+        prod_orphan = Product.objects.create(
+            title="Soporte Especial",
+            slug="soporte-especial",
+            price=Decimal('12.00'),
+            is_active=True,
+        )
+
+        ctx = build_catalog_context(branch=branch)
+        all_products = [p for page in ctx['pages'] for p in page['products']]
+        by_id = {p['id']: p for p in all_products}
+
+        cat_decoded = urllib.parse.unquote(by_id[prod_cat.id]['wa_url'])
+        self.assertIn(
+            "Hola ProPrint3D, me interesa la pieza 'Llavero Copa Mundial' del catálogo de Llaveros.\n\nhttps://proprint3d.shop/product/llavero-copa-mundial/",
+            cat_decoded,
+        )
+
+        orphan_decoded = urllib.parse.unquote(by_id[prod_orphan.id]['wa_url'])
+        self.assertIn(
+            "Hola ProPrint3D, me interesa la pieza 'Soporte Especial' del catálogo.\n\nhttps://proprint3d.shop/product/soporte-especial/",
+            orphan_decoded,
+        )
+
+
+
 
 
 
