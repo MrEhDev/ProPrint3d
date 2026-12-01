@@ -542,7 +542,18 @@
                                 {% for item in group.items %}
                                 <div class="text-sm text-gray-700 dark:text-gray-300 font-medium flex items-center gap-1.5 min-w-0" title="{{ item.description }}">
                                     <span class="text-gray-400 text-xs select-none flex-shrink-0">•</span>
+                                    {% if item.product and item.product.slug %}
+                                    <a href="{% url 'product_detail' item.product.slug %}"
+                                        onclick="event.stopPropagation();"
+                                        draggable="false"
+                                        class="inline-flex items-center gap-1 text-gray-700 dark:text-gray-300 hover:text-primary dark:hover:text-cyan-400 hover:underline underline-offset-2 min-w-0 transition cursor-pointer group/prodlink"
+                                        title="Ver detalle en catálogo: {{ item.product.title }}">
+                                        <span class="truncate min-w-0">{{ item.description }}</span>
+                                        <span class="text-[11px] text-primary dark:text-cyan-400 opacity-80 group-hover/prodlink:opacity-100 flex-shrink-0" aria-hidden="true">🔗</span>
+                                    </a>
+                                    {% else %}
                                     <span class="truncate min-w-0">{{ item.description }}</span>
+                                    {% endif %}
                                     {% if item.quantity > 1 %}<span class="text-xs text-gray-400 dark:text-gray-500 font-bold flex-shrink-0">x{{ item.quantity }}</span>{% endif %}
                                 </div>
                                 {% endfor %}
@@ -706,22 +717,37 @@
                         <!-- Piezas en esta columna (Arrastrables individualmente) -->
                         <div class="space-y-2 my-2.5">
                             {% for item in group.items %}
-                            <div class="p-2.5 rounded-xl bg-gray-50/90 dark:bg-gray-800/80 border border-gray-200/80 dark:border-gray-700/80 flex items-center justify-between gap-2 cursor-grab active:cursor-grabbing hover:border-primary hover:shadow-sm transition-all kanban-piece"
+                            <div class="p-2.5 rounded-xl bg-gray-50/90 dark:bg-gray-800/80 border border-gray-200/80 dark:border-gray-700/80 flex items-center justify-between gap-2 {% if item.product and item.product.slug %}cursor-pointer{% else %}cursor-grab{% endif %} active:cursor-grabbing hover:border-primary hover:shadow-sm transition-all kanban-piece"
                                 draggable="true" ondragstart="dragPiece(event)"
+                                {% if item.product and item.product.slug %}
+                                onclick="openKanbanPieceProduct(event, '{% url 'product_detail' item.product.slug %}')"
+                                data-product-url="{% url 'product_detail' item.product.slug %}"
+                                {% endif %}
                                 data-item-id="{{ item.id }}"
                                 data-order-id="{{ group.order.id }}"
                                 data-quantity="{{ item.quantity }}"
                                 data-completed="{{ item.completed_quantity|default:0 }}"
                                 data-unit-hours="{{ item.print_time_hours|default:0|unlocalize }}"
                                 data-unit-minutes="{{ item.print_time_minutes|default:0 }}"
-                                title="{{ item.description }}">
+                                title="{% if item.product and item.product.slug %}Ver detalle en catálogo: {{ item.product.title }}{% else %}{{ item.description }}{% endif %}">
                                 <div class="min-w-0 flex-1">
                                     <!-- Fila 1: Nombre de la pieza + Cantidad x100 junto al nombre -->
                                     <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
+                                        {% if item.product and item.product.slug %}
+                                        <a href="{% url 'product_detail' item.product.slug %}"
+                                            onclick="event.stopPropagation();"
+                                            draggable="false"
+                                            class="inline-flex items-center gap-1 text-sm font-bold text-gray-900 dark:text-white hover:text-primary dark:hover:text-cyan-400 hover:underline underline-offset-2 min-w-0 max-w-full transition cursor-pointer group/prodlink"
+                                            title="Ver detalle en catálogo: {{ item.product.title }}">
+                                            <span class="truncate min-w-0">{{ item.description }}</span>
+                                            <span class="text-xs text-primary dark:text-cyan-400 opacity-80 group-hover/prodlink:opacity-100 flex-shrink-0" aria-hidden="true">🔗</span>
+                                        </a>
+                                        {% else %}
                                         <span class="text-sm font-bold text-gray-900 dark:text-white truncate min-w-0"
                                             title="{{ item.description }}">
                                             {{ item.description }}
                                         </span>
+                                        {% endif %}
 
                                         <!-- Cantidad del pedido (siempre visible junto al nombre: x100, x5, etc.) -->
                                         <span class="text-xs px-2 py-0.5 rounded-lg bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200 font-black flex-shrink-0">
@@ -729,7 +755,7 @@
                                         </span>
 
                                         {% if item.display_notes %}
-                                        <span class="relative group/note inline-flex items-center text-sm text-amber-500 hover:text-amber-600 cursor-help select-none flex-shrink-0" onclick="event.stopPropagation();">
+                                        <span class="relative group/note inline-flex items-center text-sm text-amber-500 hover:text-amber-600 cursor-help select-none flex-shrink-0" onclick="event.stopPropagation();" data-no-card-nav>
                                             📝
                                             <span class="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 hidden group-hover/note:flex flex-col items-center z-[9999] min-w-[150px] max-w-[260px]">
                                                 <span class="bg-gray-900 text-white rounded-lg p-2 shadow-2xl border border-gray-700/80 w-full text-left leading-tight">
@@ -750,6 +776,7 @@
                                         {% if status_name == 'En proceso' %}
                                         <div class="inline-flex items-center gap-1 bg-white dark:bg-gray-900 p-1 rounded-xl border border-gray-200 dark:border-gray-700 shadow-2xs select-none flex-shrink-0"
                                             onclick="event.stopPropagation();"
+                                            data-no-card-nav
                                             title="Unidades ya fabricadas de {{ item.quantity }} (pulsa + al terminar una impresión)">
                                             <button type="button" onclick="adjustItemProgressLive({{ item.id }}, -1, this, event)"
                                                 class="w-8 h-8 flex items-center justify-center rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-100 font-black text-sm transition active:scale-90 shadow-2xs select-none"
@@ -2916,6 +2943,17 @@
         }
         if (cardElement.classList.contains('kanban-card-collapsible')) {
             cardElement.classList.toggle('is-collapsed');
+        }
+    }
+
+    function openKanbanPieceProduct(ev, url) {
+        if (isDraggingKanban || !url) return;
+        if (ev.target.closest('button, a, input, select, [data-no-card-nav]')) return;
+        ev.stopPropagation();
+        if (ev.ctrlKey || ev.metaKey || ev.button === 1) {
+            window.open(url, '_blank', 'noopener');
+        } else {
+            window.location.href = url;
         }
     }
 

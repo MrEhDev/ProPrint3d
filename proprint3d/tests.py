@@ -832,6 +832,92 @@ class WhatsAppCatalogFeedTestCase(TestCase):
         self.assertIn('attachment', resp['Content-Disposition'])
 
 
+class CrmKanbanProductLinkTestCase(TestCase):
+    def setUp(self):
+        self.client = Client()
+        self.staff_user = User.objects.create_user(
+            username="crm_staff",
+            password="testpassword123",
+            is_staff=True,
+            is_superuser=True,
+        )
+        self.branch, _ = Branch.objects.get_or_create(
+            slug="espana",
+            defaults={
+                "name": "España",
+                "is_main": True,
+                "is_active": True,
+            },
+        )
+        self.catalog_product = Product.objects.create(
+            title="Trofeo Copa 3D",
+            slug="trofeo-copa-3d",
+            description="Trofeo personalizado impreso en 3D.",
+            price=Decimal('25.00'),
+            is_active=True,
+        )
+
+    def test_kanban_catalog_product_cards_are_clickable(self):
+        order_active = Order.objects.create(
+            branch=self.branch,
+            client_name="Cliente Prueba",
+            order_date=datetime.date.today(),
+            status="En proceso",
+            price=Decimal('40.00'),
+        )
+        OrderItem.objects.create(
+            order=order_active,
+            product=self.catalog_product,
+            description="Trofeo Copa 3D",
+            quantity=1,
+            price=Decimal('25.00'),
+            status="En proceso",
+        )
+        OrderItem.objects.create(
+            order=order_active,
+            product=None,
+            description="Pieza A Medida Unica",
+            quantity=1,
+            price=Decimal('15.00'),
+            status="En proceso",
+        )
+
+        order_shipped = Order.objects.create(
+            branch=self.branch,
+            client_name="Cliente Enviado",
+            order_date=datetime.date.today(),
+            status="Enviado",
+            price=Decimal('25.00'),
+        )
+        OrderItem.objects.create(
+            order=order_shipped,
+            product=self.catalog_product,
+            description="Trofeo Copa 3D",
+            quantity=2,
+            price=Decimal('25.00'),
+            status="Enviado",
+        )
+
+        self.client.force_login(self.staff_user)
+        resp = self.client.get('/crm/')
+        self.assertEqual(resp.status_code, 200)
+        html = resp.content.decode('utf-8')
+
+        product_url = f"/product/{self.catalog_product.slug}/"
+        self.assertIn(f'href="{product_url}"', html)
+        self.assertIn(f"openKanbanPieceProduct(event, '{product_url}')", html)
+        self.assertIn(f'data-product-url="{product_url}"', html)
+        self.assertIn("Pieza A Medida Unica", html)
+
+        # La tarjeta de producto de catálogo aparece en vista full (En proceso + Enviado)
+        # y en vista compacta (Enviado), mientras la pieza a medida no recibe enlace
+        self.assertEqual(html.count(f"openKanbanPieceProduct(event, '{product_url}')"), 2)
+
+        detail_resp = self.client.get(product_url)
+        self.assertEqual(detail_resp.status_code, 200)
+
+
+
 
 
 
