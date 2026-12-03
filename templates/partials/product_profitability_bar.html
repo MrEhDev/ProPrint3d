@@ -1,3 +1,25 @@
+<!-- Descuentos rápidos sobre el total del pack (solo visible en modo Pack) -->
+<div id="pack-discount-bar"
+    class="hidden mb-2 flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-indigo-50/70 dark:bg-indigo-950/25 border border-indigo-200/80 dark:border-indigo-800/50 text-xs">
+    <span class="text-indigo-800 dark:text-indigo-300 font-semibold">
+        📦 Descuento pack (<span id="pack-discount-base-label">base</span> <strong id="pack-discount-base-val">€0.00</strong>):
+    </span>
+    <div class="flex flex-wrap items-center gap-1.5">
+        <button type="button" onclick="applyPackDiscount(10)" id="pack-disc-btn-10"
+            class="px-2 py-1 rounded-md bg-white dark:bg-gray-800 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-700 font-bold hover:bg-indigo-600 hover:text-white transition cursor-pointer">
+            -10% (<span class="pack-disc-total">€0.00</span>)
+        </button>
+        <button type="button" onclick="applyPackDiscount(15)" id="pack-disc-btn-15"
+            class="px-2 py-1 rounded-md bg-white dark:bg-gray-800 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-700 font-bold hover:bg-indigo-600 hover:text-white transition cursor-pointer">
+            -15% (<span class="pack-disc-total">€0.00</span>)
+        </button>
+        <button type="button" onclick="applyPackDiscount(20)" id="pack-disc-btn-20"
+            class="px-2 py-1 rounded-md bg-white dark:bg-gray-800 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-700 font-bold hover:bg-indigo-600 hover:text-white transition cursor-pointer">
+            -20% (<span class="pack-disc-total">€0.00</span>)
+        </button>
+    </div>
+</div>
+
 <!-- Línea discreta de rentabilidad (% ganancia y €/h con escala de colores del Kanban) -->
 <div id="product-profitability-card"
     class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-3 py-1.5 rounded-lg bg-gray-50/70 dark:bg-gray-800/40 border border-gray-200/70 dark:border-gray-700/60 text-xs text-gray-500 dark:text-gray-400">

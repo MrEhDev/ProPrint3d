@@ -135,12 +135,17 @@ document.addEventListener('DOMContentLoaded', function () {
             if (suggestionContainer) suggestionContainer.classList.add('hidden');
         }
         updateProfitability();
+        if (typeof updatePackDiscountBar === 'function') updatePackDiscountBar();
     }
 
     if (priceInput) {
         priceInput.addEventListener('input', () => {
+            const typedVal = parseFloat(priceInput.value) || 0;
+            if (typedVal > 0) manualPackBasePrice = typedVal;
+            else manualPackBasePrice = 0;
             syncStickyPrice();
             updateProfitability();
+            if (typeof updatePackDiscountBar === 'function') updatePackDiscountBar();
         });
         syncStickyPrice();
     }
@@ -153,18 +158,39 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     if (btnX25 && priceInput) {
-        btnX25.addEventListener('click', () => { priceInput.value = valX25.textContent; syncStickyPrice(); updateProfitability(); });
+        btnX25.addEventListener('click', () => {
+            priceInput.value = valX25.textContent;
+            manualPackBasePrice = parseFloat(valX25.textContent) || 0;
+            syncStickyPrice();
+            updateProfitability();
+            if (typeof updatePackDiscountBar === 'function') updatePackDiscountBar();
+        });
     }
     if (btnX30 && priceInput) {
-        btnX30.addEventListener('click', () => { priceInput.value = valX30.textContent; syncStickyPrice(); updateProfitability(); });
+        btnX30.addEventListener('click', () => {
+            priceInput.value = valX30.textContent;
+            manualPackBasePrice = parseFloat(valX30.textContent) || 0;
+            syncStickyPrice();
+            updateProfitability();
+            if (typeof updatePackDiscountBar === 'function') updatePackDiscountBar();
+        });
     }
     if (btnX40 && priceInput) {
-        btnX40.addEventListener('click', () => { priceInput.value = valX40.textContent; syncStickyPrice(); updateProfitability(); });
+        btnX40.addEventListener('click', () => {
+            priceInput.value = valX40.textContent;
+            manualPackBasePrice = parseFloat(valX40.textContent) || 0;
+            syncStickyPrice();
+            updateProfitability();
+            if (typeof updatePackDiscountBar === 'function') updatePackDiscountBar();
+        });
     }
 
     // ==========================================
     // CONSTRUCTOR DE PACKS (CATÁLOGO + PIEZAS PROPIAS)
     // ==========================================
+    let manualPackBasePrice = parseFloat(priceInput?.value) || 0;
+    let catalogPackIndividualTotal = 0;
+    let isAllCatalogPack = false;
     const packCatalog = {{ pack_catalog_json|default:"[]"|safe }};
     let packItems = [];
     try {
@@ -291,6 +317,53 @@ document.addEventListener('DOMContentLoaded', function () {
                 indivWrap.classList.add('hidden');
             }
         }
+
+        isAllCatalogPack = Boolean(allCatalog && individualTotal > 0);
+        catalogPackIndividualTotal = isAllCatalogPack ? individualTotal : 0;
+        updatePackDiscountBar();
+    }
+
+    function getPackDiscountBase() {
+        if (isAllCatalogPack && catalogPackIndividualTotal > 0) {
+            return { total: catalogPackIndividualTotal, label: 'sueltos' };
+        }
+        if (manualPackBasePrice > 0) {
+            return { total: manualPackBasePrice, label: 'total' };
+        }
+        const x30Val = (suggestionContainer && !suggestionContainer.classList.contains('hidden'))
+            ? (parseFloat(valX30?.textContent) || 0)
+            : 0;
+        if (x30Val > 0) {
+            return { total: x30Val, label: 'x3.0' };
+        }
+        return { total: 0, label: '' };
+    }
+
+    function updatePackDiscountBar() {
+        const bar = document.getElementById('pack-discount-bar');
+        if (!bar) return;
+        if (!isPackCheckbox || !isPackCheckbox.checked) {
+            bar.classList.add('hidden');
+            return;
+        }
+        const base = getPackDiscountBase();
+        if (base.total <= 0) {
+            bar.classList.add('hidden');
+            return;
+        }
+        const labelEl = document.getElementById('pack-discount-base-label');
+        const valEl = document.getElementById('pack-discount-base-val');
+        if (labelEl) labelEl.textContent = base.label;
+        if (valEl) valEl.textContent = `€${base.total.toFixed(2)}`;
+        [10, 15, 20].forEach(pct => {
+            const btn = document.getElementById(`pack-disc-btn-${pct}`);
+            const span = btn ? btn.querySelector('.pack-disc-total') : null;
+            if (span) {
+                span.textContent = `€${(base.total * (1 - pct / 100)).toFixed(2)}`;
+            }
+        });
+        bar.dataset.total = base.total.toFixed(2);
+        bar.classList.remove('hidden');
     }
 
     function renderPackItems() {
@@ -387,6 +460,7 @@ document.addEventListener('DOMContentLoaded', function () {
             renderPackItems();
         } else {
             serializePackItems();
+            updatePackDiscountBar();
         }
     };
 
@@ -480,8 +554,8 @@ document.addEventListener('DOMContentLoaded', function () {
     };
 
     window.applyPackDiscount = function (pct) {
-        const indivWrap = document.getElementById('pack-individual-wrap');
-        const total = parseFloat(indivWrap?.dataset.total || '0');
+        const bar = document.getElementById('pack-discount-bar');
+        const total = parseFloat(bar?.dataset.total || '0');
         if (total > 0 && priceInput) {
             priceInput.value = (total * (1 - pct / 100)).toFixed(2);
             syncStickyPrice();
