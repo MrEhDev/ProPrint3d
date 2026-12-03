@@ -86,12 +86,25 @@ class ProductFromCalcForm(forms.ModelForm):
         label="Más imágenes (Galería)",
         required=False
     )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['description'].required = False
+
+    def clean(self):
+        cleaned = super().clean()
+        desc = (cleaned.get('description') or '').strip()
+        is_pack = bool(cleaned.get('is_pack'))
+        if not desc and not is_pack:
+            self.add_error('description', 'Este campo es obligatorio.')
+        return cleaned
     
     class Meta:
         model = Product
-        fields = ['title', 'categories', 'new_category', 'description', 'price', 'is_on_sale', 'sale_price', 'is_active', 'weight_grams', 'print_time_hours', 'print_time_minutes', 'extra_costs', 'dimensions', 'makerworld_url', 'main_image', 'model_file']
+        fields = ['title', 'is_pack', 'categories', 'new_category', 'description', 'price', 'is_on_sale', 'sale_price', 'is_active', 'weight_grams', 'print_time_hours', 'print_time_minutes', 'extra_costs', 'dimensions', 'makerworld_url', 'main_image', 'model_file']
         widgets = {
             'title': forms.TextInput(attrs={'class': 'form-input w-full rounded-md bg-gray-800 text-white border-gray-600 focus:border-cyan-500'}),
+            'is_pack': forms.CheckboxInput(attrs={'class': 'hidden', 'id': 'id_is_pack'}),
             'description': forms.Textarea(attrs={'class': 'form-textarea w-full rounded-md bg-gray-800 text-white border-gray-600 focus:border-cyan-500', 'rows': 3, 'required': False}),
             'price': forms.NumberInput(attrs={'class': 'form-input w-full rounded-md bg-gray-800 text-white border-gray-600 focus:border-cyan-500', 'step': '0.01'}),
             'is_on_sale': forms.CheckboxInput(attrs={'class': 'form-checkbox h-5 w-5 text-cyan-600 bg-gray-800 border-gray-600 rounded focus:ring-cyan-500 focus:ring-offset-gray-900', 'required': False}),

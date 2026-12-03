@@ -33,7 +33,7 @@ def staff_member_required(view_func):
 # Utilidades PDF
 import io
 
-from .models import Category, Product, Quote, QuoteItem, Order, OrderItem, ProductImage, Review, Cart, CartItem, Customer, Branch, Filament, TrophyGalleryItem
+from .models import Category, Product, Quote, QuoteItem, Order, OrderItem, ProductImage, ProductPackItem, Review, Cart, CartItem, Customer, Branch, Filament, TrophyGalleryItem
 from .forms import CalculatorForm, ProductFromCalcForm, ScraperForm, QuoteForm
 from .utils.calculator import calculate_print_costs
 from .utils.scraper import scrape_makerworld
@@ -205,10 +205,11 @@ def delete_trophy_gallery_item_api(request, item_id):
 def product_detail_view(request, slug):
     """Muestra detalles extendidos de una pieza del catálogo."""
     # Admins pueden ver productos ocultos (is_active=False)
+    base_qs = Product.objects.prefetch_related('categories', 'pack_items__product')
     if request.user.is_staff:
-        product = get_object_or_404(Product.objects.prefetch_related('categories'), slug=slug)
+        product = get_object_or_404(base_qs, slug=slug)
     else:
-        product = get_object_or_404(Product.objects.prefetch_related('categories'), slug=slug, is_active=True)
+        product = get_object_or_404(base_qs, slug=slug, is_active=True)
         
     related_products = []
     if product.categories.exists():
@@ -240,6 +241,141 @@ def product_detail_view(request, slug):
     }
     return render(request, 'product_detail.html', context)
 
+def _build_pack_catalog_json(exclude_product_id=None):
+    """Serializa los productos simples disponibles para componer packs."""
+    qs = Product.objects.filter(is_pack=False).order_by('title')
+    if exclude_product_id:
+        qs = qs.exclude(id=exclude_product_id)
+    items = []
+    for p in qs:
+        items.append({
+            'id': p.id,
+            'title': p.title,
+            'price': float(p.effective_price or 0),
+            'weight_grams': float(p.weight_grams or 0),
+            'print_time_hours': float(p.print_time_hours or 0),
+            'print_time_minutes': int(p.print_time_minutes or 0),
+            'extra_costs': float(p.extra_costs or 0),
+            'image_url': p.main_image.url if p.main_image else None,
+            'is_active': bool(p.is_active),
+        })
+    return json.dumps(items)
+
+
+def _serialize_pack_items(product):
+    """Serializa las piezas actuales de un pack para el formulario de edición."""
+    if not product or not product.pk:
+        return '[]'
+    rows = []
+    for it in product.pack_items.select_related('product').all():
+        rows.append({
+            'product_id': it.product_id,
+            'title': it.title,
+            'quantity': int(it.quantity or 1),
+            'weight_grams': float(it.weight_grams or 0),
+            'print_time_hours': float(it.print_time_hours or 0),
+            'print_time_minutes': int(it.print_time_minutes or 0),
+            'extra_costs': float(it.extra_costs or 0),
+            'unit_price': float(it.product.effective_price) if (it.product and it.product.effective_price is not None) else None,
+            'image_url': it.product.main_image.url if (it.product and it.product.main_image) else None,
+        })
+    return json.dumps(rows)
+
+
+def _save_pack_items_for_product(product, raw_pack_items):
+    """Guarda o limpia las piezas de un pack y sincroniza sus métricas agregadas si faltan."""
+    product.pack_items.all().delete()
+    if not product.is_pack:
+        return
+
+    try:
+        parsed = json.loads(raw_pack_items) if raw_pack_items else []
+    except (ValueError, TypeError):
+        parsed = []
+
+    if not isinstance(parsed, list):
+        parsed = []
+
+    total_weight = 0.0
+    total_mins = 0.0
+    total_extra = decimal.Decimal('0.00')
+    created_items = []
+
+    for idx, item in enumerate(parsed):
+        if not isinstance(item, dict):
+            continue
+        prod_id = item.get('product_id')
+        linked_prod = None
+        if prod_id:
+            try:
+                linked_prod = Product.objects.filter(id=int(prod_id), is_pack=False).exclude(id=product.id).first()
+            except (ValueError, TypeError):
+                linked_prod = None
+
+        title = (item.get('title') or '').strip() or (linked_prod.title if linked_prod else '')
+        if not title:
+            continue
+
+        try:
+            qty = max(1, int(item.get('quantity') or 1))
+        except (ValueError, TypeError):
+            qty = 1
+
+        try:
+            w = float(item.get('weight_grams') if item.get('weight_grams') not in (None, '') else (linked_prod.weight_grams if linked_prod else 0) or 0)
+        except (ValueError, TypeError):
+            w = 0.0
+
+        try:
+            h = float(item.get('print_time_hours') if item.get('print_time_hours') not in (None, '') else (linked_prod.print_time_hours if linked_prod else 0) or 0)
+        except (ValueError, TypeError):
+            h = 0.0
+
+        try:
+            m = int(item.get('print_time_minutes') if item.get('print_time_minutes') not in (None, '') else (linked_prod.print_time_minutes if linked_prod else 0) or 0)
+        except (ValueError, TypeError):
+            m = 0
+
+        try:
+            raw_ext = item.get('extra_costs') if item.get('extra_costs') not in (None, '') else (linked_prod.extra_costs if linked_prod else 0)
+            ext = decimal.Decimal(str(raw_ext or 0).replace(',', '.'))
+        except Exception:
+            ext = decimal.Decimal('0.00')
+
+        created_item = ProductPackItem.objects.create(
+            pack=product,
+            product=linked_prod,
+            title=title[:200],
+            quantity=qty,
+            weight_grams=w,
+            print_time_hours=h,
+            print_time_minutes=m,
+            extra_costs=ext,
+            order=idx,
+        )
+        created_items.append(created_item)
+        total_weight += w * qty
+        total_mins += (h * 60 + m) * qty
+        total_extra += ext * qty
+
+    update_fields = []
+    if created_items and (product.weight_grams is None and product.print_time_hours is None and product.print_time_minutes is None):
+        mins_int = int(round(total_mins))
+        product.weight_grams = round(total_weight, 2)
+        product.print_time_hours = float(mins_int // 60)
+        product.print_time_minutes = int(mins_int % 60)
+        product.extra_costs = total_extra
+        update_fields.extend(['weight_grams', 'print_time_hours', 'print_time_minutes', 'extra_costs'])
+
+    if created_items and not (product.description or '').strip():
+        lines = [f"- {it.quantity}x {it.title}" for it in created_items]
+        product.description = "Incluye:\n" + "\n".join(lines)
+        update_fields.append('description')
+
+    if update_fields:
+        product.save(update_fields=update_fields)
+
+
 # =====================================================================
 # VISTA: product_edit_view
 # Propósito: Permite al admin editar un producto desde el frontend.
@@ -254,6 +390,7 @@ def product_edit_view(request, slug):
             product = form.save(commit=False)
             product.save()
             form.save_m2m()
+            _save_pack_items_for_product(product, request.POST.get('pack_items_json', '[]'))
             
             new_category_str = form.cleaned_data.get('new_category', '')
             if new_category_str:
@@ -272,10 +409,17 @@ def product_edit_view(request, slug):
                 )
             
             return redirect('product_detail', slug=product.slug)
+        pack_items_json = request.POST.get('pack_items_json', '[]')
     else:
         form = ProductFromCalcForm(instance=product)
+        pack_items_json = _serialize_pack_items(product)
         
-    return render(request, 'product_edit.html', {'form': form, 'product': product})
+    return render(request, 'product_edit.html', {
+        'form': form,
+        'product': product,
+        'pack_catalog_json': _build_pack_catalog_json(exclude_product_id=product.id),
+        'initial_pack_items_json': pack_items_json,
+    })
 
 # =====================================================================
 # VISTA: admin_dashboard_view
@@ -295,6 +439,7 @@ def admin_dashboard_view(request):
     
     calculation_result = None
     scraped_data = None
+    initial_pack_items_json = '[]'
     
     if request.method == 'POST':
         # Acción 1: Calcular Costes
@@ -335,10 +480,12 @@ def admin_dashboard_view(request):
         # Acción 3: Guardar nuevo Producto desde el Dashboard
         elif 'save_product' in request.POST:
             product_form_post = ProductFromCalcForm(request.POST, request.FILES)
+            initial_pack_items_json = request.POST.get('pack_items_json', '[]')
             if product_form_post.is_valid():
                 product = product_form_post.save(commit=False)
                 product.save()
                 product_form_post.save_m2m()
+                _save_pack_items_for_product(product, initial_pack_items_json)
                 
                 new_category_str = product_form_post.cleaned_data.get('new_category', '')
                 if new_category_str:
@@ -366,6 +513,8 @@ def admin_dashboard_view(request):
         'product_form': product_form,
         'calculation_result': calculation_result,
         'scraped_data': scraped_data,
+        'pack_catalog_json': _build_pack_catalog_json(),
+        'initial_pack_items_json': initial_pack_items_json,
     }
     return render(request, 'admin_dashboard.html', context)
 
@@ -848,6 +997,54 @@ import datetime
 from django.http import JsonResponse
 import json
 
+
+def _resolve_crm_branch(request, explicit_slug=None, explicit_id=None, allow_all=False):
+    """Resuelve la sede activa en el CRM respetando el aislamiento de usuarios de sucursal."""
+    user_branch = None
+    if hasattr(request.user, 'profile') and request.user.profile.branch:
+        user_branch = request.user.profile.branch
+
+    if not request.user.is_superuser:
+        return user_branch or Branch.objects.filter(is_main=True, is_active=True).first()
+
+    if explicit_id:
+        b = Branch.objects.filter(id=explicit_id, is_active=True).first()
+        if b:
+            return b
+
+    slug = (
+        explicit_slug
+        or request.GET.get('branch')
+        or request.session.get('crm_branch_slug')
+        or request.session.get('branch_slug', 'espana')
+    )
+    slug = str(slug).strip().lower()
+    if allow_all and slug == 'all':
+        return None
+
+    branch = Branch.objects.filter(slug=slug, is_active=True).first()
+    if not branch:
+        branch = Branch.objects.filter(is_main=True, is_active=True).first() or Branch.objects.first()
+    return branch
+
+
+def _filter_customers_by_branch(queryset, branch):
+    """Filtra clientes por sede; los registros legacy sin sede solo se ven en la sede principal."""
+    if branch is None:
+        return queryset
+    if branch.is_main:
+        return queryset.filter(Q(branch=branch) | Q(branch__isnull=True))
+    return queryset.filter(branch=branch)
+
+
+def _customer_matches_branch(customer, branch):
+    """Comprueba si un cliente pertenece a la sede dada."""
+    if not customer or not branch:
+        return bool(customer)
+    if customer.branch_id == branch.id:
+        return True
+    return customer.branch_id is None and branch.is_main
+
 @staff_member_required
 def crm_dashboard_view(request):
     """
@@ -1126,7 +1323,7 @@ def crm_dashboard_view(request):
         'platform_choices': Order.PLATFORM_CHOICES,
         'shipping_choices': Order.SHIPPING_CHOICES,
         'correos_services': CORREOS_SERVICES,
-        'customers': (Customer.objects.filter(Q(branch=selected_branch) | Q(branch__isnull=True)) if selected_branch else Customer.objects.all()).order_by('-updated_at')[:50],
+        'customers': _filter_customers_by_branch(Customer.objects.all(), selected_branch).order_by('-updated_at')[:50],
         'products_with_id': products_with_id,
         'products_json': json.dumps(products_with_id, default=str),
         'categories': Category.objects.all().order_by('name'),
@@ -1403,10 +1600,13 @@ def update_order_full_api(request, order_id):
             if 'include_shipping_in_total' in data:
                 order.include_shipping_in_total = bool(data['include_shipping_in_total'])
             
+            order_branch = order.branch or Branch.objects.filter(is_main=True, is_active=True).first()
+
             # Cliente habitual / recurrente
             customer_id = data.get('customer_id')
             if customer_id:
-                order.customer = Customer.objects.filter(id=customer_id).first()
+                cand_customer = Customer.objects.filter(id=customer_id).first()
+                order.customer = cand_customer if _customer_matches_branch(cand_customer, order_branch) else None
             elif 'customer_id' in data and data['customer_id'] is None:
                 order.customer = None
                 
@@ -1456,10 +1656,16 @@ def update_order_full_api(request, order_id):
             # Guardar / actualizar en base de datos de Clientes si se solicita
             if data.get('save_as_customer'):
                 cust = order.customer
+                if cust and not _customer_matches_branch(cust, order_branch):
+                    cust = None
                 if not cust and order.client_name:
-                    cust = Customer.objects.filter(name__iexact=order.client_name).first()
+                    cust = _filter_customers_by_branch(Customer.objects.all(), order_branch).filter(
+                        name__iexact=order.client_name
+                    ).first()
                 if not cust:
-                    cust = Customer(name=order.client_name)
+                    cust = Customer(name=order.client_name, branch=order_branch)
+                if not cust.branch and order_branch:
+                    cust.branch = order_branch
                 
                 # Actualizar campos de contacto y envío en la ficha de cliente
                 cust.name = order.client_name
@@ -1916,11 +2122,16 @@ def order_create_view(request):
         if not assigned_branch:
             assigned_branch = Branch.objects.filter(is_main=True).first()
 
+        if customer and not _customer_matches_branch(customer, assigned_branch):
+            customer = None
+
         if save_as_cust and client_name:
             if not customer:
-                customer = Customer.objects.filter(name__iexact=client_name).first()
+                customer = _filter_customers_by_branch(Customer.objects.all(), assigned_branch).filter(
+                    name__iexact=client_name
+                ).first()
             if not customer:
-                customer = Customer(name=client_name)
+                customer = Customer(name=client_name, branch=assigned_branch)
             customer.name = client_name
             if not customer.branch:
                 customer.branch = assigned_branch
@@ -2116,7 +2327,7 @@ def order_create_view(request):
         'products_json': json.dumps(products_with_id, default=str),
         'payment_methods': [c[0] for c in Order.PAYMENT_METHOD_CHOICES],
         'correos_services': CORREOS_SERVICES,
-        'customers': Customer.objects.all().order_by('-updated_at')[:50],
+        'customers': _filter_customers_by_branch(Customer.objects.all(), target_branch).order_by('-updated_at')[:50],
         'target_branch': target_branch,
         'branch_filaments': branch_filaments,
         'filaments_json': filaments_json,
@@ -2314,12 +2525,19 @@ def order_thermal_label_view(request, order_id):
 def api_customers_search(request):
     """
     API JSON para autocompletado y búsqueda en tiempo real de clientes habituales.
+    Filtra por la sede activa para mantener listas separadas entre sedes.
     Permite buscar por nombre, teléfono (flexible ignorando formato/espacios), email,
     ciudad, código postal o dirección.
     """
     import re
     q = request.GET.get('q', '').strip()
-    customers_qs = Customer.objects.all()
+    selected_branch = _resolve_crm_branch(
+        request,
+        explicit_slug=(request.GET.get('branch') or '').strip().lower() or None,
+        explicit_id=request.GET.get('branch_id'),
+        allow_all=True,
+    )
+    customers_qs = _filter_customers_by_branch(Customer.objects.select_related('branch'), selected_branch)
     if q:
         digits = re.sub(r'\D', '', q)
         q_filter = (
@@ -2332,7 +2550,7 @@ def api_customers_search(request):
         )
         if len(digits) >= 3:
             # Buscar clientes cuyo teléfono contenga los dígitos buscados sin importar espacios ni caracteres
-            all_recent = list(Customer.objects.all().order_by('-updated_at')[:300])
+            all_recent = list(customers_qs.order_by('-updated_at')[:300])
             phone_matched_ids = [
                 c.id for c in all_recent
                 if c.phone and digits in re.sub(r'\D', '', c.phone)
@@ -2359,6 +2577,8 @@ def api_customers_search(request):
             'province': c.province or '',
             'notes': c.notes or '',
             'full_address': c.full_address,
+            'branch_slug': c.branch.slug if c.branch else '',
+            'branch_name': c.branch.name if c.branch else '',
             'order_count': c.total_orders,
             'total_spent': float(c.total_spent or 0.0),
         })
@@ -2369,7 +2589,7 @@ def api_customers_search(request):
 @staff_member_required
 def api_customer_save(request):
     """
-    API JSON para crear o actualizar un cliente habitual.
+    API JSON para crear o actualizar un cliente habitual en su sede correspondiente.
     """
     if request.method != 'POST':
         return JsonResponse({'success': False, 'error': 'Método no permitido.'}, status=405)
@@ -2380,11 +2600,22 @@ def api_customer_save(request):
         name = data.get('name', '').strip()
         if not name:
             return JsonResponse({'success': False, 'error': 'El nombre del cliente es obligatorio.'}, status=400)
+
+        target_branch = _resolve_crm_branch(
+            request,
+            explicit_slug=(data.get('branch_slug') or data.get('branch') or '').strip().lower() or None,
+            explicit_id=data.get('branch_id'),
+            allow_all=False,
+        )
             
         if cust_id:
             customer = get_object_or_404(Customer, id=cust_id)
+            if not request.user.is_superuser and not _customer_matches_branch(customer, target_branch):
+                return JsonResponse({'success': False, 'error': 'No tienes permisos para modificar clientes de otra sede.'}, status=403)
+            if not customer.branch and target_branch:
+                customer.branch = target_branch
         else:
-            customer = Customer()
+            customer = Customer(branch=target_branch)
             
         customer.name = name
         customer.phone = data.get('phone', '').strip()
@@ -2409,6 +2640,8 @@ def api_customer_save(request):
                 'province': customer.province,
                 'notes': customer.notes,
                 'full_address': customer.full_address,
+                'branch_slug': customer.branch.slug if customer.branch else '',
+                'branch_name': customer.branch.name if customer.branch else '',
             }
         })
     except Exception as e:

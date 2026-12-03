@@ -2308,6 +2308,7 @@
                     <div>
                         <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">📍 Sede del Pedido</label>
                         <select id="edit-order-branch"
+                            onchange="clearCustomerSelection('edit')"
                             class="w-full text-sm p-2.5 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white font-bold focus:ring-2 focus:ring-primary/20 focus:border-primary">
                             {% for b in crm_branches %}
                             <option value="{{ b.slug }}">{{ b.name }}</option>
@@ -5646,7 +5647,10 @@
         }
 
         customerSearchTimeout = setTimeout(() => {
-            fetch(`/crm/api/customers/search/?q=${encodeURIComponent(query.trim())}`)
+            const branchEl = document.getElementById(`${mode}-order-branch`);
+            const branchSlug = branchEl ? branchEl.value : '{{ selected_branch_slug|default:"espana"|escapejs }}';
+            const branchParam = branchSlug ? `&branch=${encodeURIComponent(branchSlug)}` : '';
+            fetch(`/crm/api/customers/search/?q=${encodeURIComponent(query.trim())}${branchParam}`)
                 .then(res => res.json())
                 .then(data => {
                     if (data.success && data.customers && data.customers.length > 0) {

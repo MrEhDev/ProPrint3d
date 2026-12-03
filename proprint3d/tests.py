@@ -520,9 +520,9 @@ class BranchMultiSiteTestCase(TestCase):
         self.assertNotContains(crm_espana, "Cliente Canarias Especial")
 
     def test_api_customers_search_live_filtering(self):
-        """Verifica que el buscador de clientes en agenda filtre en vivo por nombre y teléfono sin errores."""
+        """Verifica que el buscador de clientes en agenda filtre en vivo por nombre y teléfono respetando la sede."""
         self.client.force_login(self.superadmin)
-        customer = Customer.objects.create(
+        Customer.objects.create(
             name="Laura Sanchez",
             phone="+34 654 32 10 98",
             email="laura@test.es",
@@ -531,19 +531,128 @@ class BranchMultiSiteTestCase(TestCase):
             branch=self.branch_canarias
         )
 
-        # Búsqueda por nombre
-        res_name = self.client.get('/crm/api/customers/search/?q=Laura')
+        # Búsqueda por nombre en Canarias
+        res_name = self.client.get('/crm/api/customers/search/?q=Laura&branch=canarias')
         self.assertEqual(res_name.status_code, 200)
         data_name = res_name.json()
         self.assertTrue(data_name['success'])
         self.assertTrue(any(c['name'] == 'Laura Sanchez' for c in data_name['customers']))
 
-        # Búsqueda por dígitos de teléfono
-        res_phone = self.client.get('/crm/api/customers/search/?q=654321')
+        # Búsqueda por dígitos de teléfono en Canarias
+        res_phone = self.client.get('/crm/api/customers/search/?q=654321&branch=canarias')
         self.assertEqual(res_phone.status_code, 200)
         data_phone = res_phone.json()
         self.assertTrue(data_phone['success'])
         self.assertTrue(any(c['name'] == 'Laura Sanchez' for c in data_phone['customers']))
+
+        # En España NO debe aparecer el cliente de Canarias (ni por nombre ni por teléfono)
+        res_esp = self.client.get('/crm/api/customers/search/?q=Laura&branch=espana')
+        self.assertFalse(any(c['name'] == 'Laura Sanchez' for c in res_esp.json()['customers']))
+        res_esp_phone = self.client.get('/crm/api/customers/search/?q=654321&branch=espana')
+        self.assertFalse(any(c['name'] == 'Laura Sanchez' for c in res_esp_phone.json()['customers']))
+
+    def test_crm_customers_isolated_between_espana_and_canarias(self):
+        """España y Canarias mantienen listas de clientes completamente separadas en vistas, API y guardado."""
+        import json
+
+        cust_esp = Customer.objects.create(
+            name="Cliente Compartido",
+            phone="600111222",
+            city="Barcelona",
+            branch=self.branch_espana,
+        )
+        cust_can = Customer.objects.create(
+            name="Cliente Exclusivo Canarias",
+            phone="699333444",
+            city="La Laguna",
+            branch=self.branch_canarias,
+        )
+
+        # 1. Contexto de crm_dashboard y order_create aislado por sede
+        self.client.force_login(self.superadmin)
+        crm_esp = self.client.get('/crm/?branch=espana')
+        esp_cust_ids = {c.id for c in crm_esp.context['customers']}
+        self.assertIn(cust_esp.id, esp_cust_ids)
+        self.assertNotIn(cust_can.id, esp_cust_ids)
+
+        crm_can = self.client.get('/crm/?branch=canarias')
+        can_cust_ids = {c.id for c in crm_can.context['customers']}
+        self.assertIn(cust_can.id, can_cust_ids)
+        self.assertNotIn(cust_esp.id, can_cust_ids)
+
+        new_order_can = self.client.get('/crm/order/new/?branch=canarias')
+        new_can_ids = {c.id for c in new_order_can.context['customers']}
+        self.assertIn(cust_can.id, new_can_ids)
+        self.assertNotIn(cust_esp.id, new_can_ids)
+
+        # 2. Guardar cliente con el mismo nombre desde pedido en Canarias crea un registro independiente en Canarias
+        post_data = {
+            'client_name': 'Cliente Compartido',
+            'client_phone': '699000111',
+            'order_date': str(datetime.date.today()),
+            'status': 'Presupuestado',
+            'branch_slug': 'canarias',
+            'pieces_json': json.dumps([{
+                'description': 'Pieza Tenerife',
+                'quantity': 1,
+                'unit_price': 15.0,
+                'price': 15.0,
+            }]),
+            'save_as_customer': 'true',
+        }
+        resp_create = self.client.post('/crm/order/new/', post_data)
+        self.assertEqual(resp_create.status_code, 302)
+
+        same_name_customers = Customer.objects.filter(name='Cliente Compartido')
+        self.assertEqual(same_name_customers.count(), 2)
+        self.assertTrue(same_name_customers.filter(branch=self.branch_espana, phone='600111222').exists())
+        self.assertTrue(same_name_customers.filter(branch=self.branch_canarias, phone='699000111').exists())
+
+        # 3. Editar pedido de Canarias con save_as_customer crea/actualiza cliente en Canarias, no en España
+        resp_edit = self.client.post(
+            f'/crm/api/order/{self.order_can.id}/edit/',
+            data=json.dumps({
+                'client_name': 'Nuevo Cliente Editado Canarias',
+                'client_phone': '688777666',
+                'save_as_customer': True,
+                'order_date': str(datetime.date.today()),
+                'pieces': [{
+                    'description': 'Pieza Editada',
+                    'quantity': 1,
+                    'unit_price': 20.0,
+                    'price': 20.0,
+                }],
+            }),
+            content_type='application/json',
+        )
+        self.assertEqual(resp_edit.status_code, 200)
+        self.assertTrue(resp_edit.json()['success'])
+        edited_cust = Customer.objects.filter(name='Nuevo Cliente Editado Canarias').first()
+        self.assertIsNotNone(edited_cust)
+        self.assertEqual(edited_cust.branch, self.branch_canarias)
+
+        # 4. Usuario admin de Canarias solo ve/busca/guarda clientes de Canarias aunque pida otra sede
+        self.client.force_login(self.canarias_user)
+        search_attempt = self.client.get('/crm/api/customers/search/?q=Cliente&branch=espana')
+        self.assertEqual(search_attempt.status_code, 200)
+        returned_names = [c['name'] for c in search_attempt.json()['customers']]
+        self.assertIn('Cliente Exclusivo Canarias', returned_names)
+        self.assertNotIn('Barcelona', [c['city'] for c in search_attempt.json()['customers']])
+
+        save_new = self.client.post(
+            '/crm/api/customers/save/',
+            data=json.dumps({'name': 'Directo Canarias API', 'city': 'Adeje'}),
+            content_type='application/json',
+        )
+        self.assertEqual(save_new.status_code, 200)
+        self.assertEqual(save_new.json()['customer']['branch_slug'], 'canarias')
+
+        forbidden_edit = self.client.post(
+            '/crm/api/customers/save/',
+            data=json.dumps({'id': cust_esp.id, 'name': 'Hack España'}),
+            content_type='application/json',
+        )
+        self.assertEqual(forbidden_edit.status_code, 403)
 
     def test_order_quote_pdf_canarias_branch_data(self):
         """Verifica que el presupuesto en PDF para un pedido de Canarias muestre la sede, teléfono y ubicación de Canarias."""
@@ -964,6 +1073,176 @@ class CatalogPdfWhatsAppMessageTestCase(TestCase):
             "Hola ProPrint3D, me interesa la pieza 'Soporte Especial' del catálogo.\n\nhttps://proprint3d.shop/product/soporte-especial/",
             orphan_decoded,
         )
+
+
+class ProductPackTestCase(TestCase):
+    def setUp(self):
+        self.client = Client()
+        self.staff_user = User.objects.create_user(
+            username="pack_admin",
+            password="testpassword123",
+            is_staff=True,
+            is_superuser=True,
+        )
+        self.base_product = Product.objects.create(
+            title="Llavero Base",
+            slug="llavero-base",
+            description="Llavero individual del catálogo.",
+            price=Decimal('10.00'),
+            weight_grams=15.0,
+            print_time_hours=0.0,
+            print_time_minutes=45,
+            extra_costs=Decimal('0.50'),
+            is_active=True,
+        )
+
+    def test_admin_dashboard_renders_pack_builder_and_subtle_metrics(self):
+        self.client.force_login(self.staff_user)
+        resp = self.client.get('/dashboard/')
+        self.assertEqual(resp.status_code, 200)
+        html = resp.content.decode('utf-8')
+        self.assertIn('id="pack-builder-section"', html)
+        self.assertIn('id="product-margin-badge"', html)
+        self.assertIn('id="kpi-product-hourly"', html)
+        self.assertIn('Llavero Base', html)
+
+    def test_create_mixed_pack_with_catalog_and_custom_pieces(self):
+        import json
+        from proprint3d.models import ProductPackItem
+
+        self.client.force_login(self.staff_user)
+        pack_items = [
+            {
+                'product_id': self.base_product.id,
+                'title': 'Llavero Base',
+                'quantity': 2,
+                'weight_grams': 15.0,
+                'print_time_hours': 0,
+                'print_time_minutes': 45,
+                'extra_costs': 0.50,
+            },
+            {
+                'product_id': None,
+                'title': 'Caja Personalizada Sin Catálogo',
+                'quantity': 1,
+                'weight_grams': 35.0,
+                'print_time_hours': 1,
+                'print_time_minutes': 20,
+                'extra_costs': 1.50,
+            },
+        ]
+        resp = self.client.post('/dashboard/', {
+            'save_product': '1',
+            'title': 'Pack Mixto Especial',
+            'is_pack': 'on',
+            'description': 'Pack con producto de catálogo y pieza exclusiva.',
+            'price': '24.90',
+            'is_active': 'on',
+            'pack_items_json': json.dumps(pack_items),
+        })
+        self.assertEqual(resp.status_code, 302)
+
+        pack = Product.objects.filter(title='Pack Mixto Especial').first()
+        self.assertIsNotNone(pack)
+        self.assertTrue(pack.is_pack)
+        self.assertEqual(pack.pack_items.count(), 2)
+        # Peso agregado: 2*15 + 1*35 = 65g; Tiempo: 2*45m + 80m = 170m = 2h 50m; Extras: 2*0.50 + 1.50 = 2.50
+        self.assertEqual(pack.weight_grams, 65.0)
+        self.assertEqual(pack.print_time_hours, 2.0)
+        self.assertEqual(pack.print_time_minutes, 50)
+        self.assertEqual(pack.extra_costs, Decimal('2.50'))
+        self.assertIsNone(pack.pack_savings)
+
+        # Catálogo muestra badge Pack
+        cat_resp = self.client.get('/')
+        self.assertEqual(cat_resp.status_code, 200)
+        self.assertContains(cat_resp, '📦 Pack')
+
+        # Detalle muestra ambas piezas (la del catálogo con enlace, la otra sin enlace)
+        detail_resp = self.client.get(f'/product/{pack.slug}/')
+        self.assertEqual(detail_resp.status_code, 200)
+        detail_html = detail_resp.content.decode('utf-8')
+        self.assertIn('Este pack incluye', detail_html)
+        self.assertIn(f'href="/product/{self.base_product.slug}/"', detail_html)
+        self.assertIn('Caja Personalizada Sin Catálogo', detail_html)
+        self.assertNotIn('Ahorras', detail_html)
+
+    def test_edit_pack_to_all_catalog_shows_savings(self):
+        import json
+
+        pack = Product.objects.create(
+            title='Pack Catálogo Puro',
+            slug='pack-catalogo-puro',
+            description='Pack de prueba.',
+            price=Decimal('15.00'),
+            is_pack=True,
+            is_active=True,
+        )
+        self.client.force_login(self.staff_user)
+        resp = self.client.post(f'/product/{pack.slug}/edit/', {
+            'title': 'Pack Catálogo Puro',
+            'is_pack': 'on',
+            'description': 'Dos llaveros con descuento.',
+            'price': '15.00',
+            'is_active': 'on',
+            'pack_items_json': json.dumps([{
+                'product_id': self.base_product.id,
+                'title': 'Llavero Base',
+                'quantity': 2,
+                'weight_grams': 15.0,
+                'print_time_hours': 0,
+                'print_time_minutes': 45,
+                'extra_costs': 0.50,
+            }]),
+        })
+        self.assertEqual(resp.status_code, 302)
+        pack.refresh_from_db()
+        self.assertEqual(pack.pack_individual_total, Decimal('20.00'))
+        self.assertEqual(pack.pack_savings, Decimal('5.00'))
+
+        detail_resp = self.client.get(f'/product/{pack.slug}/')
+        self.assertContains(detail_resp, 'Ahorras €5,00')
+
+    def test_pack_empty_description_autogenerates_and_pdf_shows_pack_badge(self):
+        import json
+        from django.template.loader import render_to_string
+        from proprint3d.utils.catalog_pdf import build_catalog_context
+
+        self.client.force_login(self.staff_user)
+        resp = self.client.post('/dashboard/', {
+            'save_product': '1',
+            'title': 'Pack Sin Descripcion Manual',
+            'is_pack': 'on',
+            'description': '',
+            'price': '18.00',
+            'is_active': 'on',
+            'pack_items_json': json.dumps([
+                {
+                    'product_id': self.base_product.id,
+                    'title': 'Llavero Base',
+                    'quantity': 2,
+                },
+                {
+                    'product_id': None,
+                    'title': 'Soporte Extra',
+                    'quantity': 1,
+                    'weight_grams': 20,
+                    'print_time_hours': 1,
+                    'print_time_minutes': 0,
+                },
+            ]),
+        })
+        self.assertEqual(resp.status_code, 302)
+        pack = Product.objects.get(title='Pack Sin Descripcion Manual')
+        self.assertIn('Incluye:', pack.description)
+        self.assertIn('- 2x Llavero Base', pack.description)
+        self.assertIn('- 1x Soporte Extra', pack.description)
+
+        ctx = build_catalog_context()
+        html = render_to_string('catalog_pdf.html', ctx)
+        self.assertIn('<span class="pack-badge">PACK</span>', html)
+
+
 
 
 

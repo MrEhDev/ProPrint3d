@@ -1666,7 +1666,10 @@
     const trimmed = (query || '').trim();
 
     newCustSearchTimeout = setTimeout(() => {
-      fetch(`/crm/api/customers/search/?q=${encodeURIComponent(trimmed)}`)
+      const branchEl = document.querySelector('[name="branch_slug"]');
+      const branchSlug = branchEl ? branchEl.value : '{{ target_branch.slug|default:"espana"|escapejs }}';
+      const branchParam = branchSlug ? `&branch=${encodeURIComponent(branchSlug)}` : '';
+      fetch(`/crm/api/customers/search/?q=${encodeURIComponent(trimmed)}${branchParam}`)
         .then(res => res.json())
         .then(data => {
           if (data.success && data.customers && data.customers.length > 0) {
@@ -1785,6 +1788,8 @@
     const hasData = document.getElementById('id_client_name') && document.getElementById('id_client_name').value.trim();
     if (!hasData) {
       window.location.href = url.toString();
+    } else {
+      clearNewOrderCustomer();
     }
   }
 

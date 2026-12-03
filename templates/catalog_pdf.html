@@ -270,6 +270,7 @@
         }
 
         .product-img-wrap {
+            position: relative;
             height: 44mm;
             width: 100%;
             background: #f8fafc;
@@ -322,6 +323,20 @@
             overflow: hidden;
         }
 
+        .pack-badge {
+            position: absolute;
+            top: 2mm;
+            left: 2mm;
+            background: #4f46e5;
+            color: #ffffff;
+            font-size: 6.5pt;
+            font-weight: 800;
+            letter-spacing: 0.4px;
+            padding: 1.5px 6px;
+            border-radius: 999px;
+            text-transform: uppercase;
+        }
+
         /* =========================================================
            DISEÑO HORIZONTAL (TARJETAS A LO ANCHO - 3 POR PÁGINA)
            ========================================================= */
@@ -355,6 +370,7 @@
         }
 
         .product-horizontal-img-wrap {
+            position: relative;
             width: 58mm;
             height: 58mm;
             background: #f8fafc;
@@ -728,6 +744,9 @@
                     <a href="{{ prod.wa_url }}" class="product-horizontal-card" target="_blank">
                         <!-- Imagen grande a la izquierda -->
                         <div class="product-horizontal-img-wrap">
+                            {% if prod.is_pack %}
+                            <span class="pack-badge">PACK</span>
+                            {% endif %}
                             {% if prod.image_b64 %}
                             <img src="{{ prod.image_b64 }}" alt="{{ prod.title }}" class="product-horizontal-img">
                             {% endif %}
@@ -788,6 +807,9 @@
                         <div>
                             <!-- Imagen del Producto -->
                             <div class="product-img-wrap">
+                                {% if prod.is_pack %}
+                                <span class="pack-badge">PACK</span>
+                                {% endif %}
                                 {% if prod.image_b64 %}
                                 <img src="{{ prod.image_b64 }}" alt="{{ prod.title }}" class="product-img">
                                 {% endif %}

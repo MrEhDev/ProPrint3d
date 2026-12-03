@@ -185,6 +185,7 @@ class Product(models.Model):
     )
 
     # Estados y auditoría
+    is_pack = models.BooleanField(default=False, help_text="¿Es un pack compuesto de varias piezas o productos?")
     is_active = models.BooleanField(default=True, help_text="¿Visible en el catálogo?")
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -277,8 +278,69 @@ class Product(models.Model):
             return round(cost_subtotal + error_margin + extra, 2)
         return 0.0
 
+    @property
+    def effective_price(self):
+        """Precio de venta vigente (oferta si está activa, o precio base)."""
+        if self.is_on_sale and self.sale_price is not None:
+            return self.sale_price
+        return self.price
+
+    @property
+    def pack_individual_total(self):
+        """Suma de precios individuales cuando todas las piezas del pack pertenecen al catálogo."""
+        if not self.is_pack:
+            return None
+        items = list(self.pack_items.select_related('product').all())
+        if not items or any(it.product is None for it in items):
+            return None
+        from decimal import Decimal
+        total = sum((it.product.effective_price or Decimal('0.00')) * (it.quantity or 1) for it in items)
+        return round(total, 2)
+
+    @property
+    def pack_savings(self):
+        """Ahorro del cliente frente a comprar las piezas sueltas del catálogo."""
+        indiv = self.pack_individual_total
+        if indiv is None or self.effective_price is None:
+            return None
+        diff = indiv - self.effective_price
+        return round(diff, 2) if diff > 0 else None
+
     def __str__(self):
         return self.title
+
+
+# =====================================================================
+# MODELO: ProductPackItem
+# Propósito: Pieza o producto incluido dentro de un Pack (Product.is_pack=True).
+# Admite tanto productos existentes del catálogo como piezas personalizadas
+# que no están publicadas individualmente en el catálogo.
+# =====================================================================
+class ProductPackItem(models.Model):
+    pack = models.ForeignKey(Product, related_name='pack_items', on_delete=models.CASCADE)
+    product = models.ForeignKey(
+        Product,
+        related_name='included_in_packs',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        help_text="Producto del catálogo (vacío si es una pieza exclusiva del pack)"
+    )
+    title = models.CharField(max_length=200, help_text="Nombre de la pieza dentro del pack")
+    quantity = models.PositiveIntegerField(default=1)
+    weight_grams = models.FloatField(null=True, blank=True, default=0.0)
+    print_time_hours = models.FloatField(null=True, blank=True, default=0.0)
+    print_time_minutes = models.IntegerField(null=True, blank=True, default=0)
+    extra_costs = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True, default=0.00)
+    order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ['order', 'id']
+        verbose_name = 'Pieza de Pack'
+        verbose_name_plural = 'Piezas de Pack'
+
+    def __str__(self):
+        return f"{self.quantity}x {self.title} ({self.pack.title})"
 
 # =====================================================================
 # MODELO: ProductImage

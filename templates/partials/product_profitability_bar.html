@@ -1,0 +1,19 @@
+<!-- Línea discreta de rentabilidad (% ganancia y €/h con escala de colores del Kanban) -->
+<div id="product-profitability-card"
+    class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-3 py-1.5 rounded-lg bg-gray-50/70 dark:bg-gray-800/40 border border-gray-200/70 dark:border-gray-700/60 text-xs text-gray-500 dark:text-gray-400">
+    <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+        <span>Coste fab.: <strong class="text-gray-700 dark:text-gray-200">€<span id="kpi-product-cost">0.00</span></strong></span>
+        <span class="text-gray-300 dark:text-gray-600">·</span>
+        <span>Beneficio: <strong id="kpi-product-profit-wrap" class="text-gray-700 dark:text-gray-200">€<span id="kpi-product-profit">0.00</span></strong></span>
+    </div>
+    <div class="flex items-center gap-1.5">
+        <span id="product-margin-badge"
+            class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-bold border bg-gray-100/80 dark:bg-gray-800 text-gray-500 dark:text-gray-400 border-gray-200 dark:border-gray-700">
+            Ganancia: 0.0%
+        </span>
+        <span id="kpi-product-hourly"
+            class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-bold border bg-gray-100/80 dark:bg-gray-800 text-gray-500 dark:text-gray-400 border-gray-200 dark:border-gray-700">
+            --
+        </span>
+    </div>
+</div>

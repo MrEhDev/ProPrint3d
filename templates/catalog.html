@@ -231,6 +231,11 @@
                     ¡Oferta!
                 </div>
                 {% endif %}
+                {% if product.is_pack %}
+                <div class="absolute bottom-3 left-3 bg-indigo-600/95 text-white text-[11px] font-black px-2.5 py-1 rounded-full shadow-md backdrop-blur-sm border border-indigo-400/30 uppercase tracking-wider">
+                    📦 Pack
+                </div>
+                {% endif %}
                 {% if request.user.is_staff and product.model_file %}
                 <div class="absolute bottom-3 right-3 bg-slate-900/90 text-cyan-400 border border-cyan-500/50 text-[10px] font-bold px-2 py-0.5 rounded shadow backdrop-blur-sm" title="Archivo 3D adjunto">
                     🔒 {{ product.model_file_extension|upper|default:"3D" }}

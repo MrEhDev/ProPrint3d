@@ -1,0 +1,507 @@
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const weightInput = document.querySelector('input[name="weight_grams"]');
+    const hoursInput = document.querySelector('input[name="print_time_hours"]');
+    const minsInput = document.querySelector('input[name="print_time_minutes"]');
+    const extraInput = document.querySelector('input[name="extra_costs"]');
+    const priceInput = document.querySelector('input[name="price"]');
+    const salePriceInput = document.querySelector('input[name="sale_price"]');
+    const onSaleCheckbox = document.querySelector('input[name="is_on_sale"]');
+    const stickyPriceDisplay = document.getElementById('mobile-sticky-price-display');
+
+    const suggestionContainer = document.getElementById('price-suggestion-container');
+    const costVal = document.getElementById('cost-val');
+    const valX25 = document.getElementById('suggested-price-x25-val');
+    const valX30 = document.getElementById('suggested-price-x30-val');
+    const valX40 = document.getElementById('suggested-price-x40-val');
+
+    const btnX25 = document.getElementById('apply-suggestion-x25-btn');
+    const btnX30 = document.getElementById('apply-suggestion-x30-btn');
+    const btnX40 = document.getElementById('apply-suggestion-x40-btn');
+    const calcBtn = document.getElementById('force-calc-btn');
+
+    const kpiCost = document.getElementById('kpi-product-cost');
+    const kpiProfit = document.getElementById('kpi-product-profit');
+    const kpiProfitWrap = document.getElementById('kpi-product-profit-wrap');
+    const kpiHourly = document.getElementById('kpi-product-hourly');
+    const kpiMarginBadge = document.getElementById('product-margin-badge');
+
+    function escapePackHtml(str) {
+        return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    const BADGE_BASE = 'inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-bold border';
+    const LEVEL_STYLES = {
+        emerald: `${BADGE_BASE} bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30`,
+        teal: `${BADGE_BASE} bg-teal-500/15 text-teal-700 dark:text-teal-300 border-teal-500/30`,
+        amber: `${BADGE_BASE} bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30`,
+        rose: `${BADGE_BASE} bg-rose-500/15 text-rose-700 dark:text-rose-400 border-rose-500/30`,
+        neutral: `${BADGE_BASE} bg-gray-100/80 dark:bg-gray-800 text-gray-500 dark:text-gray-400 border-gray-200 dark:border-gray-700`,
+    };
+
+    function getMarginLevel(marginNum, finalPrice) {
+        if (finalPrice <= 0) return 'neutral';
+        if (marginNum >= 60) return 'emerald';
+        if (marginNum >= 45) return 'teal';
+        if (marginNum >= 30) return 'amber';
+        return 'rose';
+    }
+
+    function getHourlyMeta(rateNum) {
+        if (rateNum >= 3.0) return { level: 'emerald', icon: '⚡' };
+        if (rateNum >= 1.4) return { level: 'teal', icon: '⚡' };
+        if (rateNum >= 1.0) return { level: 'amber', icon: '⏳' };
+        return { level: 'rose', icon: '⚠️' };
+    }
+
+    function updateProfitability() {
+        const w = parseFloat(weightInput?.value) || 0;
+        const h = parseFloat(hoursInput?.value) || 0;
+        const m = parseFloat(minsInput?.value) || 0;
+        const extra = parseFloat(extraInput?.value) || 0;
+        const totalHours = h + (m / 60);
+
+        const cost_filament = 0.02 * w;
+        const cost_energy = 0.15 * 0.12 * totalHours;
+        const cost_wear = 0.30 * totalHours;
+        const cost_subtotal = cost_filament + cost_energy + cost_wear;
+        const error_margin = cost_subtotal * 0.15;
+        const totalCost = (w > 0 || totalHours > 0) ? (cost_subtotal + error_margin + extra) : extra;
+
+        let finalPrice = parseFloat(priceInput?.value) || 0;
+        const isOnSale = onSaleCheckbox?.checked;
+        const salePrice = parseFloat(salePriceInput?.value) || 0;
+        if (isOnSale && salePrice > 0) {
+            finalPrice = salePrice;
+        }
+
+        const profit = Math.round((finalPrice - totalCost) * 100) / 100;
+        const marginNum = finalPrice > 0 ? (profit / finalPrice) * 100 : 0;
+        const margin = finalPrice > 0 ? marginNum.toFixed(1) : '0.0';
+        const hourlyRateNum = totalHours > 0 ? (profit / totalHours) : null;
+
+        if (kpiCost) kpiCost.textContent = totalCost.toFixed(2);
+        if (kpiProfit) kpiProfit.textContent = profit.toFixed(2);
+        if (kpiProfitWrap) {
+            kpiProfitWrap.className = profit < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-gray-700 dark:text-gray-200';
+        }
+        if (kpiHourly) {
+            if (hourlyRateNum !== null) {
+                const meta = getHourlyMeta(hourlyRateNum);
+                kpiHourly.textContent = `${meta.icon} ${hourlyRateNum.toFixed(2)} €/h`;
+                kpiHourly.className = LEVEL_STYLES[meta.level];
+            } else {
+                kpiHourly.textContent = '--';
+                kpiHourly.className = LEVEL_STYLES.neutral;
+            }
+        }
+        if (kpiMarginBadge) {
+            kpiMarginBadge.textContent = `Ganancia: ${margin}%${isOnSale && salePrice > 0 ? ' (Oferta)' : ''}`;
+            kpiMarginBadge.className = LEVEL_STYLES[getMarginLevel(marginNum, finalPrice)];
+        }
+    }
+
+    function syncStickyPrice() {
+        if (priceInput && stickyPriceDisplay) {
+            const val = parseFloat(priceInput.value) || 0;
+            stickyPriceDisplay.textContent = val.toFixed(2);
+        }
+    }
+
+    function calculateSuggested() {
+        const w = parseFloat(weightInput?.value) || 0;
+        const h = parseFloat(hoursInput?.value) || 0;
+        const m = parseFloat(minsInput?.value) || 0;
+        const extra = parseFloat(extraInput?.value) || 0;
+        const totalHours = h + (m / 60);
+
+        if (w > 0 && totalHours > 0) {
+            const cost_filament = 0.02 * w;
+            const cost_energy = 0.15 * 0.12 * totalHours;
+            const cost_wear = 0.30 * totalHours;
+            const cost_subtotal = cost_filament + cost_energy + cost_wear;
+            const error_margin = cost_subtotal * 0.15;
+
+            const base_var = cost_filament + cost_energy;
+            const fixed_costs = cost_wear + error_margin + extra;
+            const total_cost = base_var + fixed_costs;
+
+            if (costVal) costVal.textContent = total_cost.toFixed(2);
+            if (valX25) valX25.textContent = ((base_var * 2.5) + fixed_costs).toFixed(2);
+            if (valX30) valX30.textContent = ((base_var * 3.0) + fixed_costs).toFixed(2);
+            if (valX40) valX40.textContent = ((base_var * 4.0) + fixed_costs).toFixed(2);
+            if (suggestionContainer) suggestionContainer.classList.remove('hidden');
+        } else {
+            if (suggestionContainer) suggestionContainer.classList.add('hidden');
+        }
+        updateProfitability();
+    }
+
+    if (priceInput) {
+        priceInput.addEventListener('input', () => {
+            syncStickyPrice();
+            updateProfitability();
+        });
+        syncStickyPrice();
+    }
+    if (salePriceInput) salePriceInput.addEventListener('input', updateProfitability);
+    if (onSaleCheckbox) onSaleCheckbox.addEventListener('change', updateProfitability);
+    if (calcBtn) calcBtn.addEventListener('click', calculateSuggested);
+
+    [weightInput, hoursInput, minsInput, extraInput].forEach(el => {
+        if (el) el.addEventListener('input', calculateSuggested);
+    });
+
+    if (btnX25 && priceInput) {
+        btnX25.addEventListener('click', () => { priceInput.value = valX25.textContent; syncStickyPrice(); updateProfitability(); });
+    }
+    if (btnX30 && priceInput) {
+        btnX30.addEventListener('click', () => { priceInput.value = valX30.textContent; syncStickyPrice(); updateProfitability(); });
+    }
+    if (btnX40 && priceInput) {
+        btnX40.addEventListener('click', () => { priceInput.value = valX40.textContent; syncStickyPrice(); updateProfitability(); });
+    }
+
+    // ==========================================
+    // CONSTRUCTOR DE PACKS (CATÁLOGO + PIEZAS PROPIAS)
+    // ==========================================
+    const packCatalog = {{ pack_catalog_json|default:"[]"|safe }};
+    let packItems = [];
+    try {
+        const rawInit = document.getElementById('id_pack_items_json')?.value || '[]';
+        const parsedInit = JSON.parse(rawInit);
+        if (Array.isArray(parsedInit)) packItems = parsedInit;
+    } catch (e) {
+        packItems = [];
+    }
+
+    const isPackCheckbox = document.getElementById('id_is_pack');
+    const btnSingle = document.getElementById('btn-mode-single');
+    const btnPack = document.getElementById('btn-mode-pack');
+    const packSection = document.getElementById('pack-builder-section');
+    const packItemsList = document.getElementById('pack-items-list');
+    const packJsonInput = document.getElementById('id_pack_items_json');
+    const packTotalsBar = document.getElementById('pack-totals-bar');
+    const descriptionInput = document.querySelector('textarea[name="description"]');
+
+    function buildAutoPackDescription() {
+        const lines = packItems
+            .map(it => {
+                const name = (it.title || '').trim();
+                if (!name) return null;
+                const qty = Math.max(1, parseInt(it.quantity) || 1);
+                return `- ${qty}x ${name}`;
+            })
+            .filter(Boolean);
+        return lines.length > 0 ? `Incluye:\n${lines.join('\n')}` : '';
+    }
+
+    let lastAutoDescription = (descriptionInput && descriptionInput.value === buildAutoPackDescription())
+        ? descriptionInput.value
+        : '';
+
+    function syncPackDescription() {
+        if (!descriptionInput || !isPackCheckbox || !isPackCheckbox.checked) return;
+        const currentVal = descriptionInput.value;
+        if (currentVal.trim() !== '' && currentVal !== lastAutoDescription) {
+            return;
+        }
+        const nextAuto = buildAutoPackDescription();
+        descriptionInput.value = nextAuto;
+        lastAutoDescription = nextAuto;
+    }
+
+    function serializePackItems() {
+        if (packJsonInput) {
+            packJsonInput.value = JSON.stringify(packItems.map(it => ({
+                product_id: it.product_id || null,
+                title: it.title || '',
+                quantity: parseInt(it.quantity) || 1,
+                weight_grams: parseFloat(it.weight_grams) || 0,
+                print_time_hours: parseFloat(it.print_time_hours) || 0,
+                print_time_minutes: parseInt(it.print_time_minutes) || 0,
+                extra_costs: parseFloat(it.extra_costs) || 0,
+            })));
+        }
+    }
+    window.serializePackItems = serializePackItems;
+
+    function syncPackTotalsToForm() {
+        serializePackItems();
+        if (!isPackCheckbox || !isPackCheckbox.checked) return;
+        syncPackDescription();
+
+        let totalUnits = 0;
+        let totalWeight = 0;
+        let totalMins = 0;
+        let totalExtra = 0;
+        let allCatalog = packItems.length > 0;
+        let individualTotal = 0;
+
+        packItems.forEach(it => {
+            const qty = Math.max(1, parseInt(it.quantity) || 1);
+            const w = parseFloat(it.weight_grams) || 0;
+            const h = parseFloat(it.print_time_hours) || 0;
+            const m = parseInt(it.print_time_minutes) || 0;
+            const ext = parseFloat(it.extra_costs) || 0;
+
+            totalUnits += qty;
+            totalWeight += w * qty;
+            totalMins += (h * 60 + m) * qty;
+            totalExtra += ext * qty;
+
+            if (it.product_id && it.unit_price !== null && it.unit_price !== undefined) {
+                individualTotal += parseFloat(it.unit_price) * qty;
+            } else {
+                allCatalog = false;
+            }
+        });
+
+        const totalMinsInt = Math.round(totalMins);
+        const normHours = Math.floor(totalMinsInt / 60);
+        const normMins = totalMinsInt % 60;
+
+        if (packItems.length > 0) {
+            if (weightInput) weightInput.value = totalWeight.toFixed(1).replace(/\.0$/, '');
+            if (hoursInput) hoursInput.value = normHours;
+            if (minsInput) minsInput.value = normMins;
+            if (extraInput) extraInput.value = totalExtra.toFixed(2);
+            calculateSuggested();
+        }
+
+        if (packTotalsBar) {
+            packTotalsBar.classList.toggle('hidden', packItems.length === 0);
+        }
+        const unitsEl = document.getElementById('pack-summary-units');
+        const weightEl = document.getElementById('pack-summary-weight');
+        const timeEl = document.getElementById('pack-summary-time');
+        const indivWrap = document.getElementById('pack-individual-wrap');
+        const indivTotalEl = document.getElementById('pack-individual-total');
+
+        if (unitsEl) unitsEl.textContent = totalUnits;
+        if (weightEl) weightEl.textContent = totalWeight.toFixed(0);
+        if (timeEl) timeEl.textContent = `${normHours}h ${normMins}m`;
+
+        if (indivWrap && indivTotalEl) {
+            if (allCatalog && individualTotal > 0) {
+                indivTotalEl.textContent = `€${individualTotal.toFixed(2)}`;
+                indivWrap.dataset.total = individualTotal.toFixed(2);
+                indivWrap.classList.remove('hidden');
+            } else {
+                indivWrap.classList.add('hidden');
+            }
+        }
+    }
+
+    function renderPackItems() {
+        if (!packItemsList) return;
+        if (packItems.length === 0) {
+            packItemsList.innerHTML = `
+                <div class="p-3 rounded-lg border border-dashed border-indigo-200 dark:border-indigo-800 text-center text-xs text-gray-500 dark:text-gray-400">
+                    Añade productos del catálogo arriba o pulsa <strong>"+ Pieza sin catálogo"</strong> para construir el pack.
+                </div>`;
+            syncPackTotalsToForm();
+            return;
+        }
+
+        packItemsList.innerHTML = packItems.map((it, idx) => {
+            const isCatalog = Boolean(it.product_id);
+            const qty = Math.max(1, parseInt(it.quantity) || 1);
+            return `
+            <div class="p-2.5 rounded-xl bg-white dark:bg-gray-800/90 border border-indigo-200/80 dark:border-indigo-800/60 space-y-2 shadow-2xs">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0 flex-1">
+                        ${it.image_url
+                            ? `<img src="${escapePackHtml(it.image_url)}" alt="" class="w-8 h-8 rounded-lg object-cover border border-gray-200 dark:border-gray-700 shrink-0">`
+                            : `<div class="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 flex items-center justify-center text-sm shrink-0">${isCatalog ? '📦' : '🧩'}</div>`}
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-1.5 mb-1">
+                                <span class="text-[10px] px-1.5 py-0.5 rounded font-bold ${isCatalog ? 'bg-primary/15 text-primary' : 'bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300'}">
+                                    ${isCatalog ? 'Catálogo' : 'Sin catálogo'}
+                                </span>
+                                ${isCatalog && it.unit_price !== null && it.unit_price !== undefined ? `<span class="text-[11px] text-gray-400 font-semibold">€${Number(it.unit_price).toFixed(2)}/ud</span>` : ''}
+                            </div>
+                            <input type="text" value="${escapePackHtml(it.title)}"
+                                placeholder="Nombre de la pieza..."
+                                oninput="updatePackItemField(${idx}, 'title', this.value)"
+                                class="w-full text-xs sm:text-sm font-bold px-2 py-1 rounded-md border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white focus:border-indigo-500">
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" onclick="changePackItemQty(${idx}, -1)"
+                            class="w-7 h-7 rounded-lg bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 text-gray-800 dark:text-gray-200 font-black text-xs cursor-pointer">-</button>
+                        <input type="number" min="1" value="${qty}"
+                            oninput="updatePackItemField(${idx}, 'quantity', Math.max(1, parseInt(this.value) || 1))"
+                            class="w-11 text-center text-xs font-black py-1 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white">
+                        <button type="button" onclick="changePackItemQty(${idx}, 1)"
+                            class="w-7 h-7 rounded-lg bg-indigo-100 dark:bg-indigo-900/50 hover:bg-indigo-600 hover:text-white text-indigo-700 dark:text-indigo-300 font-black text-xs cursor-pointer">+</button>
+                        <button type="button" onclick="removePackItem(${idx})"
+                            class="p-1.5 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg text-xs cursor-pointer" title="Quitar del pack">🗑️</button>
+                    </div>
+                </div>
+                <div class="grid grid-cols-4 gap-1.5 text-[11px]">
+                    <div>
+                        <label class="block text-[10px] text-gray-400 font-semibold">Peso/ud (g)</label>
+                        <input type="number" step="0.1" min="0" value="${it.weight_grams ?? 0}"
+                            oninput="updatePackItemField(${idx}, 'weight_grams', this.value)"
+                            class="w-full px-2 py-1 rounded border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white font-medium">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-gray-400 font-semibold">Horas/ud</label>
+                        <input type="number" step="0.1" min="0" value="${it.print_time_hours ?? 0}"
+                            oninput="updatePackItemField(${idx}, 'print_time_hours', this.value)"
+                            class="w-full px-2 py-1 rounded border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white font-medium">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-gray-400 font-semibold">Min/ud</label>
+                        <input type="number" min="0" max="59" value="${it.print_time_minutes ?? 0}"
+                            oninput="updatePackItemField(${idx}, 'print_time_minutes', this.value)"
+                            class="w-full px-2 py-1 rounded border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white font-medium">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-gray-400 font-semibold">Extra/ud (€)</label>
+                        <input type="number" step="0.01" min="0" value="${it.extra_costs ?? 0}"
+                            oninput="updatePackItemField(${idx}, 'extra_costs', this.value)"
+                            class="w-full px-2 py-1 rounded border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white font-medium">
+                    </div>
+                </div>
+            </div>`;
+        }).join('');
+
+        syncPackTotalsToForm();
+    }
+
+    window.setPackMode = function (isPack) {
+        if (isPackCheckbox) isPackCheckbox.checked = Boolean(isPack);
+        if (packSection) packSection.classList.toggle('hidden', !isPack);
+        if (btnSingle && btnPack) {
+            if (isPack) {
+                btnPack.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer bg-indigo-600 text-white shadow-xs';
+                btnSingle.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700';
+            } else {
+                btnSingle.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer bg-primary text-white shadow-xs';
+                btnPack.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700';
+            }
+        }
+        if (isPack) {
+            renderPackItems();
+        } else {
+            serializePackItems();
+        }
+    };
+
+    window.handlePackCatalogSearch = function (query) {
+        const dropdown = document.getElementById('pack-catalog-dropdown');
+        if (!dropdown) return;
+        const q = (query || '').trim().toLowerCase();
+        const matches = packCatalog.filter(p => !q || p.title.toLowerCase().includes(q)).slice(0, 20);
+        if (matches.length === 0) {
+            dropdown.innerHTML = `<div class="p-3 text-xs text-gray-500 text-center">Sin coincidencias. Puedes usar <strong>"+ Pieza sin catálogo"</strong>.</div>`;
+        } else {
+            dropdown.innerHTML = matches.map(p => `
+                <div class="p-2 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 cursor-pointer flex items-center gap-2.5 transition"
+                    onclick="addCatalogProductToPack(${p.id})">
+                    ${p.image_url
+                        ? `<img src="${escapePackHtml(p.image_url)}" alt="" class="w-8 h-8 rounded-lg object-cover border border-gray-200 dark:border-gray-700 shrink-0">`
+                        : `<div class="w-8 h-8 rounded-lg bg-gray-100 dark:bg-gray-700 flex items-center justify-center text-xs shrink-0">📦</div>`}
+                    <div class="min-w-0 flex-1">
+                        <p class="text-xs sm:text-sm font-bold text-gray-900 dark:text-white truncate">${escapePackHtml(p.title)}</p>
+                        <p class="text-[11px] text-gray-500 dark:text-gray-400">
+                            ⚖️ ${p.weight_grams}g · ⏱️ ${p.print_time_hours}h ${p.print_time_minutes}m · <strong class="text-primary">€${Number(p.price).toFixed(2)}</strong>
+                        </p>
+                    </div>
+                </div>`).join('');
+        }
+        dropdown.classList.remove('hidden');
+    };
+
+    window.addCatalogProductToPack = function (productId) {
+        const prod = packCatalog.find(p => p.id === productId);
+        if (!prod) return;
+        const existing = packItems.find(it => it.product_id === productId);
+        if (existing) {
+            existing.quantity = (parseInt(existing.quantity) || 1) + 1;
+        } else {
+            packItems.push({
+                product_id: prod.id,
+                title: prod.title,
+                quantity: 1,
+                weight_grams: prod.weight_grams || 0,
+                print_time_hours: prod.print_time_hours || 0,
+                print_time_minutes: prod.print_time_minutes || 0,
+                extra_costs: prod.extra_costs || 0,
+                unit_price: prod.price,
+                image_url: prod.image_url,
+            });
+        }
+        const searchInput = document.getElementById('pack-catalog-search');
+        const dropdown = document.getElementById('pack-catalog-dropdown');
+        if (searchInput) searchInput.value = '';
+        if (dropdown) dropdown.classList.add('hidden');
+        renderPackItems();
+    };
+
+    window.addCustomPieceToPack = function () {
+        packItems.push({
+            product_id: null,
+            title: '',
+            quantity: 1,
+            weight_grams: 0,
+            print_time_hours: 0,
+            print_time_minutes: 0,
+            extra_costs: 0,
+            unit_price: null,
+            image_url: null,
+        });
+        renderPackItems();
+    };
+
+    window.updatePackItemField = function (idx, field, val) {
+        if (!packItems[idx]) return;
+        if (field === 'title') {
+            packItems[idx][field] = val;
+        } else if (field === 'quantity' || field === 'print_time_minutes') {
+            packItems[idx][field] = parseInt(val) || 0;
+        } else {
+            packItems[idx][field] = parseFloat(val) || 0;
+        }
+        syncPackTotalsToForm();
+    };
+
+    window.changePackItemQty = function (idx, delta) {
+        if (!packItems[idx]) return;
+        packItems[idx].quantity = Math.max(1, (parseInt(packItems[idx].quantity) || 1) + delta);
+        renderPackItems();
+    };
+
+    window.removePackItem = function (idx) {
+        packItems.splice(idx, 1);
+        renderPackItems();
+    };
+
+    window.applyPackDiscount = function (pct) {
+        const indivWrap = document.getElementById('pack-individual-wrap');
+        const total = parseFloat(indivWrap?.dataset.total || '0');
+        if (total > 0 && priceInput) {
+            priceInput.value = (total * (1 - pct / 100)).toFixed(2);
+            syncStickyPrice();
+            updateProfitability();
+        }
+    };
+
+    document.addEventListener('click', function (ev) {
+        if (!ev.target.closest('#pack-catalog-search-wrap')) {
+            const dropdown = document.getElementById('pack-catalog-dropdown');
+            if (dropdown) dropdown.classList.add('hidden');
+        }
+    });
+
+    const parentForm = isPackCheckbox ? isPackCheckbox.closest('form') : null;
+    if (parentForm) {
+        parentForm.addEventListener('submit', serializePackItems);
+    }
+
+    setPackMode(Boolean(isPackCheckbox && isPackCheckbox.checked));
+    calculateSuggested();
+});
+</script>

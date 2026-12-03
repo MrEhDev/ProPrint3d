@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.contrib.auth.models import User
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from .models import (
-    Branch, UserProfile, Category, Product, ProductImage,
+    Branch, UserProfile, Category, Product, ProductImage, ProductPackItem,
     Quote, QuoteItem, Order, OrderItem, Review, Customer, Filament,
     TrophyGalleryItem
 )
@@ -59,14 +59,21 @@ class ProductImageInline(admin.TabularInline):
     model = ProductImage
     extra = 1
 
+
+class ProductPackItemInline(admin.TabularInline):
+    model = ProductPackItem
+    fk_name = 'pack'
+    extra = 0
+
+
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
-    list_display = ('title', 'display_categories', 'price', 'is_on_sale', 'is_active')
-    list_filter = ('categories', 'is_on_sale', 'is_active')
+    list_display = ('title', 'is_pack', 'display_categories', 'price', 'is_on_sale', 'is_active')
+    list_filter = ('is_pack', 'categories', 'is_on_sale', 'is_active')
     search_fields = ('title', 'description')
     filter_horizontal = ('categories',)
     prepopulated_fields = {'slug': ('title',)}
-    inlines = [ProductImageInline]
+    inlines = [ProductImageInline, ProductPackItemInline]
 
     def display_categories(self, obj):
         return ", ".join([c.name for c in obj.categories.all()]) or "-"

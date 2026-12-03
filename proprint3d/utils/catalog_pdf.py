@@ -112,6 +112,44 @@ def _build_product_whatsapp_url(product, wa_phone, greeting, website_url, catego
     return f"https://wa.me/{wa_phone}?text={urllib.parse.quote(msg)}"
 
 
+def _build_catalog_product_item(p, wa_phone, greeting, website_url, hero_b64, category_label, wa_category_name=None):
+    """Construye el diccionario normalizado de un producto para las tarjetas del catálogo PDF."""
+    p_title = str(p.title or 'Pieza 3D')
+    wa_url = _build_product_whatsapp_url(p, wa_phone, greeting, website_url, category_name=wa_category_name)
+    qr_b64 = generate_qr_base64(wa_url)
+    img_b64 = get_optimized_image_base64(p.main_image, max_dim=300, quality=75) or hero_b64
+
+    p_price = float(p.price) if p.price is not None else 0.0
+    price_formatted = f"{p_price:.2f}".replace('.', ',') + " €"
+
+    sale_price_formatted = None
+    if p.sale_price is not None:
+        try:
+            s_price = float(p.sale_price)
+            sale_price_formatted = f"{s_price:.2f}".replace('.', ',') + " €"
+        except (ValueError, TypeError):
+            sale_price_formatted = None
+
+    desc_text = (p.description or '').strip()
+    short_desc = desc_text[:220] + ('...' if len(desc_text) > 220 else '')
+
+    return {
+        'id': p.id,
+        'title': p_title,
+        'is_pack': bool(p.is_pack),
+        'dimensions': p.dimensions,
+        'description': desc_text,
+        'short_description': short_desc,
+        'price': price_formatted,
+        'is_on_sale': bool(p.is_on_sale and sale_price_formatted),
+        'sale_price': sale_price_formatted,
+        'image_b64': img_b64,
+        'qr_b64': qr_b64,
+        'wa_url': wa_url,
+        'category_name': category_label,
+    }
+
+
 def build_catalog_context(
     category_slug=None,
     category_slugs=None,
@@ -201,43 +239,11 @@ def build_catalog_context(
             if p.id in seen_product_ids:
                 continue
             seen_product_ids.add(p.id)
-
-            p_title = str(p.title or 'Pieza 3D')
-            wa_url = _build_product_whatsapp_url(p, wa_phone, greeting, website_url, category_name=cat.name)
-            qr_b64 = generate_qr_base64(wa_url)
-
-            # Imagen optimizada del producto (con fallback a hero_b64)
-            img_b64 = get_optimized_image_base64(p.main_image, max_dim=300, quality=75) or hero_b64
-
-            p_price = float(p.price) if p.price is not None else 0.0
-            price_formatted = f"{p_price:.2f}".replace('.', ',') + " €"
-            
-            sale_price_formatted = None
-            if p.sale_price is not None:
-                try:
-                    s_price = float(p.sale_price)
-                    sale_price_formatted = f"{s_price:.2f}".replace('.', ',') + " €"
-                except (ValueError, TypeError):
-                    sale_price_formatted = None
-
-            desc_text = (p.description or '').strip()
-            # En tarjeta horizontal hay ancho generoso (hasta 220 caracteres sin desbordar)
-            short_desc = desc_text[:220] + ('...' if len(desc_text) > 220 else '')
-
-            cat_items.append({
-                'id': p.id,
-                'title': p_title,
-                'dimensions': p.dimensions,
-                'description': desc_text,
-                'short_description': short_desc,
-                'price': price_formatted,
-                'is_on_sale': bool(p.is_on_sale and sale_price_formatted),
-                'sale_price': sale_price_formatted,
-                'image_b64': img_b64,
-                'qr_b64': qr_b64,
-                'wa_url': wa_url,
-                'category_name': cat.name,
-            })
+            cat_items.append(_build_catalog_product_item(
+                p, wa_phone, greeting, website_url, hero_b64,
+                category_label=cat.name,
+                wa_category_name=cat.name,
+            ))
 
         if not cat_items:
             continue
@@ -262,40 +268,11 @@ def build_catalog_context(
             if p.id in seen_product_ids:
                 continue
             seen_product_ids.add(p.id)
-
-            p_title = str(p.title or 'Pieza 3D')
-            wa_url = _build_product_whatsapp_url(p, wa_phone, greeting, website_url)
-            qr_b64 = generate_qr_base64(wa_url)
-            img_b64 = get_optimized_image_base64(p.main_image, max_dim=300, quality=75) or hero_b64
-
-            p_price = float(p.price) if p.price is not None else 0.0
-            price_formatted = f"{p_price:.2f}".replace('.', ',') + " €"
-
-            sale_price_formatted = None
-            if p.sale_price is not None:
-                try:
-                    s_price = float(p.sale_price)
-                    sale_price_formatted = f"{s_price:.2f}".replace('.', ',') + " €"
-                except (ValueError, TypeError):
-                    sale_price_formatted = None
-
-            desc_text = (p.description or '').strip()
-            short_desc = desc_text[:220] + ('...' if len(desc_text) > 220 else '')
-
-            orphan_items.append({
-                'id': p.id,
-                'title': p_title,
-                'dimensions': p.dimensions,
-                'description': desc_text,
-                'short_description': short_desc,
-                'price': price_formatted,
-                'is_on_sale': bool(p.is_on_sale and sale_price_formatted),
-                'sale_price': sale_price_formatted,
-                'image_b64': img_b64,
-                'qr_b64': qr_b64,
-                'wa_url': wa_url,
-                'category_name': 'Piezas Especiales',
-            })
+            orphan_items.append(_build_catalog_product_item(
+                p, wa_phone, greeting, website_url, hero_b64,
+                category_label='Piezas Especiales',
+                wa_category_name=None,
+            ))
 
         if orphan_items:
             total_products_count += len(orphan_items)

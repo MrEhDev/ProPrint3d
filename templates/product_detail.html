@@ -284,8 +284,13 @@
         <div class="lg:col-span-6 xl:col-span-6 space-y-6">
             <div class="bg-white/80 dark:bg-dark/80 backdrop-blur-xl rounded-3xl p-6 sm:p-8 lg:p-9 border border-gray-200/80 dark:border-gray-800 shadow-xl shadow-slate-900/5 dark:shadow-black/40 space-y-6">
                 
-                <!-- Categorías -->
+                <!-- Categorías y badge Pack -->
                 <div class="flex flex-wrap items-center gap-2">
+                    {% if product.is_pack %}
+                    <span class="inline-flex items-center gap-1 text-xs font-black uppercase tracking-wider px-3.5 py-1.5 rounded-full bg-indigo-600 text-white shadow-sm">
+                        📦 Pack
+                    </span>
+                    {% endif %}
                     {% for cat in product.categories.all %}
                     <a href="{% url 'catalog' %}?category={{ cat.slug }}" 
                        class="inline-flex items-center text-xs font-bold uppercase tracking-wider px-3.5 py-1.5 rounded-full bg-primary/10 text-primary border border-primary/20 hover:bg-primary hover:text-white transition-all shadow-sm backdrop-blur-sm" 
@@ -326,6 +331,51 @@
                         Disponible
                     </span>
                 </div>
+
+                {% if product.is_pack and product.pack_items.all %}
+                <!-- Contenido incluido en el Pack -->
+                <div class="p-4 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/25 border border-indigo-200/80 dark:border-indigo-800/60 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <h2 class="text-xs font-black uppercase tracking-wider text-indigo-800 dark:text-indigo-300 flex items-center gap-1.5">
+                            <span>📦</span> Este pack incluye
+                        </h2>
+                        {% if product.pack_savings %}
+                        <span class="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 border border-emerald-300/60 dark:border-emerald-700/50">
+                            Ahorras €{{ product.pack_savings|floatformat:2 }}
+                        </span>
+                        {% endif %}
+                    </div>
+                    <ul class="space-y-2">
+                        {% for p_item in product.pack_items.all %}
+                        <li class="flex items-center justify-between gap-2.5 p-2 rounded-xl bg-white/80 dark:bg-slate-900/60 border border-indigo-100 dark:border-indigo-900/50">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                {% if p_item.product and p_item.product.main_image %}
+                                <img src="{{ p_item.product.main_image.url }}" alt="{{ p_item.title }}" class="w-9 h-9 rounded-lg object-cover border border-gray-200 dark:border-gray-700 shrink-0">
+                                {% else %}
+                                <span class="w-9 h-9 rounded-lg bg-indigo-100/80 dark:bg-indigo-900/40 flex items-center justify-center text-sm shrink-0">🧩</span>
+                                {% endif %}
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-1.5 min-w-0">
+                                        <span class="text-xs font-black px-1.5 py-0.5 rounded bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 shrink-0">{{ p_item.quantity }}x</span>
+                                        {% if p_item.product and p_item.product.slug and p_item.product.is_active %}
+                                        <a href="{% url 'product_detail' p_item.product.slug %}" class="text-sm font-bold text-gray-900 dark:text-white hover:text-primary hover:underline truncate">
+                                            {{ p_item.title }}
+                                        </a>
+                                        {% elif p_item.product and p_item.product.slug and request.user.is_staff %}
+                                        <a href="{% url 'product_detail' p_item.product.slug %}" class="text-sm font-bold text-gray-900 dark:text-white hover:text-primary hover:underline truncate">
+                                            {{ p_item.title }}
+                                        </a>
+                                        {% else %}
+                                        <span class="text-sm font-bold text-gray-900 dark:text-white truncate">{{ p_item.title }}</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
 
                 <!-- Especificaciones Rápidas (Medidas) -->
                 {% if product.dimensions %}
