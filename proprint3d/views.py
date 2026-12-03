@@ -8,7 +8,9 @@ import datetime
 from django.shortcuts import render, get_object_or_404, redirect
 from django.http import HttpResponse, JsonResponse
 from django.urls import reverse
-from django.db.models import Q, Max, Sum, F, Count
+from django.db.models import Q, Max, Sum, F, Count, Case, When, IntegerField
+from django.template.loader import render_to_string
+from urllib.parse import urlencode
 from django.views.decorators.http import require_POST
 from django.utils.html import strip_tags
 
@@ -83,27 +85,18 @@ def admin_logout_view(request):
 # VISTA: catalog_view
 # Propósito: Mostrar el catálogo público a los clientes.
 # =====================================================================
-def catalog_view(request):
-    """Renderiza la vista principal pública con productos, filtros y paginación."""
-    category_slug = request.GET.get('category', '').strip()
-    search_query = request.GET.get('q', '').strip()
-    
+def _get_filtered_catalog_products(request, category_slug, search_query):
+    """Construye el queryset filtrado y ordenado para el catálogo y su búsqueda en vivo."""
     # Manejo de productos activos vs ocultos:
     # Los artículos ocultos (is_active=False) NUNCA se muestran en el catálogo normal,
     # solo en la pestaña exclusiva de categoría 'ocultos' para administradores.
     if category_slug == 'ocultos' and request.user.is_staff:
-        products_qs = Product.objects.filter(is_active=False).prefetch_related('categories').order_by('-created_at')
+        products_qs = Product.objects.filter(is_active=False)
     else:
-        products_qs = Product.objects.filter(is_active=True).prefetch_related('categories').order_by('-created_at')
-        
-    categories = Category.objects.all()
-    
-    # Manejo de búsqueda por texto
-    if search_query:
-        products_qs = products_qs.filter(
-            Q(title__icontains=search_query) | Q(description__icontains=search_query)
-        )
-        
+        products_qs = Product.objects.filter(is_active=True)
+
+    products_qs = products_qs.prefetch_related('categories')
+
     # Filtro por categoría
     if category_slug:
         if category_slug == 'ofertas':
@@ -113,19 +106,56 @@ def catalog_view(request):
             pass
         else:
             products_qs = products_qs.filter(categories__slug=category_slug).distinct()
-        
+
+    # Manejo de búsqueda por texto (multi-término) y prioridad de título sobre descripción
+    if search_query:
+        terms = [term for term in search_query.split() if term]
+        for term in terms:
+            products_qs = products_qs.filter(
+                Q(title__icontains=term) | Q(description__icontains=term)
+            )
+        all_terms_in_title = Q()
+        for term in terms:
+            all_terms_in_title &= Q(title__icontains=term)
+        products_qs = products_qs.annotate(
+            search_rank=Case(
+                When(title__icontains=search_query, then=0),
+                When(all_terms_in_title, then=1),
+                default=2,
+                output_field=IntegerField(),
+            )
+        ).order_by('search_rank', '-created_at')
+    else:
+        products_qs = products_qs.order_by('-created_at')
+
+    return products_qs
+
+
+def _paginate_catalog_products(request, products_qs, per_page=40):
+    """Pagina el queryset del catálogo manteniendo compatibilidad con páginas fuera de rango."""
+    paginator = Paginator(products_qs, per_page)
+    page_number = request.GET.get('page')
+    try:
+        return paginator.page(page_number)
+    except PageNotAnInteger:
+        return paginator.page(1)
+    except EmptyPage:
+        return paginator.page(paginator.num_pages)
+
+
+def catalog_view(request):
+    """Renderiza la vista principal pública con productos, filtros y paginación."""
+    category_slug = request.GET.get('category', '').strip()
+    search_query = request.GET.get('q', '').strip()
+
+    products_qs = _get_filtered_catalog_products(request, category_slug, search_query)
+    categories = Category.objects.all()
+
     # Conteo de productos ocultos para el badge de administración
     hidden_count = Product.objects.filter(is_active=False).count() if request.user.is_staff else 0
 
     # Paginación a 10 filas (en grid de 4 columnas en desktop = 40 piezas por página)
-    paginator = Paginator(products_qs, 40)
-    page_number = request.GET.get('page')
-    try:
-        products = paginator.page(page_number)
-    except PageNotAnInteger:
-        products = paginator.page(1)
-    except EmptyPage:
-        products = paginator.page(paginator.num_pages)
+    products = _paginate_catalog_products(request, products_qs, per_page=40)
 
     context = {
         'products': products,
@@ -136,6 +166,60 @@ def catalog_view(request):
         'reviews': get_verified_reviews(limit=10),
     }
     return render(request, 'catalog.html', context)
+
+
+def catalog_search_api(request):
+    """Devuelve sugerencias rápidas y el HTML del grid filtrado para la búsqueda en vivo."""
+    category_slug = request.GET.get('category', '').strip()
+    search_query = request.GET.get('q', '').strip()
+
+    products_qs = _get_filtered_catalog_products(request, category_slug, search_query)
+    products = _paginate_catalog_products(request, products_qs, per_page=40)
+
+    suggestions = []
+    if search_query:
+        query_params = {}
+        if category_slug:
+            query_params['category'] = category_slug
+        query_params['q'] = search_query
+        encoded_qs = urlencode(query_params)
+
+        for product in products_qs[:6]:
+            detail_url = reverse('product_detail', kwargs={'slug': product.slug})
+            if encoded_qs:
+                detail_url = f"{detail_url}?{encoded_qs}"
+            has_sale = bool(product.is_on_sale and product.sale_price is not None)
+            suggestions.append({
+                'id': product.id,
+                'title': product.title,
+                'slug': product.slug,
+                'url': detail_url,
+                'image_url': product.main_image.url if product.main_image else '',
+                'price': f"{product.price:.2f}",
+                'sale_price': f"{product.sale_price:.2f}" if has_sale else None,
+                'is_on_sale': has_sale,
+                'is_pack': product.is_pack,
+                'is_active': product.is_active,
+                'categories': [c.name for c in product.categories.all()],
+            })
+
+    grid_html = render_to_string(
+        'partials/catalog_results.html',
+        {
+            'products': products,
+            'category_slug': category_slug,
+            'search_query': search_query,
+        },
+        request=request,
+    )
+
+    return JsonResponse({
+        'query': search_query,
+        'category': category_slug,
+        'total_count': products.paginator.count,
+        'suggestions': suggestions,
+        'grid_html': grid_html,
+    })
 
 
 # =====================================================================

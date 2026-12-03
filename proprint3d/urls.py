@@ -8,6 +8,7 @@ from . import views
 urlpatterns = [
     # Catálogo público
     path('', views.catalog_view, name='catalog'),
+    path('api/catalog/search/', views.catalog_search_api, name='catalog_search_api'),
     path('quienes-somos/', views.about_view, name='about_us'),
     path('trofeos-medallas-personalizadas/', views.trophies_medals_view, name='trophies_medals'),
     path('trofeos-medallas/api/add/', views.add_trophy_gallery_item_api, name='add_trophy_gallery_item_api'),

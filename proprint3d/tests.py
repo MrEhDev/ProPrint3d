@@ -1246,6 +1246,105 @@ class ProductPackTestCase(TestCase):
         self.assertIn('<span class="pack-badge">PACK</span>', html)
 
 
+class CatalogLiveSearchTestCase(TestCase):
+    def setUp(self):
+        from proprint3d.models import Category
+
+        self.staff_user = User.objects.create_user(
+            username='staff_search', password='password123', is_staff=True
+        )
+        self.cat_gaming = Category.objects.create(name='Gaming', slug='gaming')
+        self.cat_hogar = Category.objects.create(name='Hogar', slug='hogar')
+
+        self.prod_title_match = Product.objects.create(
+            title='Soporte para Mando PS5',
+            slug='soporte-mando-ps5',
+            description='Base elegante para escritorio.',
+            price=Decimal('14.90'),
+            is_on_sale=True,
+            sale_price=Decimal('11.90'),
+            is_active=True,
+        )
+        self.prod_title_match.categories.add(self.cat_gaming)
+
+        self.prod_desc_match = Product.objects.create(
+            title='Organizador Modular',
+            slug='organizador-modular',
+            description='Ideal junto al soporte de escritorio y cables.',
+            price=Decimal('9.50'),
+            is_active=True,
+        )
+        self.prod_desc_match.categories.add(self.cat_hogar)
+
+        self.prod_hidden = Product.objects.create(
+            title='Soporte Secreto Taller',
+            slug='soporte-secreto-taller',
+            description='Solo visible para administradores.',
+            price=Decimal('25.00'),
+            is_active=False,
+        )
+        self.prod_hidden.categories.add(self.cat_gaming)
+
+    def test_catalog_renders_live_search_elements(self):
+        resp = self.client.get('/')
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'id="catalog-search-form"')
+        self.assertContains(resp, 'id="catalog-search-dropdown"')
+        self.assertContains(resp, 'id="catalog-results-container"')
+        self.assertContains(resp, '/api/catalog/search/')
+
+    def test_live_search_ranks_title_before_description_and_hides_inactive(self):
+        resp = self.client.get('/api/catalog/search/?q=soporte')
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+
+        self.assertEqual(data['query'], 'soporte')
+        self.assertEqual(data['total_count'], 2)
+        titles = [item['title'] for item in data['suggestions']]
+        self.assertEqual(titles, ['Soporte para Mando PS5', 'Organizador Modular'])
+        self.assertNotIn('Soporte Secreto Taller', titles)
+        self.assertTrue(data['suggestions'][0]['is_on_sale'])
+        self.assertEqual(data['suggestions'][0]['sale_price'], '11.90')
+        self.assertIn('Soporte para Mando PS5', data['grid_html'])
+        self.assertNotIn('Soporte Secreto Taller', data['grid_html'])
+
+    def test_live_search_multi_term_and_category_filter(self):
+        resp = self.client.get('/api/catalog/search/?q=soporte+mando&category=gaming')
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        self.assertEqual(data['total_count'], 1)
+        self.assertEqual(data['suggestions'][0]['slug'], 'soporte-mando-ps5')
+        self.assertIn('category=gaming', data['suggestions'][0]['url'])
+
+        resp_ofertas = self.client.get('/api/catalog/search/?q=soporte&category=ofertas')
+        self.assertEqual(resp_ofertas.status_code, 200)
+        self.assertEqual(resp_ofertas.json()['total_count'], 1)
+
+    def test_live_search_ocultos_requires_staff(self):
+        anon_resp = self.client.get('/api/catalog/search/?q=soporte&category=ocultos')
+        self.assertEqual(anon_resp.status_code, 200)
+        anon_data = anon_resp.json()
+        anon_slugs = [item['slug'] for item in anon_data['suggestions']]
+        self.assertNotIn('soporte-secreto-taller', anon_slugs)
+        self.assertNotIn('Soporte Secreto Taller', anon_data['grid_html'])
+
+        self.client.force_login(self.staff_user)
+        staff_resp = self.client.get('/api/catalog/search/?q=soporte&category=ocultos')
+        self.assertEqual(staff_resp.status_code, 200)
+        staff_data = staff_resp.json()
+        self.assertEqual(staff_data['total_count'], 1)
+        self.assertEqual(staff_data['suggestions'][0]['slug'], 'soporte-secreto-taller')
+
+    def test_live_search_empty_query_restores_all_active(self):
+        resp = self.client.get('/api/catalog/search/?q=')
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        self.assertEqual(data['suggestions'], [])
+        self.assertEqual(data['total_count'], 2)
+        self.assertIn('Organizador Modular', data['grid_html'])
+
+
+
 
 
 
