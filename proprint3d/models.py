@@ -1590,3 +1590,61 @@ class CartItem(models.Model):
 
     def __str__(self):
         return f"{self.quantity}x {self.product.title}"
+
+
+# =====================================================================
+# MODELO: PublishedCatalog
+# Propósito: Guardar catálogos PDF publicados con un enlace público fijo
+# para compartir en Estados de WhatsApp, redes sociales o clientes.
+# =====================================================================
+class PublishedCatalog(models.Model):
+    title = models.CharField(max_length=150, help_text="Nombre descriptivo del catálogo guardado")
+    slug = models.SlugField(max_length=160, unique=True, blank=True)
+    pdf_file = models.FileField(upload_to='published_catalogs/', blank=True, null=True)
+
+    # Configuración guardada para poder regenerar manteniendo la misma URL pública
+    category_slugs = models.TextField(blank=True, default='', help_text="Slugs de categoría separados por coma")
+    include_prices = models.BooleanField(default=True)
+    include_descriptions = models.BooleanField(default=False)
+    custom_title = models.CharField(max_length=200, blank=True, default='')
+    custom_subtitle = models.CharField(max_length=200, blank=True, default='')
+    custom_slogan = models.CharField(max_length=250, blank=True, default='')
+    custom_description = models.TextField(blank=True, default='')
+    branch_slug = models.CharField(max_length=50, blank=True, default='')
+
+    # Métricas
+    total_products = models.PositiveIntegerField(default=0)
+    file_size_bytes = models.PositiveIntegerField(default=0)
+    download_count = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'Catálogo PDF Publicado'
+        verbose_name_plural = 'Catálogos PDF Publicados'
+        ordering = ['-updated_at']
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            base_slug = slugify(self.title) or 'catalogo'
+            slug = base_slug
+            counter = 2
+            qs = PublishedCatalog.objects.all()
+            if self.pk:
+                qs = qs.exclude(pk=self.pk)
+            while qs.filter(slug=slug).exists():
+                slug = f"{base_slug}-{counter}"
+                counter += 1
+            self.slug = slug
+        super().save(*args, **kwargs)
+
+    def get_absolute_url(self):
+        from django.urls import reverse
+        return reverse('public_published_catalog_pdf', kwargs={'slug': self.slug})
+
+    @property
+    def category_list(self):
+        return [s.strip() for s in (self.category_slugs or '').split(',') if s.strip()]
+
+    def __str__(self):
+        return f"{self.title} (/catalogo-pdf/{self.slug}/)"

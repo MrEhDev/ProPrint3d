@@ -1452,11 +1452,12 @@ class CatalogPdfCacheAndJobTestCase(TestCase):
                 self.assertTrue(prep_data['cached'])
                 self.assertEqual(prep_data['cache_key'], cache_key)
 
-                # status debe confirmar 'ready'
+                # status debe confirmar 'ready' y progreso al 100%
                 st_resp = self.client.get(f'/crm/catalogo-pdf/status/?key={cache_key}&preview=1')
                 self.assertEqual(st_resp.status_code, 200)
                 st_data = st_resp.json()
                 self.assertEqual(st_data['status'], 'ready')
+                self.assertEqual(st_data['progress'], 100)
                 self.assertIn(f'cache_key={cache_key}', st_data['download_url'])
 
                 # clave inválida -> 400
@@ -1470,6 +1471,95 @@ class CatalogPdfCacheAndJobTestCase(TestCase):
                 body = b''.join(dl_resp.streaming_content)
                 dl_resp.close()
                 self.assertTrue(body.startswith(b'%PDF-'))
+
+    def test_publish_list_public_download_refresh_and_delete_catalog(self):
+        import json
+        import os
+        import tempfile
+        from django.test import override_settings
+        from proprint3d.models import PublishedCatalog
+        from proprint3d.utils.catalog_pdf import generate_catalog_pdf_to_cache
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            with override_settings(MEDIA_ROOT=tmp_dir):
+                cached = generate_catalog_pdf_to_cache(
+                    category_slugs=['hogar'],
+                    include_prices=True,
+                    include_descriptions=False,
+                    branch=self.branch,
+                )
+
+                # Sin login no se puede publicar ni listar guardados
+                anon_client = Client()
+                self.assertEqual(anon_client.get('/crm/catalogo-pdf/published/').status_code, 302)
+
+                # Publicar como staff
+                self.client.force_login(self.staff_user)
+                pub_resp = self.client.post(
+                    '/crm/catalogo-pdf/publish/',
+                    data=json.dumps({
+                        'cache_key': cached['cache_key'],
+                        'title': 'Hogar Verano',
+                        'category_slugs': ['hogar'],
+                        'include_prices': True,
+                        'include_descriptions': False,
+                        'branch_slug': 'espana',
+                    }),
+                    content_type='application/json',
+                )
+                self.assertEqual(pub_resp.status_code, 200)
+                pub_data = pub_resp.json()
+                self.assertTrue(pub_data['success'])
+                slug = pub_data['catalog']['slug']
+                self.assertEqual(slug, 'hogar-verano')
+
+                # Listado admin incluye el catálogo guardado
+                list_resp = self.client.get('/crm/catalogo-pdf/published/')
+                self.assertEqual(list_resp.status_code, 200)
+                self.assertEqual(len(list_resp.json()['catalogs']), 1)
+
+                # El enlace público funciona SIN login y fuerza descarga (attachment) para compartir desde WhatsApp
+                public_resp = anon_client.get(f'/catalogo-pdf/{slug}/')
+                self.assertEqual(public_resp.status_code, 200)
+                self.assertEqual(public_resp['Content-Type'], 'application/pdf')
+                self.assertIn('attachment;', public_resp['Content-Disposition'])
+                pdf_body = b''.join(public_resp.streaming_content)
+                public_resp.close()
+                self.assertTrue(pdf_body.startswith(b'%PDF-'))
+
+                published = PublishedCatalog.objects.get(slug=slug)
+                self.assertEqual(published.download_count, 1)
+                saved_file_path = published.pdf_file.path
+                self.assertTrue(os.path.exists(saved_file_path))
+
+                # ?preview=1 abre inline y no suma descarga
+                preview_resp = anon_client.get(f'/catalogo-pdf/{slug}/?preview=1')
+                self.assertEqual(preview_resp.status_code, 200)
+                self.assertIn('inline;', preview_resp['Content-Disposition'])
+                preview_resp.close()
+                published.refresh_from_db()
+                self.assertEqual(published.download_count, 1)
+
+                # Actualizar (publish_id) mantiene el slug y contador
+                upd_resp = self.client.post(
+                    '/crm/catalogo-pdf/publish/',
+                    data=json.dumps({
+                        'cache_key': cached['cache_key'],
+                        'publish_id': published.id,
+                    }),
+                    content_type='application/json',
+                )
+                self.assertEqual(upd_resp.status_code, 200)
+                published.refresh_from_db()
+                self.assertEqual(published.slug, 'hogar-verano')
+                self.assertEqual(published.download_count, 1)
+
+                # Eliminar limpia BD y disco
+                del_resp = self.client.post(f'/crm/catalogo-pdf/published/{published.id}/delete/')
+                self.assertEqual(del_resp.status_code, 200)
+                self.assertFalse(PublishedCatalog.objects.filter(pk=published.id).exists())
+                self.assertFalse(os.path.exists(published.pdf_file.path))
+
 
 
 

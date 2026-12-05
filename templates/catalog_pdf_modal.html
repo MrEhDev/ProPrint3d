@@ -1,30 +1,44 @@
 <!-- =====================================================================
-     MODAL CONFIGURADOR DE CATÁLOGO PDF (ADMIN)
-     Propósito: Personalizar y exportar catálogos en PDF con selección de
-     categorías, inclusión de precios/descripción y textos de portada.
+     MODAL CONFIGURADOR Y GESTOR DE CATÁLOGO PDF (ADMIN)
+     Propósito: Personalizar, generar con barra de progreso en caché en disco,
+     y gestionar catálogos guardados con enlace público de descarga directa.
 ====================================================================== -->
 <div id="catalog-pdf-config-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 select-none" onclick="closeCatalogPdfModal()">
-    <div class="bg-white dark:bg-dark max-w-xl w-full max-h-[90vh] rounded-3xl shadow-2xl border border-gray-200 dark:border-gray-800 flex flex-col overflow-hidden" onclick="event.stopPropagation()">
+    <div class="bg-white dark:bg-dark max-w-2xl w-full max-h-[92vh] rounded-3xl shadow-2xl border border-gray-200 dark:border-gray-800 flex flex-col overflow-hidden" onclick="event.stopPropagation()">
         
         <!-- Cabecera del Modal -->
-        <div class="p-5 sm:p-6 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between flex-shrink-0 bg-gray-50/60 dark:bg-gray-900/40">
+        <div class="p-4 sm:p-5 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between flex-shrink-0 bg-gray-50/60 dark:bg-gray-900/40">
             <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 flex items-center justify-center text-xl flex-shrink-0">
                     📄
                 </div>
                 <div>
-                    <h3 class="text-lg font-black text-gray-900 dark:text-white leading-tight">Configurar Catálogo PDF</h3>
-                    <p class="text-xs text-gray-500 dark:text-gray-400">Selecciona categorías, precios y textos de portada</p>
+                    <h3 class="text-lg font-black text-gray-900 dark:text-white leading-tight">Catálogo PDF ProPrint3D</h3>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">Genera en caché o gestiona enlaces públicos para compartir</p>
                 </div>
             </div>
-            <button type="button" onclick="closeCatalogPdfModal()" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 text-2xl font-bold p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition cursor-pointer">
+            <button type="button" onclick="closeCatalogPdfModal()" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 text-2xl font-bold p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition cursor-pointer" aria-label="Cerrar modal">
                 &times;
             </button>
         </div>
 
-        <!-- Contenido desplazable -->
-        <form id="catalog-pdf-form" onsubmit="event.preventDefault();" class="overflow-y-auto flex-1 p-5 sm:p-6 space-y-6">
-            
+        <!-- Pestañas -->
+        <div class="px-5 pt-3 border-b border-gray-100 dark:border-gray-800 flex items-center gap-2 bg-gray-50/30 dark:bg-gray-900/20 flex-shrink-0">
+            <button type="button" id="tab-btn-catalog-create" onclick="switchCatalogPdfTab('create')"
+                    class="px-4 py-2 text-xs sm:text-sm font-bold rounded-t-xl border-b-2 border-primary text-primary bg-white dark:bg-dark transition cursor-pointer">
+                📄 Crear / Descargar
+            </button>
+            <button type="button" id="tab-btn-catalog-saved" onclick="switchCatalogPdfTab('saved')"
+                    class="px-4 py-2 text-xs sm:text-sm font-bold rounded-t-xl border-b-2 border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition flex items-center gap-1.5 cursor-pointer">
+                <span>🔗 Guardados para compartir</span>
+                <span id="saved-catalogs-count" class="px-1.5 py-0.5 text-[10px] font-black rounded-full bg-gray-200 dark:bg-gray-800 text-gray-700 dark:text-gray-300">0</span>
+            </button>
+        </div>
+
+        <!-- PANEL 1: CREAR / DESCARGAR -->
+        <form id="catalog-pdf-form" onsubmit="event.preventDefault();" class="overflow-y-auto flex-1 p-5 sm:p-6 space-y-5">
+            {% csrf_token %}
+
             <!-- 1. SELECCIÓN DE CATEGORÍAS -->
             <div>
                 <div class="flex items-center justify-between mb-2.5">
@@ -56,7 +70,6 @@
                 </label>
                 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <!-- Toggle Precios -->
                     <label class="flex items-center gap-3 p-3 rounded-xl bg-white dark:bg-dark border border-gray-200 dark:border-gray-700 cursor-pointer">
                         <input type="checkbox" id="cfg-include-prices" name="include_prices" value="1" checked class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500">
                         <div>
@@ -65,7 +78,6 @@
                         </div>
                     </label>
 
-                    <!-- Toggle Descripciones -->
                     <label class="flex items-center gap-3 p-3 rounded-xl bg-white dark:bg-dark border border-gray-200 dark:border-gray-700 cursor-pointer">
                         <input type="checkbox" id="cfg-include-desc" name="include_descriptions" value="1" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500">
                         <div>
@@ -115,29 +127,64 @@
                 </div>
             </div>
 
-            <!-- 4. CACHÉ PERSISTENTE Y ESTADO -->
+            <!-- 4. CACHÉ PERSISTENTE Y BARRA DE PROGRESO -->
             <div class="p-3.5 rounded-2xl bg-sky-50/70 dark:bg-sky-950/20 border border-sky-200/70 dark:border-sky-800/40 space-y-2.5">
                 <label class="flex items-start gap-2.5 cursor-pointer">
                     <input type="checkbox" id="cfg-force-regenerate" value="1" class="mt-0.5 w-4 h-4 rounded text-primary focus:ring-primary">
                     <div>
                         <span class="text-xs font-bold text-gray-900 dark:text-white block">Forzar regeneración (ignorar caché)</span>
                         <span class="text-[11px] text-gray-500 dark:text-gray-400 leading-snug block">
-                            Los catálogos generados se guardan automáticamente en disco y se actualizan solos si cambias precios, fotos o piezas.
+                            Los catálogos generados se guardan en disco y se actualizan solos si cambias precios, fotos o piezas.
                         </span>
                     </div>
                 </label>
 
-                <div id="catalog-pdf-status-box" class="hidden rounded-xl p-3 text-xs font-medium"></div>
+                <div id="catalog-pdf-status-box" class="hidden rounded-xl p-3 text-xs font-medium space-y-2"></div>
+            </div>
+
+            <!-- 5. FORMULARIO INLINE PARA GUARDAR ENLACE PÚBLICO -->
+            <div id="catalog-publish-box" class="hidden p-3.5 rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-black text-emerald-900 dark:text-emerald-200">📌 Guardar con enlace público de descarga</span>
+                    <button type="button" onclick="togglePublishBox(false)" class="text-xs text-gray-500 hover:text-gray-800 dark:hover:text-gray-200 cursor-pointer">&times;</button>
+                </div>
+                <p class="text-[11px] text-emerald-800/80 dark:text-emerald-300/80">
+                    Generará una URL fija (<code>/catalogo-pdf/nombre/</code>) para pegarla en Estados de WhatsApp y que el cliente descargue el PDF directamente.
+                </p>
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <input type="text" id="cfg-publish-title" placeholder="Nombre del catálogo (ej: Navidad 2026)"
+                           class="flex-1 px-3 py-2 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-dark text-xs text-gray-900 dark:text-white font-semibold focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                    <button type="button" id="btn-confirm-publish" onclick="executeCatalogPdfPublish()"
+                            class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition cursor-pointer whitespace-nowrap">
+                        Guardar y obtener enlace
+                    </button>
+                </div>
             </div>
 
         </form>
 
-        <!-- Pie del Modal con Acciones -->
-        <div class="p-4 sm:p-5 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between gap-3 flex-shrink-0 bg-gray-50/60 dark:bg-gray-900/40">
-            <button type="button" onclick="closeCatalogPdfModal()" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-gray-600 dark:text-gray-400 hover:bg-gray-200/60 dark:hover:bg-gray-800 transition cursor-pointer">
+        <!-- PANEL 2: CATÁLOGOS GUARDADOS / COMPARTIR -->
+        <div id="catalog-pdf-saved-panel" class="hidden overflow-y-auto flex-1 p-5 sm:p-6 space-y-4">
+            <div class="p-3.5 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200/80 dark:border-emerald-800/50 text-xs text-emerald-900 dark:text-emerald-200 leading-relaxed">
+                <strong>📲 Listo para Estados de WhatsApp:</strong> cualquier persona que abra estos enlaces descargará el PDF directamente en su móvil para verlo y reenviarlo, sin iniciar sesión.
+            </div>
+
+            <div id="saved-catalog-status-box" class="hidden rounded-xl p-3 text-xs font-medium space-y-2"></div>
+
+            <div id="saved-catalogs-list" class="space-y-3">
+                <p class="text-xs text-center text-gray-400 py-8">Cargando catálogos guardados...</p>
+            </div>
+        </div>
+
+        <!-- Pie del Modal con Acciones (solo en pestaña Crear) -->
+        <div id="catalog-pdf-create-footer" class="p-4 sm:p-5 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between gap-2 flex-wrap flex-shrink-0 bg-gray-50/60 dark:bg-gray-900/40">
+            <button type="button" onclick="closeCatalogPdfModal()" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-gray-600 dark:text-gray-400 hover:bg-gray-200/60 dark:hover:bg-gray-800 transition cursor-pointer">
                 Cancelar
             </button>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
+                <button type="button" id="btn-catalog-publish" onclick="togglePublishBox(true)" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 border border-amber-400/40 transition flex items-center gap-1.5 cursor-pointer">
+                    <span>📌</span> Guardar enlace
+                </button>
                 <button type="button" id="btn-catalog-preview" onclick="executeCatalogPdfGeneration(true)" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-primary hover:bg-secondary text-white shadow-md transition flex items-center gap-1.5 cursor-pointer">
                     <span>👁️</span> Vista Previa
                 </button>
@@ -151,11 +198,68 @@
 </div>
 
 <script>
+const CATALOG_PDF_URLS = {
+    prepare: "{% url 'prepare_catalog_pdf_api' %}",
+    status: "{% url 'catalog_pdf_status_api' %}",
+    publishedList: "{% url 'list_published_catalogs_api' %}",
+    publish: "{% url 'publish_catalog_pdf_api' %}",
+};
+
+let isGeneratingPdf = false;
+let catalogPdfPollTimer = null;
+let catalogPdfSmoothTimer = null;
+let catalogPdfActiveSession = 0;
+
+function getCatalogCsrfToken() {
+    const tokenInput = document.querySelector('#catalog-pdf-form input[name="csrfmiddlewaretoken"]');
+    if (tokenInput && tokenInput.value) return tokenInput.value;
+    const match = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+    return match ? decodeURIComponent(match[1]) : '';
+}
+
+function escapeCatalogHtml(val) {
+    return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function switchCatalogPdfTab(tab) {
+    const createPanel = document.getElementById('catalog-pdf-form');
+    const createFooter = document.getElementById('catalog-pdf-create-footer');
+    const savedPanel = document.getElementById('catalog-pdf-saved-panel');
+    const createBtn = document.getElementById('tab-btn-catalog-create');
+    const savedBtn = document.getElementById('tab-btn-catalog-saved');
+
+    const activeCls = ['border-primary', 'text-primary', 'bg-white', 'dark:bg-dark'];
+    const inactiveCls = ['border-transparent', 'text-gray-500', 'dark:text-gray-400'];
+
+    if (tab === 'saved') {
+        createPanel.classList.add('hidden');
+        createFooter.classList.add('hidden');
+        savedPanel.classList.remove('hidden');
+        savedBtn.classList.add(...activeCls);
+        savedBtn.classList.remove(...inactiveCls);
+        createBtn.classList.remove(...activeCls);
+        createBtn.classList.add(...inactiveCls);
+        loadPublishedCatalogs();
+    } else {
+        savedPanel.classList.add('hidden');
+        createPanel.classList.remove('hidden');
+        createFooter.classList.remove('hidden');
+        createBtn.classList.add(...activeCls);
+        createBtn.classList.remove(...inactiveCls);
+        savedBtn.classList.remove(...activeCls);
+        savedBtn.classList.add(...inactiveCls);
+    }
+}
+
 function openCatalogPdfModal(preselectedSlug) {
     const modal = document.getElementById('catalog-pdf-config-modal');
     if (!modal) return;
 
-    // Resetear o preseleccionar categorías
     const checkboxes = modal.querySelectorAll('.cat-checkbox');
     checkboxes.forEach(cb => {
         if (preselectedSlug && preselectedSlug !== 'ocultos' && preselectedSlug !== 'ofertas') {
@@ -165,7 +269,6 @@ function openCatalogPdfModal(preselectedSlug) {
         }
     });
 
-    // Título dinámico sugerido si hay slug
     const titleInput = document.getElementById('cfg-custom-title');
     if (titleInput) {
         if (preselectedSlug && preselectedSlug !== 'ocultos' && preselectedSlug !== 'ofertas') {
@@ -178,22 +281,34 @@ function openCatalogPdfModal(preselectedSlug) {
     const forceCheckbox = document.getElementById('cfg-force-regenerate');
     if (forceCheckbox) forceCheckbox.checked = false;
 
+    togglePublishBox(false);
+    switchCatalogPdfTab('create');
     modal.classList.remove('hidden');
     document.body.style.overflow = 'hidden';
-    resetCatalogPdfStatus();
+    resetCatalogPdfStatus('catalog-pdf-status-box');
+    resetCatalogPdfStatus('saved-catalog-status-box');
+    loadPublishedCatalogs();
 }
 
 function closeCatalogPdfModal() {
     const modal = document.getElementById('catalog-pdf-config-modal');
     if (!modal) return;
-    if (catalogPdfPollTimer) {
-        clearTimeout(catalogPdfPollTimer);
-        catalogPdfPollTimer = null;
-    }
+    stopCatalogPdfTimers();
     catalogPdfActiveSession += 1;
     resetCatalogPdfButtons();
     modal.classList.add('hidden');
     document.body.style.overflow = '';
+}
+
+function stopCatalogPdfTimers() {
+    if (catalogPdfPollTimer) {
+        clearTimeout(catalogPdfPollTimer);
+        catalogPdfPollTimer = null;
+    }
+    if (catalogPdfSmoothTimer) {
+        clearInterval(catalogPdfSmoothTimer);
+        catalogPdfSmoothTimer = null;
+    }
 }
 
 function toggleAllCatalogCategories() {
@@ -220,19 +335,59 @@ function resetCatalogCoverDefaults() {
     if (desc) desc.value = '';
 }
 
-let isGeneratingPdf = false;
-let catalogPdfPollTimer = null;
-let catalogPdfActiveSession = 0;
-
-function resetCatalogPdfStatus() {
-    const box = document.getElementById('catalog-pdf-status-box');
+function togglePublishBox(show) {
+    const box = document.getElementById('catalog-publish-box');
+    const titleField = document.getElementById('cfg-publish-title');
     if (!box) return;
-    box.className = 'hidden rounded-xl p-3 text-xs font-medium';
+    if (show) {
+        if (titleField && !titleField.value.trim()) {
+            const customTitle = (document.getElementById('cfg-custom-title')?.value || '').trim();
+            const checkedCats = Array.from(document.querySelectorAll('#catalog-pdf-config-modal .cat-checkbox:checked'))
+                .map(cb => cb.closest('label')?.querySelector('span')?.textContent?.trim() || cb.value);
+            titleField.value = customTitle || (checkedCats.length ? checkedCats.join(' & ') : 'Catálogo General');
+        }
+        box.classList.remove('hidden');
+        if (titleField) titleField.focus();
+    } else {
+        box.classList.add('hidden');
+    }
+}
+
+function resetCatalogPdfStatus(boxId = 'catalog-pdf-status-box') {
+    const box = document.getElementById(boxId);
+    if (!box) return;
+    box.className = 'hidden rounded-xl p-3 text-xs font-medium space-y-2';
     box.innerHTML = '';
 }
 
-function showCatalogPdfStatus(type, htmlMessage) {
-    const box = document.getElementById('catalog-pdf-status-box');
+function renderCatalogProgressBox(boxId, pct, stepText, type = 'info') {
+    const box = document.getElementById(boxId);
+    if (!box) return;
+    const clampedPct = Math.max(0, Math.min(100, Math.round(pct)));
+    const styles = {
+        info: 'rounded-xl p-3 text-xs font-medium bg-sky-100/80 dark:bg-sky-900/40 text-sky-900 dark:text-sky-100 border border-sky-300/70 dark:border-sky-700/60 space-y-2',
+        success: 'rounded-xl p-3 text-xs font-medium bg-emerald-100/80 dark:bg-emerald-900/40 text-emerald-900 dark:text-emerald-100 border border-emerald-300/70 dark:border-emerald-700/60 space-y-2',
+        error: 'rounded-xl p-3 text-xs font-medium bg-red-100/90 dark:bg-red-900/40 text-red-900 dark:text-red-100 border border-red-300/70 dark:border-red-700/60 space-y-2',
+    };
+    box.className = styles[type] || styles.info;
+
+    const barColor = type === 'success'
+        ? 'bg-emerald-500'
+        : (type === 'error' ? 'bg-red-500' : 'bg-gradient-to-r from-primary to-emerald-500');
+
+    box.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+            <span class="font-bold truncate">${escapeCatalogHtml(stepText)}</span>
+            <span class="font-black tabular-nums shrink-0">${clampedPct}%</span>
+        </div>
+        <div class="w-full h-2 rounded-full bg-white/80 dark:bg-gray-800 overflow-hidden">
+            <div class="h-full ${barColor} rounded-full transition-all duration-500 ease-out" style="width: ${clampedPct}%;"></div>
+        </div>
+    `;
+}
+
+function showCatalogPdfStatus(type, htmlMessage, boxId = 'catalog-pdf-status-box') {
+    const box = document.getElementById(boxId);
     if (!box) return;
     const styles = {
         info: 'rounded-xl p-3 text-xs font-medium bg-sky-100/80 dark:bg-sky-900/40 text-sky-900 dark:text-sky-200 border border-sky-300/70 dark:border-sky-700/60',
@@ -247,6 +402,7 @@ function resetCatalogPdfButtons() {
     isGeneratingPdf = false;
     const previewBtn = document.getElementById('btn-catalog-preview');
     const downloadBtn = document.getElementById('btn-catalog-download');
+    const publishBtn = document.getElementById('btn-confirm-publish');
     if (previewBtn) {
         previewBtn.disabled = false;
         previewBtn.classList.remove('opacity-50', 'cursor-not-allowed');
@@ -257,6 +413,55 @@ function resetCatalogPdfButtons() {
         downloadBtn.classList.remove('opacity-50', 'cursor-not-allowed');
         downloadBtn.innerHTML = '<span>⬇️</span> Descargar PDF';
     }
+    if (publishBtn) {
+        publishBtn.disabled = false;
+        publishBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+        publishBtn.textContent = 'Guardar y obtener enlace';
+    }
+}
+
+function collectCatalogFormConfig(isPreview = false) {
+    const modal = document.getElementById('catalog-pdf-config-modal');
+    const checkboxes = modal.querySelectorAll('.cat-checkbox:checked');
+    const selectedSlugs = Array.from(checkboxes).map(cb => cb.value);
+
+    const includePrices = document.getElementById('cfg-include-prices').checked ? '1' : '0';
+    const includeDesc = document.getElementById('cfg-include-desc').checked ? '1' : '0';
+    const forceRegen = document.getElementById('cfg-force-regenerate')?.checked ? '1' : '0';
+
+    const customTitle = (document.getElementById('cfg-custom-title').value || '').trim();
+    const customSubtitle = (document.getElementById('cfg-custom-subtitle').value || '').trim();
+    const customSlogan = (document.getElementById('cfg-custom-slogan').value || '').trim();
+    const customDesc = (document.getElementById('cfg-custom-description').value || '').trim();
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const activeBranch = urlParams.get('branch') || "{{ selected_branch_slug|default:'' }}" || "{{ current_branch.slug|default:'' }}";
+
+    const params = new URLSearchParams();
+    selectedSlugs.forEach(s => params.append('categories', s));
+    params.set('include_prices', includePrices);
+    params.set('include_descriptions', includeDesc);
+    if (forceRegen === '1') params.set('force', '1');
+    if (customTitle) params.set('custom_title', customTitle);
+    if (customSubtitle) params.set('custom_subtitle', customSubtitle);
+    if (customSlogan) params.set('custom_slogan', customSlogan);
+    if (customDesc) params.set('custom_description', customDesc);
+    if (isPreview) params.set('preview', '1');
+    if (activeBranch && activeBranch !== 'all') {
+        params.set('branch', activeBranch);
+    }
+
+    return {
+        params,
+        selectedSlugs,
+        includePrices: includePrices === '1',
+        includeDesc: includeDesc === '1',
+        customTitle,
+        customSubtitle,
+        customSlogan,
+        customDesc,
+        activeBranch: (activeBranch && activeBranch !== 'all') ? activeBranch : '',
+    };
 }
 
 function openOrDownloadCatalogPdf(downloadUrl, isPreview, previewTab) {
@@ -276,21 +481,85 @@ function openOrDownloadCatalogPdf(downloadUrl, isPreview, previewTab) {
     }
 }
 
+async function waitForCatalogPdfReady(cacheKey, isPreview, boxId, sessionId) {
+    let visualPct = 5;
+    let serverPct = 5;
+    let currentStep = 'Iniciando generación...';
+    const startedAt = Date.now();
+
+    renderCatalogProgressBox(boxId, visualPct, currentStep, 'info');
+
+    // Avance visual suave en cliente durante la fase bloqueante de WeasyPrint (78% -> 94%) sin peticiones extra
+    catalogPdfSmoothTimer = setInterval(() => {
+        if (sessionId !== catalogPdfActiveSession) {
+            clearInterval(catalogPdfSmoothTimer);
+            return;
+        }
+        const cap = serverPct >= 75 ? 94 : Math.max(serverPct, 12);
+        if (visualPct < cap) {
+            visualPct = Math.min(cap, visualPct + (serverPct >= 75 ? 1.5 : 1));
+            renderCatalogProgressBox(boxId, visualPct, currentStep, 'info');
+        }
+    }, 600);
+
+    return new Promise((resolve, reject) => {
+        const poll = async () => {
+            if (sessionId !== catalogPdfActiveSession) return;
+            const elapsedSec = Math.round((Date.now() - startedAt) / 1000);
+            if (elapsedSec > 180) {
+                stopCatalogPdfTimers();
+                reject(new Error('La generación tardó demasiado. Prueba seleccionando menos categorías a la vez.'));
+                return;
+            }
+
+            try {
+                const stRes = await fetch(`${CATALOG_PDF_URLS.status}?key=${encodeURIComponent(cacheKey)}&preview=${isPreview ? '1' : '0'}`, {
+                    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                });
+                const stData = await stRes.json();
+                if (sessionId !== catalogPdfActiveSession) return;
+
+                if (typeof stData.progress === 'number') {
+                    serverPct = stData.progress;
+                    if (serverPct > visualPct) visualPct = serverPct;
+                }
+                if (stData.step) {
+                    currentStep = stData.step;
+                }
+
+                if (stData.status === 'ready' && stData.download_url) {
+                    stopCatalogPdfTimers();
+                    renderCatalogProgressBox(boxId, 100, '¡Catálogo listo!', 'success');
+                    resolve(stData);
+                    return;
+                }
+
+                if (stData.status === 'error' || stData.status === 'invalid') {
+                    stopCatalogPdfTimers();
+                    reject(new Error(stData.error || 'Error interno al generar el PDF.'));
+                    return;
+                }
+
+                renderCatalogProgressBox(boxId, visualPct, `${currentStep} (${elapsedSec}s)`, 'info');
+                catalogPdfPollTimer = setTimeout(poll, 1400);
+            } catch (err) {
+                stopCatalogPdfTimers();
+                reject(err);
+            }
+        };
+
+        catalogPdfPollTimer = setTimeout(poll, 1000);
+    });
+}
+
 async function executeCatalogPdfGeneration(isPreview) {
     if (isGeneratingPdf) return;
-    const modal = document.getElementById('catalog-pdf-config-modal');
-    if (!modal) return;
-
     isGeneratingPdf = true;
     const sessionId = ++catalogPdfActiveSession;
-    if (catalogPdfPollTimer) {
-        clearTimeout(catalogPdfPollTimer);
-        catalogPdfPollTimer = null;
-    }
+    stopCatalogPdfTimers();
 
     const previewBtn = document.getElementById('btn-catalog-preview');
     const downloadBtn = document.getElementById('btn-catalog-download');
-
     if (previewBtn) {
         previewBtn.disabled = true;
         previewBtn.classList.add('opacity-50', 'cursor-not-allowed');
@@ -302,7 +571,6 @@ async function executeCatalogPdfGeneration(isPreview) {
         if (!isPreview) downloadBtn.innerHTML = '<span>⏳</span> Preparando...';
     }
 
-    // Abrir pestaña síncrona para evitar bloqueadores de popups tras la petición asíncrona
     let previewTab = null;
     if (isPreview) {
         previewTab = window.open('', '_blank');
@@ -314,121 +582,295 @@ async function executeCatalogPdfGeneration(isPreview) {
                 '<div style="max-width:420px;">' +
                 '<div style="font-size:40px;margin-bottom:12px;">📄</div>' +
                 '<h2 style="margin:0 0 8px 0;font-size:20px;">Generando catálogo PDF...</h2>' +
-                '<p style="margin:0;color:#94a3b8;font-size:14px;line-height:1.5;">La primera vez puede tardar unos segundos. Después quedará guardado en caché para abrirse al instante.</p>' +
+                '<p style="margin:0;color:#94a3b8;font-size:14px;line-height:1.5;">La primera vez tarda unos segundos. Después quedará guardado en caché para abrirse al instante.</p>' +
                 '</div></body></html>'
             );
             previewTab.document.close();
         }
     }
 
-    const checkboxes = modal.querySelectorAll('.cat-checkbox:checked');
-    const selectedSlugs = Array.from(checkboxes).map(cb => cb.value);
-
-    const includePrices = document.getElementById('cfg-include-prices').checked ? '1' : '0';
-    const includeDesc = document.getElementById('cfg-include-desc').checked ? '1' : '0';
-    const forceRegen = document.getElementById('cfg-force-regenerate')?.checked ? '1' : '0';
-
-    const customTitle = (document.getElementById('cfg-custom-title').value || '').trim();
-    const customSubtitle = (document.getElementById('cfg-custom-subtitle').value || '').trim();
-    const customSlogan = (document.getElementById('cfg-custom-slogan').value || '').trim();
-    const customDesc = (document.getElementById('cfg-custom-description').value || '').trim();
-
-    const params = new URLSearchParams();
-    selectedSlugs.forEach(s => params.append('categories', s));
-    params.set('include_prices', includePrices);
-    params.set('include_descriptions', includeDesc);
-    if (forceRegen === '1') params.set('force', '1');
-    if (customTitle) params.set('custom_title', customTitle);
-    if (customSubtitle) params.set('custom_subtitle', customSubtitle);
-    if (customSlogan) params.set('custom_slogan', customSlogan);
-    if (customDesc) params.set('custom_description', customDesc);
-    if (isPreview) params.set('preview', '1');
-
-    const urlParams = new URLSearchParams(window.location.search);
-    const activeBranch = urlParams.get('branch') || "{{ selected_branch_slug|default:'' }}" || "{{ current_branch.slug|default:'' }}";
-    if (activeBranch && activeBranch !== 'all') {
-        params.set('branch', activeBranch);
-    }
-
-    const prepareUrl = "{% url 'prepare_catalog_pdf_api' %}?" + params.toString();
-    const statusBaseUrl = "{% url 'catalog_pdf_status_api' %}";
-    const startedAt = Date.now();
-
-    showCatalogPdfStatus('info', '⏳ Comprobando caché del catálogo...');
+    const cfg = collectCatalogFormConfig(isPreview);
+    renderCatalogProgressBox('catalog-pdf-status-box', 5, 'Comprobando caché del catálogo...', 'info');
 
     try {
-        const res = await fetch(prepareUrl, {
-            method: 'GET',
+        const res = await fetch(`${CATALOG_PDF_URLS.prepare}?${cfg.params.toString()}`, {
             headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
         });
         const data = await res.json();
         if (sessionId !== catalogPdfActiveSession) return;
-
         if (!res.ok || data.status === 'error') {
             throw new Error(data.error || 'No se pudo iniciar la generación del PDF.');
         }
 
         if (data.status === 'ready' && data.download_url) {
-            showCatalogPdfStatus('success', '⚡ Catálogo listo desde caché. Abriendo...');
+            renderCatalogProgressBox('catalog-pdf-status-box', 100, '⚡ ¡Listo desde caché!', 'success');
             openOrDownloadCatalogPdf(data.download_url, isPreview, previewTab);
             setTimeout(() => {
                 if (sessionId === catalogPdfActiveSession) closeCatalogPdfModal();
-            }, 600);
+            }, 650);
             return;
         }
 
-        const cacheKey = data.cache_key;
-        const pollStatus = async () => {
-            if (sessionId !== catalogPdfActiveSession) return;
-            const elapsedSec = Math.round((Date.now() - startedAt) / 1000);
-            if (elapsedSec > 180) {
-                if (previewTab && !previewTab.closed) previewTab.close();
-                showCatalogPdfStatus('error', '❌ La generación tardó demasiado. Prueba seleccionando menos categorías a la vez.');
-                resetCatalogPdfButtons();
-                return;
-            }
-
-            showCatalogPdfStatus(
-                'info',
-                `⏳ Generando nuevo catálogo PDF (${elapsedSec}s)...<br><span class="opacity-80">La primera vez tarda unos segundos; después quedará guardado en caché para descargas instantáneas.</span>`
-            );
-
-            try {
-                const stRes = await fetch(`${statusBaseUrl}?key=${encodeURIComponent(cacheKey)}&preview=${isPreview ? '1' : '0'}`, {
-                    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-                });
-                const stData = await stRes.json();
-                if (sessionId !== catalogPdfActiveSession) return;
-
-                if (stData.status === 'ready' && stData.download_url) {
-                    const sizeMb = stData.size_bytes ? ` (${(stData.size_bytes / 1024 / 1024).toFixed(2)} MB)` : '';
-                    showCatalogPdfStatus('success', `✅ ¡Catálogo generado y guardado en caché${sizeMb}!`);
-                    openOrDownloadCatalogPdf(stData.download_url, isPreview, previewTab);
-                    setTimeout(() => {
-                        if (sessionId === catalogPdfActiveSession) closeCatalogPdfModal();
-                    }, 800);
-                    return;
-                }
-
-                if (stData.status === 'error' || stData.status === 'invalid') {
-                    throw new Error(stData.error || 'Error interno al generar el PDF.');
-                }
-
-                catalogPdfPollTimer = setTimeout(pollStatus, 1500);
-            } catch (pollErr) {
-                if (sessionId !== catalogPdfActiveSession) return;
-                if (previewTab && !previewTab.closed) previewTab.close();
-                showCatalogPdfStatus('error', `❌ Error: ${pollErr.message}`);
-                resetCatalogPdfButtons();
-            }
-        };
-
-        catalogPdfPollTimer = setTimeout(pollStatus, 1200);
+        const readyData = await waitForCatalogPdfReady(data.cache_key, isPreview, 'catalog-pdf-status-box', sessionId);
+        if (sessionId !== catalogPdfActiveSession) return;
+        openOrDownloadCatalogPdf(readyData.download_url, isPreview, previewTab);
+        setTimeout(() => {
+            if (sessionId === catalogPdfActiveSession) closeCatalogPdfModal();
+        }, 800);
     } catch (err) {
         if (sessionId !== catalogPdfActiveSession) return;
         if (previewTab && !previewTab.closed) previewTab.close();
-        showCatalogPdfStatus('error', `❌ Error: ${err.message}`);
+        renderCatalogProgressBox('catalog-pdf-status-box', 100, `❌ ${err.message}`, 'error');
         resetCatalogPdfButtons();
+    }
+}
+
+async function executeCatalogPdfPublish() {
+    if (isGeneratingPdf) return;
+    isGeneratingPdf = true;
+    const sessionId = ++catalogPdfActiveSession;
+    stopCatalogPdfTimers();
+
+    const publishBtn = document.getElementById('btn-confirm-publish');
+    if (publishBtn) {
+        publishBtn.disabled = true;
+        publishBtn.classList.add('opacity-50', 'cursor-not-allowed');
+        publishBtn.textContent = 'Guardando...';
+    }
+
+    const cfg = collectCatalogFormConfig(false);
+    const titleVal = (document.getElementById('cfg-publish-title')?.value || '').trim();
+    renderCatalogProgressBox('catalog-pdf-status-box', 5, 'Preparando catálogo para publicar...', 'info');
+
+    try {
+        const res = await fetch(`${CATALOG_PDF_URLS.prepare}?${cfg.params.toString()}`, {
+            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+        });
+        const data = await res.json();
+        if (sessionId !== catalogPdfActiveSession) return;
+        if (!res.ok || data.status === 'error') {
+            throw new Error(data.error || 'Error preparando el catálogo.');
+        }
+
+        const cacheKey = data.cache_key;
+        if (data.status !== 'ready') {
+            await waitForCatalogPdfReady(cacheKey, false, 'catalog-pdf-status-box', sessionId);
+            if (sessionId !== catalogPdfActiveSession) return;
+        }
+
+        renderCatalogProgressBox('catalog-pdf-status-box', 98, 'Publicando enlace fijo...', 'info');
+        const pubRes = await fetch(CATALOG_PDF_URLS.publish, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCatalogCsrfToken(),
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            body: JSON.stringify({
+                cache_key: cacheKey,
+                title: titleVal,
+                category_slugs: cfg.selectedSlugs,
+                include_prices: cfg.includePrices,
+                include_descriptions: cfg.includeDesc,
+                custom_title: cfg.customTitle,
+                custom_subtitle: cfg.customSubtitle,
+                custom_slogan: cfg.customSlogan,
+                custom_description: cfg.customDesc,
+                branch_slug: cfg.activeBranch,
+            }),
+        });
+        const pubData = await pubRes.json();
+        if (!pubRes.ok || !pubData.success) {
+            throw new Error(pubData.error || 'No se pudo guardar el catálogo.');
+        }
+
+        togglePublishBox(false);
+        resetCatalogPdfButtons();
+        await loadPublishedCatalogs();
+        switchCatalogPdfTab('saved');
+        showCatalogPdfStatus(
+            'success',
+            `✅ Guardado. Enlace público listo para compartir: <strong class="select-all">${escapeCatalogHtml(pubData.catalog.public_url)}</strong>`,
+            'saved-catalog-status-box'
+        );
+    } catch (err) {
+        if (sessionId !== catalogPdfActiveSession) return;
+        renderCatalogProgressBox('catalog-pdf-status-box', 100, `❌ ${err.message}`, 'error');
+        resetCatalogPdfButtons();
+    }
+}
+
+async function loadPublishedCatalogs() {
+    const listEl = document.getElementById('saved-catalogs-list');
+    const badgeEl = document.getElementById('saved-catalogs-count');
+    if (!listEl) return;
+
+    try {
+        const res = await fetch(CATALOG_PDF_URLS.publishedList, {
+            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+        });
+        const data = await res.json();
+        const items = data.catalogs || [];
+        if (badgeEl) badgeEl.textContent = String(items.length);
+
+        if (!items.length) {
+            listEl.innerHTML = `
+                <div class="text-center py-8 px-4 rounded-2xl border border-dashed border-gray-300 dark:border-gray-700 space-y-2">
+                    <div class="text-2xl">📌</div>
+                    <p class="text-sm font-bold text-gray-800 dark:text-gray-200">Todavía no has guardado ningún catálogo</p>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">
+                        En la pestaña <strong>Crear / Descargar</strong> pulsa <strong>«📌 Guardar enlace»</strong> para crear un enlace fijo y compartirlo en tu Estado de WhatsApp.
+                    </p>
+                </div>
+            `;
+            return;
+        }
+
+        listEl.innerHTML = items.map(item => {
+            const sizeMb = item.file_size_bytes ? `${(item.file_size_bytes / 1024 / 1024).toFixed(2)} MB` : '0 MB';
+            const catsLabel = (item.category_slugs && item.category_slugs.length)
+                ? item.category_slugs.join(', ')
+                : 'Catálogo General';
+            const waShareText = encodeURIComponent(`📄 Descarga aquí nuestro catálogo "${item.title}" de ProPrint3D:\n${item.public_url}`);
+            const waShareUrl = `https://wa.me/?text=${waShareText}`;
+
+            return `
+                <div class="p-4 rounded-2xl bg-gray-50 dark:bg-gray-900/50 border border-gray-200 dark:border-gray-800 space-y-3">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="min-w-0 flex-1">
+                            <h4 class="text-sm font-black text-gray-900 dark:text-white truncate">${escapeCatalogHtml(item.title)}</h4>
+                            <p class="text-[11px] font-mono text-primary truncate select-all mt-0.5">${escapeCatalogHtml(item.public_url)}</p>
+                        </div>
+                        <span class="px-2 py-0.5 text-[10px] font-extrabold rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 shrink-0">
+                            📥 ${Number(item.download_count || 0)} descargas
+                        </span>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 flex-wrap text-[10px] font-semibold text-gray-600 dark:text-gray-300">
+                        <span class="px-2 py-0.5 rounded-full bg-white dark:bg-dark border border-gray-200 dark:border-gray-700">📁 ${escapeCatalogHtml(catsLabel)}</span>
+                        <span class="px-2 py-0.5 rounded-full bg-white dark:bg-dark border border-gray-200 dark:border-gray-700">${item.include_prices ? '💶 Con precios' : '💬 Sin precios'}</span>
+                        <span class="px-2 py-0.5 rounded-full bg-white dark:bg-dark border border-gray-200 dark:border-gray-700">📦 ${escapeCatalogHtml(sizeMb)} · ${Number(item.total_products || 0)} piezas</span>
+                        <span class="px-2 py-0.5 rounded-full bg-white dark:bg-dark border border-gray-200 dark:border-gray-700">🕒 ${escapeCatalogHtml(item.updated_at)}</span>
+                    </div>
+
+                    <div class="flex items-center gap-2 flex-wrap pt-1">
+                        <button type="button" onclick="copyPublishedCatalogUrl(this, '${escapeCatalogHtml(item.public_url)}')"
+                                class="px-3 py-1.5 rounded-xl text-xs font-bold bg-primary hover:bg-secondary text-white transition cursor-pointer">
+                            📋 Copiar enlace
+                        </button>
+                        <a href="${escapeCatalogHtml(waShareUrl)}" target="_blank" rel="noopener noreferrer"
+                           class="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition">
+                            💬 WhatsApp
+                        </a>
+                        <a href="${escapeCatalogHtml(item.preview_url)}" target="_blank" rel="noopener noreferrer"
+                           class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-dark border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition">
+                            👁️ Ver
+                        </a>
+                        <a href="${escapeCatalogHtml(item.download_url)}"
+                           class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-dark border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition">
+                            ⬇️ Descargar
+                        </a>
+                        <button type="button" onclick="refreshPublishedCatalog(${item.id})"
+                                class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 transition cursor-pointer">
+                            🔄 Actualizar
+                        </button>
+                        <button type="button" onclick="deletePublishedCatalog(${item.id}, '${escapeCatalogHtml(item.title)}')"
+                                class="ml-auto px-2.5 py-1.5 rounded-xl text-xs font-semibold text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 transition cursor-pointer" title="Eliminar catálogo guardado">
+                            🗑️
+                        </button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    } catch (err) {
+        listEl.innerHTML = `<p class="text-xs text-center text-red-500 py-6">No se pudieron cargar los catálogos guardados.</p>`;
+    }
+}
+
+async function copyPublishedCatalogUrl(btn, url) {
+    try {
+        await navigator.clipboard.writeText(url);
+        const prev = btn.innerHTML;
+        btn.innerHTML = '✅ ¡Copiado!';
+        setTimeout(() => { btn.innerHTML = prev; }, 1800);
+    } catch (err) {
+        window.prompt('Copia este enlace público:', url);
+    }
+}
+
+async function refreshPublishedCatalog(catalogId) {
+    if (isGeneratingPdf) return;
+    isGeneratingPdf = true;
+    const sessionId = ++catalogPdfActiveSession;
+    stopCatalogPdfTimers();
+
+    renderCatalogProgressBox('saved-catalog-status-box', 5, 'Iniciando actualización del catálogo...', 'info');
+    try {
+        const prepRes = await fetch(`/crm/catalogo-pdf/published/${catalogId}/prepare-refresh/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': getCatalogCsrfToken(),
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+        });
+        const prepData = await prepRes.json();
+        if (sessionId !== catalogPdfActiveSession) return;
+        if (!prepRes.ok || prepData.status === 'error') {
+            throw new Error(prepData.error || 'No se pudo iniciar la actualización.');
+        }
+
+        if (prepData.status !== 'ready') {
+            await waitForCatalogPdfReady(prepData.cache_key, false, 'saved-catalog-status-box', sessionId);
+            if (sessionId !== catalogPdfActiveSession) return;
+        }
+
+        renderCatalogProgressBox('saved-catalog-status-box', 98, 'Actualizando enlace publicado...', 'info');
+        const pubRes = await fetch(CATALOG_PDF_URLS.publish, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCatalogCsrfToken(),
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            body: JSON.stringify({
+                cache_key: prepData.cache_key,
+                publish_id: catalogId,
+            }),
+        });
+        const pubData = await pubRes.json();
+        if (!pubRes.ok || !pubData.success) {
+            throw new Error(pubData.error || 'No se pudo actualizar el catálogo.');
+        }
+
+        renderCatalogProgressBox('saved-catalog-status-box', 100, '✅ Catálogo actualizado manteniendo el mismo enlace público.', 'success');
+        await loadPublishedCatalogs();
+    } catch (err) {
+        if (sessionId !== catalogPdfActiveSession) return;
+        renderCatalogProgressBox('saved-catalog-status-box', 100, `❌ ${err.message}`, 'error');
+    } finally {
+        isGeneratingPdf = false;
+    }
+}
+
+async function deletePublishedCatalog(catalogId, title) {
+    if (!window.confirm(`¿Eliminar el catálogo guardado "${title}"? Su enlace público dejará de funcionar.`)) {
+        return;
+    }
+    try {
+        const res = await fetch(`/crm/catalogo-pdf/published/${catalogId}/delete/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': getCatalogCsrfToken(),
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+            await loadPublishedCatalogs();
+            showCatalogPdfStatus('info', `🗑️ Catálogo "${escapeCatalogHtml(title)}" eliminado.`, 'saved-catalog-status-box');
+        }
+    } catch (err) {
+        showCatalogPdfStatus('error', '❌ No se pudo eliminar el catálogo.', 'saved-catalog-status-box');
     }
 }
 
@@ -439,4 +881,3 @@ document.addEventListener('keydown', function(e) {
     }
 });
 </script>
-

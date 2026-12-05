@@ -321,6 +321,8 @@ def get_catalog_pdf_job_status(cache_key):
             'filename': cached['filename'],
             'size_bytes': cached['size_bytes'],
             'total_products': cached['total_products'],
+            'progress': 100,
+            'step': '¡Catálogo listo!',
         }
 
     paths = _cache_paths(cache_key)
@@ -421,9 +423,19 @@ def build_catalog_context(
     custom_slogan=None,
     custom_description=None,
     branch=None,
+    progress_callback=None,
 ):
     """Construye el contexto de datos para la plantilla del catálogo PDF agrupando por categoría."""
     from proprint3d.models import Category, Product, Branch
+
+    def _emit_progress(pct, step):
+        if progress_callback:
+            try:
+                progress_callback(pct, step)
+            except Exception:
+                pass
+
+    _emit_progress(5, "Consultando piezas y categorías...")
 
     if not branch:
         branch = Branch.objects.filter(is_main=True, is_active=True).first()
@@ -471,9 +483,17 @@ def build_catalog_context(
 
     chunk_size = 3 if include_descriptions else 4
 
+    # Precalcular total aproximado de piezas distintas para barra de progreso real
+    if slug_list:
+        estimated_total = Product.objects.filter(is_active=True, categories__in=selected_categories).distinct().count()
+    else:
+        estimated_total = Product.objects.filter(is_active=True).count()
+    estimated_total = max(estimated_total, 1)
+
     pages = []
     seen_product_ids = set()
     total_products_count = 0
+    processed_count = 0
 
     for cat in selected_categories:
         cat_products_qs = cat.products.filter(is_active=True).order_by('title')
@@ -488,6 +508,10 @@ def build_catalog_context(
                 category_label=cat.name,
                 wa_category_name=cat.name,
             ))
+            processed_count += 1
+            if processed_count == 1 or processed_count % 5 == 0 or processed_count >= estimated_total:
+                pct = 10 + int((min(processed_count, estimated_total) / estimated_total) * 55)
+                _emit_progress(pct, f"Procesando piezas ({processed_count} / {estimated_total})...")
 
         if not cat_items:
             continue
@@ -515,6 +539,10 @@ def build_catalog_context(
                 category_label='Piezas Especiales',
                 wa_category_name=None,
             ))
+            processed_count += 1
+            if processed_count % 5 == 0 or processed_count >= estimated_total:
+                pct = 10 + int((min(processed_count, estimated_total) / estimated_total) * 55)
+                _emit_progress(pct, f"Procesando piezas ({processed_count} / {estimated_total})...")
 
         if orphan_items:
             total_products_count += len(orphan_items)
@@ -595,12 +623,20 @@ def generate_catalog_pdf_to_cache(
             if cached:
                 return cached
 
-        _write_json_file_atomic(paths['status'], {
-            'status': 'running',
-            'cache_key': cache_key,
-            'pid': os.getpid(),
-            'started_at': time.time(),
-        })
+        started_ts = time.time()
+        pid = os.getpid()
+
+        def _update_status(progress, step):
+            _write_json_file_atomic(paths['status'], {
+                'status': 'running',
+                'cache_key': cache_key,
+                'pid': pid,
+                'started_at': started_ts,
+                'progress': progress,
+                'step': step,
+            })
+
+        _update_status(5, 'Iniciando generación del catálogo...')
 
         try:
             context = build_catalog_context(
@@ -613,9 +649,12 @@ def generate_catalog_pdf_to_cache(
                 custom_slogan=custom_slogan,
                 custom_description=custom_description,
                 branch=branch,
+                progress_callback=_update_status,
             )
+            _update_status(70, 'Maquetando páginas del catálogo...')
             html_string = render_to_string('catalog_pdf.html', context)
 
+            _update_status(78, 'Renderizando documento PDF...')
             tmp_pdf_path = f"{paths['pdf']}.{os.getpid()}.tmp"
             weasyprint.HTML(
                 string=html_string,
@@ -647,6 +686,8 @@ def generate_catalog_pdf_to_cache(
                 'filename': filename,
                 'size_bytes': size_bytes,
                 'total_products': total_products,
+                'progress': 100,
+                'step': '¡Catálogo listo!',
             })
 
             _prune_directory(get_catalog_pdf_cache_dir(), '.pdf', MAX_CACHED_PDFS)
@@ -725,6 +766,8 @@ def start_catalog_pdf_background_job(
         'status': 'pending',
         'cache_key': cache_key,
         'started_at': time.time(),
+        'progress': 2,
+        'step': 'Preparando generación en segundo plano...',
     })
 
     manage_py = os.path.join(str(settings.BASE_DIR), 'manage.py')

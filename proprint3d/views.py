@@ -35,7 +35,7 @@ def staff_member_required(view_func):
 # Utilidades PDF
 import io
 
-from .models import Category, Product, Quote, QuoteItem, Order, OrderItem, ProductImage, ProductPackItem, Review, Cart, CartItem, Customer, Branch, Filament, TrophyGalleryItem
+from .models import Category, Product, Quote, QuoteItem, Order, OrderItem, ProductImage, ProductPackItem, Review, Cart, CartItem, Customer, Branch, Filament, TrophyGalleryItem, PublishedCatalog
 from .forms import CalculatorForm, ProductFromCalcForm, ScraperForm, QuoteForm
 from .utils.calculator import calculate_print_costs
 from .utils.scraper import scrape_makerworld
@@ -1149,6 +1149,204 @@ def generate_category_catalog_pdf_view(request, category_slug=None):
             )
             return HttpResponse(error_html, status=500)
         return HttpResponse("Error interno al procesar el catálogo PDF.", status=500)
+
+
+def _serialize_published_catalog(request, item):
+    """Serializa un PublishedCatalog con su URL pública lista para compartir."""
+    public_path = reverse('public_published_catalog_pdf', kwargs={'slug': item.slug})
+    public_url = request.build_absolute_uri(public_path)
+    if not public_url.startswith('https://') and 'localhost' not in public_url and '127.0.0.1' not in public_url:
+        public_url = 'https://' + public_url.split('://', 1)[-1]
+
+    file_exists = bool(item.pdf_file and item.pdf_file.name and os.path.exists(item.pdf_file.path))
+    size_bytes = item.file_size_bytes or (os.path.getsize(item.pdf_file.path) if file_exists else 0)
+
+    return {
+        'id': item.id,
+        'title': item.title,
+        'slug': item.slug,
+        'public_url': public_url,
+        'preview_url': f"{public_path}?preview=1",
+        'download_url': public_path,
+        'category_slugs': item.category_list,
+        'include_prices': item.include_prices,
+        'include_descriptions': item.include_descriptions,
+        'custom_title': item.custom_title,
+        'custom_subtitle': item.custom_subtitle,
+        'custom_slogan': item.custom_slogan,
+        'custom_description': item.custom_description,
+        'branch_slug': item.branch_slug,
+        'total_products': item.total_products,
+        'file_size_bytes': size_bytes,
+        'download_count': item.download_count,
+        'file_exists': file_exists,
+        'updated_at': item.updated_at.strftime('%d/%m/%Y %H:%M'),
+    }
+
+
+def public_published_catalog_pdf_view(request, slug):
+    """
+    Endpoint público (sin login) para descargar un catálogo PDF guardado/publicado.
+    Por defecto fuerza descarga directa (attachment) para que al abrir desde un Estado
+    de WhatsApp el cliente lo reciba en su dispositivo y pueda compartirlo fácilmente.
+    Con ?preview=1 lo abre inline en navegador (usado desde el panel admin).
+    """
+    from django.http import Http404
+    from .utils.catalog_pdf import sanitize_filename
+
+    catalog = get_object_or_404(PublishedCatalog, slug=slug)
+    if not catalog.pdf_file or not catalog.pdf_file.name or not os.path.exists(catalog.pdf_file.path):
+        raise Http404("El archivo PDF de este catálogo aún no está disponible.")
+
+    preview = str(request.GET.get('preview', '0')).lower() in ('1', 'true', 'on', 'yes')
+    disposition = 'inline' if preview else 'attachment'
+    safe_name = sanitize_filename(catalog.title or catalog.slug)
+    download_filename = f"Catalogo_ProPrint3D_{safe_name}.pdf"
+
+    if request.method == 'GET' and not preview:
+        PublishedCatalog.objects.filter(pk=catalog.pk).update(download_count=F('download_count') + 1)
+
+    response = FileResponse(open(catalog.pdf_file.path, 'rb'), content_type='application/pdf')
+    response['Content-Disposition'] = f'{disposition}; filename="{download_filename}"'
+    response['X-Robots-Tag'] = 'noindex'
+    return response
+
+
+@staff_member_required
+def list_published_catalogs_api(request):
+    """Devuelve la lista de catálogos PDF publicados para gestionarlos y compartirlos."""
+    items = PublishedCatalog.objects.all()
+    return JsonResponse({
+        'catalogs': [_serialize_published_catalog(request, item) for item in items]
+    })
+
+
+@staff_member_required
+@require_POST
+def publish_catalog_pdf_api(request):
+    """
+    Publica o actualiza un catálogo PDF guardado a partir de una clave ya generada en caché,
+    dejando un enlace público estable en /catalogo-pdf/<slug>/.
+    """
+    from django.core.files import File
+    from django.utils.text import slugify
+    from .utils.catalog_pdf import get_cached_catalog_pdf, sanitize_filename
+
+    try:
+        data = json.loads(request.body.decode('utf-8')) if request.content_type == 'application/json' else request.POST
+    except Exception:
+        data = request.POST
+
+    cache_key = str(data.get('cache_key', '')).strip()
+    cached = get_cached_catalog_pdf(cache_key)
+    if not cached:
+        return JsonResponse({'error': 'El PDF todavía no está listo en caché. Inténtalo de nuevo.'}, status=400)
+
+    publish_id = data.get('publish_id')
+    if publish_id:
+        published = get_object_or_404(PublishedCatalog, pk=publish_id)
+    else:
+        raw_title = str(data.get('title') or data.get('custom_title') or '').strip()
+        if not raw_title:
+            cats = data.get('category_slugs') or []
+            if isinstance(cats, str):
+                cats = [c.strip() for c in cats.split(',') if c.strip()]
+            raw_title = ' & '.join(c.capitalize() for c in cats) if cats else 'Catálogo General'
+
+        raw_slug = str(data.get('slug') or '').strip()
+        base_slug = slugify(raw_slug or raw_title) or 'catalogo'
+        slug = base_slug
+        counter = 2
+        while PublishedCatalog.objects.filter(slug=slug).exists():
+            slug = f"{base_slug}-{counter}"
+            counter += 1
+
+        raw_cats = data.get('category_slugs') or ''
+        if isinstance(raw_cats, list):
+            cats_str = ','.join(str(c).strip() for c in raw_cats if str(c).strip())
+        else:
+            cats_str = str(raw_cats).strip()
+
+        published = PublishedCatalog(
+            title=raw_title[:150],
+            slug=slug[:160],
+            category_slugs=cats_str,
+            include_prices=str(data.get('include_prices', '1')).lower() in ('1', 'true', 'on', 'yes'),
+            include_descriptions=str(data.get('include_descriptions', '0')).lower() in ('1', 'true', 'on', 'yes'),
+            custom_title=str(data.get('custom_title') or '').strip()[:200],
+            custom_subtitle=str(data.get('custom_subtitle') or '').strip()[:200],
+            custom_slogan=str(data.get('custom_slogan') or '').strip()[:250],
+            custom_description=str(data.get('custom_description') or '').strip(),
+            branch_slug=str(data.get('branch_slug') or '').strip()[:50],
+        )
+
+    # Reemplazar archivo anterior en disco si existe
+    if published.pk and published.pdf_file and published.pdf_file.name:
+        try:
+            old_path = published.pdf_file.path
+            if os.path.exists(old_path):
+                os.remove(old_path)
+        except Exception:
+            pass
+
+    target_filename = f"{sanitize_filename(published.slug)}.pdf"
+    with open(cached['pdf_path'], 'rb') as f:
+        published.pdf_file.save(target_filename, File(f), save=False)
+
+    published.total_products = int(cached.get('total_products') or 0)
+    published.file_size_bytes = int(cached.get('size_bytes') or 0)
+    published.save()
+
+    return JsonResponse({
+        'success': True,
+        'catalog': _serialize_published_catalog(request, published),
+    })
+
+
+@staff_member_required
+@require_POST
+def refresh_published_catalog_prepare_api(request, catalog_id):
+    """Lanza la regeneración en segundo plano de un catálogo ya publicado usando su configuración."""
+    from .utils.catalog_pdf import start_catalog_pdf_background_job
+
+    published = get_object_or_404(PublishedCatalog, pk=catalog_id)
+    branch = None
+    if published.branch_slug:
+        branch = Branch.objects.filter(slug=published.branch_slug, is_active=True).first()
+    if not branch:
+        branch = Branch.objects.filter(is_main=True, is_active=True).first()
+
+    result = start_catalog_pdf_background_job(
+        category_slugs=published.category_list,
+        include_prices=published.include_prices,
+        include_descriptions=published.include_descriptions,
+        custom_title=published.custom_title,
+        custom_subtitle=published.custom_subtitle,
+        custom_slogan=published.custom_slogan,
+        custom_description=published.custom_description,
+        branch=branch,
+        force=True,
+    )
+    return JsonResponse({
+        'status': result['status'],
+        'cache_key': result['cache_key'],
+        'publish_id': published.id,
+    })
+
+
+@staff_member_required
+@require_POST
+def delete_published_catalog_api(request, catalog_id):
+    """Elimina un catálogo publicado y su PDF almacenado en disco."""
+    published = get_object_or_404(PublishedCatalog, pk=catalog_id)
+    if published.pdf_file and published.pdf_file.name:
+        try:
+            if os.path.exists(published.pdf_file.path):
+                os.remove(published.pdf_file.path)
+        except Exception:
+            pass
+    published.delete()
+    return JsonResponse({'success': True})
 
 # =====================================================================
 # VISTA: crm_dashboard_view
