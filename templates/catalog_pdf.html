@@ -786,7 +786,9 @@
 
                                 <div class="qr-box">
                                     <div class="qr-text">Clic o escanea</div>
+                                    {% if prod.qr_b64 %}
                                     <img src="{{ prod.qr_b64 }}" alt="QR WhatsApp" class="qr-img">
+                                    {% endif %}
                                 </div>
                             </div>
                         </div>
@@ -847,7 +849,9 @@
                             <!-- QR directo a WhatsApp con mensaje pre-cargado -->
                             <div class="qr-box">
                                 <div class="qr-text">Clic o escanea</div>
+                                {% if prod.qr_b64 %}
                                 <img src="{{ prod.qr_b64 }}" alt="QR WhatsApp" class="qr-img">
+                                {% endif %}
                             </div>
                         </div>
                     </a>

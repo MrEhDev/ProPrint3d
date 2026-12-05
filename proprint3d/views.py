@@ -6,7 +6,7 @@ import unicodedata
 import re
 import datetime
 from django.shortcuts import render, get_object_or_404, redirect
-from django.http import HttpResponse, JsonResponse
+from django.http import HttpResponse, JsonResponse, FileResponse
 from django.urls import reverse
 from django.db.models import Q, Max, Sum, F, Count, Case, When, IntegerField
 from django.template.loader import render_to_string
@@ -976,14 +976,126 @@ def whatsapp_catalog_feed_view(request):
 # VISTA: generate_category_catalog_pdf_view
 # Propósito: Exportar catálogo PDF de una categoría o general.
 # =====================================================================
+def _parse_catalog_pdf_options(request, category_slug=None):
+    """Extrae y normaliza las opciones de configuración del catálogo PDF desde la petición."""
+    categories_param = request.GET.getlist('categories') or request.POST.getlist('categories')
+    if not categories_param:
+        cat_str = category_slug or request.GET.get('category', '').strip() or request.POST.get('category', '').strip()
+        if cat_str:
+            categories_param = [c.strip() for c in cat_str.split(',') if c.strip()]
+
+    raw_prices = request.GET.get('include_prices', request.POST.get('include_prices', '1'))
+    include_prices = str(raw_prices).lower() in ('1', 'true', 'on', 'yes')
+
+    raw_desc = request.GET.get('include_descriptions', request.POST.get('include_descriptions', '0'))
+    include_descriptions = str(raw_desc).lower() in ('1', 'true', 'on', 'yes')
+
+    raw_force = request.GET.get('force', request.POST.get('force', '0'))
+    force = str(raw_force).lower() in ('1', 'true', 'on', 'yes')
+
+    custom_title = request.GET.get('custom_title', request.POST.get('custom_title', '')).strip()
+    custom_subtitle = request.GET.get('custom_subtitle', request.POST.get('custom_subtitle', '')).strip()
+    custom_slogan = request.GET.get('custom_slogan', request.POST.get('custom_slogan', '')).strip()
+    custom_description = request.GET.get('custom_description', request.POST.get('custom_description', '')).strip()
+
+    catalog_branch = None
+    branch_param = (request.GET.get('branch') or request.POST.get('branch') or '').strip().lower()
+    if branch_param and branch_param != 'all':
+        catalog_branch = Branch.objects.filter(slug=branch_param, is_active=True).first()
+
+    try:
+        if not catalog_branch and hasattr(request.user, 'profile') and request.user.profile and request.user.profile.branch:
+            catalog_branch = request.user.profile.branch
+    except Exception:
+        pass
+
+    try:
+        if not catalog_branch and request.session.get('branch_slug'):
+            catalog_branch = Branch.objects.filter(slug=request.session.get('branch_slug'), is_active=True).first()
+    except Exception:
+        pass
+
+    if not catalog_branch:
+        catalog_branch = Branch.objects.filter(is_main=True, is_active=True).first()
+
+    return {
+        'category_slugs': categories_param,
+        'include_prices': include_prices,
+        'include_descriptions': include_descriptions,
+        'custom_title': custom_title,
+        'custom_subtitle': custom_subtitle,
+        'custom_slogan': custom_slogan,
+        'custom_description': custom_description,
+        'branch': catalog_branch,
+        'force': force,
+    }
+
+
+def _build_catalog_pdf_download_url(cache_key, preview=False):
+    base_url = reverse('generate_catalog_pdf')
+    preview_flag = '1' if preview else '0'
+    return f"{base_url}?cache_key={cache_key}&preview={preview_flag}"
+
+
+@staff_member_required
+def prepare_catalog_pdf_api(request):
+    """
+    Prepara un catálogo PDF: si ya existe en la caché en disco responde de inmediato;
+    si no, inicia un subproceso aislado en segundo plano para evitar timeouts y picos de RAM.
+    """
+    try:
+        from .utils.catalog_pdf import start_catalog_pdf_background_job
+
+        opts = _parse_catalog_pdf_options(request)
+        preview = str(request.GET.get('preview', request.POST.get('preview', '0'))).lower() in ('1', 'true', 'on', 'yes')
+
+        result = start_catalog_pdf_background_job(
+            category_slugs=opts['category_slugs'],
+            include_prices=opts['include_prices'],
+            include_descriptions=opts['include_descriptions'],
+            custom_title=opts['custom_title'],
+            custom_subtitle=opts['custom_subtitle'],
+            custom_slogan=opts['custom_slogan'],
+            custom_description=opts['custom_description'],
+            branch=opts['branch'],
+            force=opts['force'],
+        )
+        cache_key = result['cache_key']
+        payload = {
+            'status': result['status'],
+            'cached': result.get('cached', False),
+            'cache_key': cache_key,
+        }
+        if result['status'] == 'ready':
+            payload['filename'] = result.get('filename')
+            payload['size_bytes'] = result.get('size_bytes')
+            payload['download_url'] = _build_catalog_pdf_download_url(cache_key, preview=preview)
+        return JsonResponse(payload)
+    except Exception as e:
+        return JsonResponse({'status': 'error', 'error': str(e)}, status=500)
+
+
+@staff_member_required
+def catalog_pdf_status_api(request):
+    """Consulta el estado de un trabajo de generación de catálogo PDF."""
+    from .utils.catalog_pdf import get_catalog_pdf_job_status
+
+    cache_key = request.GET.get('key', '').strip()
+    preview = str(request.GET.get('preview', '0')).lower() in ('1', 'true', 'on', 'yes')
+    status_data = get_catalog_pdf_job_status(cache_key)
+
+    if status_data.get('status') == 'ready':
+        status_data['download_url'] = _build_catalog_pdf_download_url(cache_key, preview=preview)
+    elif status_data.get('status') == 'invalid':
+        return JsonResponse(status_data, status=400)
+
+    return JsonResponse(status_data)
+
+
 @staff_member_required
 def generate_category_catalog_pdf_view(request, category_slug=None):
     """
-    Genera y descarga el catálogo oficial en formato PDF con opciones completas:
-    - Selección de múltiples categorías o general
-    - Incluir o excluir precios de venta
-    - Incluir o excluir descripciones de producto
-    - Personalización de portada (título, subtítulo, lema, descripción)
+    Genera y descarga el catálogo oficial en formato PDF con caché persistente en disco.
     Solo accesible por administradores.
     """
     import logging
@@ -991,66 +1103,34 @@ def generate_category_catalog_pdf_view(request, category_slug=None):
     view_logger = logging.getLogger(__name__)
 
     try:
-        from .utils.catalog_pdf import generate_catalog_pdf_bytes
+        from .utils.catalog_pdf import generate_catalog_pdf_to_cache, get_cached_catalog_pdf
 
-        # Obtener categorías (puede ser lista en GET/POST o slug de la ruta)
-        categories_param = request.GET.getlist('categories') or request.POST.getlist('categories')
-        if not categories_param:
-            cat_str = category_slug or request.GET.get('category', '').strip() or request.POST.get('category', '').strip()
-            if cat_str:
-                categories_param = [c.strip() for c in cat_str.split(',') if c.strip()]
+        preview = request.GET.get('preview', request.POST.get('preview', '0'))
+        disposition = 'inline' if str(preview).lower() in ('1', 'true', 'on', 'yes') else 'attachment'
 
-        # Opciones de producto
-        raw_prices = request.GET.get('include_prices', request.POST.get('include_prices', '1'))
-        include_prices = str(raw_prices).lower() in ('1', 'true', 'on', 'yes')
+        cache_key = request.GET.get('cache_key', '').strip()
+        if cache_key:
+            cached = get_cached_catalog_pdf(cache_key)
+            if cached:
+                response = FileResponse(open(cached['pdf_path'], 'rb'), content_type='application/pdf')
+                response['Content-Disposition'] = f'{disposition}; filename="{cached["filename"]}"'
+                return response
 
-        raw_desc = request.GET.get('include_descriptions', request.POST.get('include_descriptions', '0'))
-        include_descriptions = str(raw_desc).lower() in ('1', 'true', 'on', 'yes')
-
-        # Personalización de portada
-        custom_title = request.GET.get('custom_title', request.POST.get('custom_title', '')).strip()
-        custom_subtitle = request.GET.get('custom_subtitle', request.POST.get('custom_subtitle', '')).strip()
-        custom_slogan = request.GET.get('custom_slogan', request.POST.get('custom_slogan', '')).strip()
-        custom_description = request.GET.get('custom_description', request.POST.get('custom_description', '')).strip()
-
-        # Detección de sede para el catálogo PDF (teléfono, QR y dirección)
-        catalog_branch = None
-        branch_param = (request.GET.get('branch') or request.POST.get('branch') or '').strip().lower()
-        if branch_param and branch_param != 'all':
-            catalog_branch = Branch.objects.filter(slug=branch_param, is_active=True).first()
-
-        try:
-            if not catalog_branch and hasattr(request.user, 'profile') and request.user.profile and request.user.profile.branch:
-                catalog_branch = request.user.profile.branch
-        except Exception:
-            pass
-
-        try:
-            if not catalog_branch and request.session.get('branch_slug'):
-                catalog_branch = Branch.objects.filter(slug=request.session.get('branch_slug'), is_active=True).first()
-        except Exception:
-            pass
-
-        if not catalog_branch:
-            catalog_branch = Branch.objects.filter(is_main=True, is_active=True).first()
-
-        pdf_bytes, filename = generate_catalog_pdf_bytes(
-            category_slugs=categories_param,
-            include_prices=include_prices,
-            include_descriptions=include_descriptions,
-            custom_title=custom_title,
-            custom_subtitle=custom_subtitle,
-            custom_slogan=custom_slogan,
-            custom_description=custom_description,
-            branch=catalog_branch,
+        opts = _parse_catalog_pdf_options(request, category_slug=category_slug)
+        result = generate_catalog_pdf_to_cache(
+            category_slugs=opts['category_slugs'],
+            include_prices=opts['include_prices'],
+            include_descriptions=opts['include_descriptions'],
+            custom_title=opts['custom_title'],
+            custom_subtitle=opts['custom_subtitle'],
+            custom_slogan=opts['custom_slogan'],
+            custom_description=opts['custom_description'],
+            branch=opts['branch'],
+            force=opts['force'],
         )
 
-        # Si viene con ?preview=1 se muestra en el navegador (inline), por defecto se descarga (attachment)
-        preview = request.GET.get('preview', request.POST.get('preview', '0'))
-        disposition = 'inline' if str(preview) in ('1', 'true') else 'attachment'
-
-        response = HttpResponse(pdf_bytes, content_type='application/pdf')
-        response['Content-Disposition'] = f'{disposition}; filename="{filename}"'
+        response = FileResponse(open(result['pdf_path'], 'rb'), content_type='application/pdf')
+        response['Content-Disposition'] = f'{disposition}; filename="{result["filename"]}"'
         return response
 
     except Exception as e:

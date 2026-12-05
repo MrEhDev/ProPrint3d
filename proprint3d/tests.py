@@ -1344,6 +1344,135 @@ class CatalogLiveSearchTestCase(TestCase):
         self.assertIn('Organizador Modular', data['grid_html'])
 
 
+class CatalogPdfCacheAndJobTestCase(TestCase):
+    def setUp(self):
+        from proprint3d.models import Category
+
+        self.staff_user = User.objects.create_user(
+            username='staff_pdf', password='password123', is_staff=True
+        )
+        self.branch, _ = Branch.objects.get_or_create(
+            slug="espana",
+            defaults={
+                "name": "España",
+                "whatsapp": "34621042622",
+                "phone": "+34 621 04 26 22",
+                "is_main": True,
+                "is_active": True,
+            },
+        )
+        self.category = Category.objects.create(name="Hogar", slug="hogar")
+        self.product = Product.objects.create(
+            title="Maceta Geométrica",
+            slug="maceta-geometrica",
+            description="Maceta impresa en 3D.",
+            price=Decimal('12.50'),
+            is_active=True,
+        )
+        self.product.categories.add(self.category)
+
+    def test_disk_cache_reuse_and_invalidation_on_product_change(self):
+        import tempfile
+        from unittest.mock import patch
+        from django.test import override_settings
+        from proprint3d.utils.catalog_pdf import (
+            compute_catalog_cache_key,
+            generate_catalog_pdf_to_cache,
+            get_cached_catalog_pdf,
+        )
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            with override_settings(MEDIA_ROOT=tmp_dir):
+                first = generate_catalog_pdf_to_cache(
+                    category_slugs=['hogar'],
+                    branch=self.branch,
+                )
+                self.assertTrue(first['pdf_path'].endswith('.pdf'))
+                self.assertGreater(first['size_bytes'], 0)
+
+                cached = get_cached_catalog_pdf(first['cache_key'])
+                self.assertIsNotNone(cached)
+                self.assertEqual(cached['filename'], first['filename'])
+
+                # La segunda llamada debe reutilizar la caché en disco sin invocar WeasyPrint
+                with patch('proprint3d.utils.catalog_pdf.weasyprint.HTML') as mocked_html:
+                    second = generate_catalog_pdf_to_cache(
+                        category_slugs=['hogar'],
+                        branch=self.branch,
+                    )
+                    mocked_html.assert_not_called()
+                    self.assertEqual(second['cache_key'], first['cache_key'])
+
+                # Al editar un producto, la huella cambia e invalida la clave automáticamente
+                self.product.price = Decimal('14.00')
+                self.product.save()
+                new_key = compute_catalog_cache_key(
+                    category_slugs=['hogar'],
+                    branch=self.branch,
+                )
+                self.assertNotEqual(new_key, first['cache_key'])
+
+    def test_prepare_status_and_stream_endpoints_and_management_command(self):
+        import json
+        import os
+        import tempfile
+        from django.core.management import call_command
+        from django.test import override_settings
+        from proprint3d.utils.catalog_pdf import compute_catalog_cache_key
+
+        self.client.force_login(self.staff_user)
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            with override_settings(MEDIA_ROOT=tmp_dir):
+                cache_key = compute_catalog_cache_key(
+                    category_slugs=['hogar'],
+                    include_prices=True,
+                    include_descriptions=False,
+                    branch=self.branch,
+                )
+                job_file = os.path.join(tmp_dir, 'job.json')
+                with open(job_file, 'w', encoding='utf-8') as f:
+                    json.dump({
+                        'cache_key': cache_key,
+                        'category_slugs': ['hogar'],
+                        'include_prices': True,
+                        'include_descriptions': False,
+                        'branch_slug': 'espana',
+                        'force': False,
+                        'media_root': tmp_dir,
+                    }, f)
+
+                call_command('generate_catalog_pdf_job', job_file=job_file)
+
+                # prepare debe detectar que ya está en caché en disco y responder 'ready' al instante
+                prep_resp = self.client.get('/crm/catalogo-pdf/prepare/?categories=hogar&branch=espana')
+                self.assertEqual(prep_resp.status_code, 200)
+                prep_data = prep_resp.json()
+                self.assertEqual(prep_data['status'], 'ready')
+                self.assertTrue(prep_data['cached'])
+                self.assertEqual(prep_data['cache_key'], cache_key)
+
+                # status debe confirmar 'ready'
+                st_resp = self.client.get(f'/crm/catalogo-pdf/status/?key={cache_key}&preview=1')
+                self.assertEqual(st_resp.status_code, 200)
+                st_data = st_resp.json()
+                self.assertEqual(st_data['status'], 'ready')
+                self.assertIn(f'cache_key={cache_key}', st_data['download_url'])
+
+                # clave inválida -> 400
+                bad_resp = self.client.get('/crm/catalogo-pdf/status/?key=invalid!')
+                self.assertEqual(bad_resp.status_code, 400)
+
+                # descarga streaming desde disco
+                dl_resp = self.client.get(st_data['download_url'])
+                self.assertEqual(dl_resp.status_code, 200)
+                self.assertEqual(dl_resp['Content-Type'], 'application/pdf')
+                body = b''.join(dl_resp.streaming_content)
+                dl_resp.close()
+                self.assertTrue(body.startswith(b'%PDF-'))
+
+
+
 
 
 
