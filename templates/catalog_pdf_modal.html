@@ -731,8 +731,8 @@ async function loadPublishedCatalogs() {
             const catsLabel = (item.category_slugs && item.category_slugs.length)
                 ? item.category_slugs.join(', ')
                 : 'Catálogo General';
-            const waShareText = encodeURIComponent(`📄 Descarga aquí nuestro catálogo "${item.title}" de ProPrint3D:\n${item.public_url}`);
-            const waShareUrl = `https://wa.me/?text=${waShareText}`;
+            const waShareText = encodeURIComponent(`*Catálogo "${item.title}" - ProPrint3D*\nDescarga el PDF aquí:\n${item.public_url}`);
+            const waShareUrl = `https://api.whatsapp.com/send?text=${waShareText}`;
 
             return `
                 <div class="p-4 rounded-2xl bg-gray-50 dark:bg-gray-900/50 border border-gray-200 dark:border-gray-800 space-y-3">
