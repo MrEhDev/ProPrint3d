@@ -232,17 +232,17 @@
             </span>
             {% if is_superuser %}
             <div class="inline-flex rounded-xl p-1 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 shadow-sm gap-1 flex-wrap">
-                <a href="?branch=espana{% if year_from %}&year_from={{ year_from }}{% endif %}{% if month_from %}&month_from={{ month_from }}{% endif %}{% if year_to %}&year_to={{ year_to }}{% endif %}{% if month_to %}&month_to={{ month_to }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}"
+                <a href="?branch=espana{% if active_only %}&active_only=1{% endif %}{% if year_from %}&year_from={{ year_from }}{% endif %}{% if month_from %}&month_from={{ month_from }}{% endif %}{% if year_to %}&year_to={{ year_to }}{% endif %}{% if month_to %}&month_to={{ month_to }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}"
                    class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 {% if selected_branch_slug == 'espana' %}bg-primary text-white shadow-sm{% else %}text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800{% endif %}">
                     <svg class="w-4 h-3 rounded-[2px] shadow-sm inline-block shrink-0 border border-black/10 dark:border-white/10" viewBox="0 0 750 500" aria-hidden="true"><rect width="750" height="500" fill="#c60b1e"/><rect width="750" height="250" y="125" fill="#ffc400"/></svg>
                     <span>España (Península)</span>
                 </a>
-                <a href="?branch=canarias{% if year_from %}&year_from={{ year_from }}{% endif %}{% if month_from %}&month_from={{ month_from }}{% endif %}{% if year_to %}&year_to={{ year_to }}{% endif %}{% if month_to %}&month_to={{ month_to }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}"
+                <a href="?branch=canarias{% if active_only %}&active_only=1{% endif %}{% if year_from %}&year_from={{ year_from }}{% endif %}{% if month_from %}&month_from={{ month_from }}{% endif %}{% if year_to %}&year_to={{ year_to }}{% endif %}{% if month_to %}&month_to={{ month_to }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}"
                    class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 {% if selected_branch_slug == 'canarias' %}bg-primary text-white shadow-sm{% else %}text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800{% endif %}">
                     <svg class="w-4 h-3 rounded-[2px] shadow-sm inline-block shrink-0 border border-black/10 dark:border-white/10" viewBox="0 0 750 500" aria-hidden="true"><rect width="250" height="500" fill="#ffffff"/><rect width="250" height="500" x="250" fill="#0066cc"/><rect width="250" height="500" x="500" fill="#ffcc00"/></svg>
                     <span>Canarias</span>
                 </a>
-                <a href="?branch=all{% if year_from %}&year_from={{ year_from }}{% endif %}{% if month_from %}&month_from={{ month_from }}{% endif %}{% if year_to %}&year_to={{ year_to }}{% endif %}{% if month_to %}&month_to={{ month_to }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}"
+                <a href="?branch=all{% if active_only %}&active_only=1{% endif %}{% if year_from %}&year_from={{ year_from }}{% endif %}{% if month_from %}&month_from={{ month_from }}{% endif %}{% if year_to %}&year_to={{ year_to }}{% endif %}{% if month_to %}&month_to={{ month_to }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}"
                    class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 {% if is_all_branches_view %}bg-violet-600 text-white shadow-sm{% else %}text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800{% endif %}"
                    title="Ver todos los pedidos de todas las sedes juntos">
                     <span>🌐</span> Ver Todo el Histórico
@@ -269,20 +269,39 @@
 
     <!-- Barra de Filtros de Período Desde - Hasta (Optimizada Móvil) -->
     <div class="mb-6 sm:mb-8 bg-white dark:bg-dark p-4 sm:p-5 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-sm">
-        <div class="flex items-center justify-between gap-3 mb-3">
-            <span class="text-xs sm:text-sm font-bold text-gray-700 dark:text-gray-300 flex items-center gap-1.5 uppercase tracking-wider">
-                <span>📅</span> Filtrar por Período
-            </span>
-            {% if year_from or month_from or year_to or month_to %}
-            <button type="button" onclick="clearDateFilters()"
-                class="text-xs text-red-500 hover:text-red-700 dark:hover:text-red-400 font-bold px-2.5 py-1 rounded-lg bg-red-50 dark:bg-red-900/30 transition flex items-center gap-1"
-                title="Restablecer filtro de fechas">
-                <span>✕</span> Restablecer
-            </button>
-            {% endif %}
+        <div class="flex items-center justify-between flex-wrap gap-3 mb-3">
+            <div class="flex items-center gap-2.5 flex-wrap">
+                <span class="text-xs sm:text-sm font-bold text-gray-700 dark:text-gray-300 flex items-center gap-1.5 uppercase tracking-wider">
+                    <span>📅</span> Filtrar por Período
+                </span>
+                {% if active_only %}
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-primary/15 text-primary border border-primary/30">
+                    Todas las fechas · Sin cobrados
+                </span>
+                {% endif %}
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+                <button type="button" id="btn-toggle-active-only" onclick="toggleActiveOnlyMode()"
+                    class="text-xs sm:text-sm font-bold px-3.5 py-1.5 rounded-xl border transition-all flex items-center gap-1.5 cursor-pointer active:scale-95 {% if active_only %}bg-gradient-to-r from-primary to-cyan-600 text-white border-primary shadow-md shadow-primary/25{% else %}bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/50 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-700/70 shadow-2xs{% endif %}"
+                    title="Mostrar únicamente pedidos activos (no cobrados) de todas las fechas en el tablero y la tabla">
+                    <span>{% if active_only %}✅{% else %}⚡{% endif %}</span>
+                    <span>{% if active_only %}Solo activos (Todas las fechas){% else %}Solo pedidos activos (sin cobrar){% endif %}</span>
+                </button>
+                {% if year_from or month_from or year_to or month_to or active_only %}
+                <button type="button" onclick="clearDateFilters()"
+                    class="text-xs text-red-500 hover:text-red-700 dark:hover:text-red-400 font-bold px-2.5 py-1.5 rounded-xl bg-red-50 dark:bg-red-900/30 transition flex items-center gap-1 cursor-pointer"
+                    title="Restablecer filtros y ver todo">
+                    <span>✕</span> Restablecer
+                </button>
+                {% endif %}
+            </div>
         </div>
         <form id="filter-form" method="GET" class="w-full">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-gray-50 dark:bg-gray-800/40 p-3 sm:p-3.5 rounded-xl border border-gray-200/80 dark:border-gray-700/60">
+            {% if selected_branch_slug %}
+            <input type="hidden" name="branch" value="{{ selected_branch_slug }}">
+            {% endif %}
+            <input type="hidden" name="active_only" id="filter-active-only-input" value="{% if active_only %}1{% endif %}">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-gray-50 dark:bg-gray-800/40 p-3 sm:p-3.5 rounded-xl border border-gray-200/80 dark:border-gray-700/60 transition-opacity {% if active_only %}opacity-65{% endif %}">
                 <!-- DESDE -->
                 <div class="flex flex-col sm:flex-row sm:items-center gap-2">
                     <span class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider sm:w-16">Desde:</span>
@@ -494,13 +513,7 @@
                     <span class="text-xs font-black text-gray-600 dark:text-gray-300 flex items-center gap-1">
                         <span>Fase</span>
                         <span class="px-2 py-0.5 rounded-full bg-primary/10 text-primary font-black">
-                            {% if status_name == 'Presupuestado' %}1 de 6
-                            {% elif status_name == 'En proceso' %}2 de 6
-                            {% elif status_name == 'Realizado' %}3 de 6
-                            {% elif status_name == 'Enviado' %}4 de 6
-                            {% elif status_name == 'Entregado' %}5 de 6
-                            {% elif status_name == 'Cobrado' %}6 de 6
-                            {% endif %}
+                            {{ forloop.counter }} de {{ kanban_columns|length }}
                         </span>
                     </span>
                     <button type="button" onclick="navigateMobileKanbanColumn(1)"
@@ -3850,11 +3863,36 @@
     // ==========================================
     // FILTROS DE FECHAS
     // ==========================================
+    function toggleActiveOnlyMode() {
+        const activeInput = document.getElementById('filter-active-only-input');
+        const nextActive = !(activeInput && activeInput.value === '1');
+        if (nextActive) {
+            localStorage.setItem('crm_filter_active_only', '1');
+            localStorage.removeItem('crm_filter_year_from');
+            localStorage.removeItem('crm_filter_month_from');
+            localStorage.removeItem('crm_filter_year_to');
+            localStorage.removeItem('crm_filter_month_to');
+            document.getElementById('year_from').value = '';
+            document.getElementById('month_from').value = '';
+            document.getElementById('year_to').value = '';
+            document.getElementById('month_to').value = '';
+            if (activeInput) activeInput.value = '1';
+        } else {
+            localStorage.removeItem('crm_filter_active_only');
+            if (activeInput) activeInput.value = '';
+        }
+        document.getElementById('filter-form').submit();
+    }
+
     function onDateFilterChange() {
         const yFrom = document.getElementById('year_from').value;
         const mFrom = document.getElementById('month_from').value;
         const yTo = document.getElementById('year_to').value;
         const mTo = document.getElementById('month_to').value;
+
+        const activeInput = document.getElementById('filter-active-only-input');
+        if (activeInput) activeInput.value = '';
+        localStorage.removeItem('crm_filter_active_only');
 
         localStorage.setItem('crm_filter_year_from', yFrom);
         localStorage.setItem('crm_filter_month_from', mFrom);
@@ -3865,6 +3903,7 @@
     }
 
     function clearDateFilters() {
+        localStorage.removeItem('crm_filter_active_only');
         localStorage.removeItem('crm_filter_year_from');
         localStorage.removeItem('crm_filter_month_from');
         localStorage.removeItem('crm_filter_year_to');
@@ -5314,7 +5353,8 @@
     }
 
     function navigateMobileKanbanColumn(direction) {
-        const stages = ['Presupuestado', 'En proceso', 'Realizado', 'Enviado', 'Entregado', 'Cobrado'];
+        const stages = Array.from(document.querySelectorAll('.kanban-col')).map(c => c.getAttribute('data-status'));
+        if (!stages.length) return;
         let idx = stages.indexOf(currentMobileKanbanTab);
         if (idx === -1) idx = 0;
         let nextIdx = idx + direction;
@@ -5325,6 +5365,10 @@
 
     function selectMobileKanbanTab(status, options = {}) {
         const { skipScroll = false } = options;
+        const availableStages = Array.from(document.querySelectorAll('.kanban-col')).map(c => c.getAttribute('data-status'));
+        if (availableStages.length && !availableStages.includes(status)) {
+            status = availableStages[0];
+        }
         currentMobileKanbanTab = status;
         localStorage.setItem('proprint3d_mobile_kanban_active_tab', status);
         
@@ -6013,9 +6057,16 @@
             editPlatEl.addEventListener('change', () => updateEditModalSummary());
         }
         const urlParams = new URLSearchParams(window.location.search);
-        const hasDateParams = urlParams.has('year_from') || urlParams.has('month_from') || urlParams.has('year_to') || urlParams.has('month_to');
+        const hasDateOrActiveParams = urlParams.has('year_from') || urlParams.has('month_from') || urlParams.has('year_to') || urlParams.has('month_to') || urlParams.has('active_only');
 
-        if (!hasDateParams) {
+        if (!hasDateOrActiveParams) {
+            const savedActiveOnly = localStorage.getItem('crm_filter_active_only') === '1';
+            if (savedActiveOnly) {
+                const params = new URLSearchParams(window.location.search);
+                params.set('active_only', '1');
+                window.location.replace(window.location.pathname + '?' + params.toString());
+                return;
+            }
             const savedYF = localStorage.getItem('crm_filter_year_from') || '';
             const savedMF = localStorage.getItem('crm_filter_month_from') || '';
             const savedYT = localStorage.getItem('crm_filter_year_to') || '';

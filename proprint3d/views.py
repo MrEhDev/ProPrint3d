@@ -1414,16 +1414,17 @@ def crm_dashboard_view(request):
     """
     search_query = request.GET.get('q', '').strip()
     
-    # Filtros de rango
-    year_from = request.GET.get('year_from', '').strip()
-    month_from = request.GET.get('month_from', '').strip()
-    year_to = request.GET.get('year_to', '').strip()
-    month_to = request.GET.get('month_to', '').strip()
+    # Filtros de rango y modo solo activos (no cobrados de todas las fechas)
+    active_only = request.GET.get('active_only', '').strip().lower() in ('1', 'true', 'on', 'yes')
+    year_from = '' if active_only else request.GET.get('year_from', '').strip()
+    month_from = '' if active_only else request.GET.get('month_from', '').strip()
+    year_to = '' if active_only else request.GET.get('year_to', '').strip()
+    month_to = '' if active_only else request.GET.get('month_to', '').strip()
     
     # Compatibilidad con parámetros simples antiguos
-    if not year_from and request.GET.get('year'):
+    if not active_only and not year_from and request.GET.get('year'):
         year_from = request.GET.get('year').strip()
-    if not month_from and request.GET.get('month'):
+    if not active_only and not month_from and request.GET.get('month'):
         month_from = request.GET.get('month').strip()
         
     # -------------------------------------------------------------
@@ -1508,6 +1509,8 @@ def crm_dashboard_view(request):
         orders = orders.filter(order_date__gte=date_from)
     if date_to:
         orders = orders.filter(order_date__lte=date_to)
+    if active_only:
+        orders = orders.exclude(status__in=['Cobrado', 'Cancelado'])
         
     if search_query:
         orders = orders.filter(
@@ -1552,6 +1555,8 @@ def crm_dashboard_view(request):
         active_order_items = active_order_items.filter(order__order_date__gte=date_from)
     if date_to:
         active_order_items = active_order_items.filter(order__order_date__lte=date_to)
+    if active_only:
+        active_order_items = active_order_items.exclude(order__status='Cobrado').exclude(status='Cobrado')
     if search_query:
         active_order_items = active_order_items.filter(
             Q(description__icontains=search_query) |
@@ -1562,8 +1567,12 @@ def crm_dashboard_view(request):
             Q(order__id__icontains=search_query)
         )
 
+    kanban_statuses = ['Presupuestado', 'En proceso', 'Realizado', 'Enviado', 'Entregado']
+    if not active_only:
+        kanban_statuses.append('Cobrado')
+
     kanban_columns = {}
-    for col_status in ['Presupuestado', 'En proceso', 'Realizado', 'Enviado', 'Entregado', 'Cobrado']:
+    for col_status in kanban_statuses:
         col_items = active_order_items.filter(status=col_status)
         orders_map = {}
         for item in col_items:
@@ -1669,6 +1678,7 @@ def crm_dashboard_view(request):
         'orders': orders,
         'kanban_columns': kanban_columns,
         'search_query': search_query,
+        'active_only': active_only,
         'year_from': year_from,
         'month_from': month_from,
         'year_to': year_to,

@@ -1595,6 +1595,65 @@ class CrmThemeAndOverlayRegressionTestCase(TestCase):
         page_html = resp.content.decode('utf-8')
         self.assertNotIn('bg-gray-800 text-white border-gray-600', page_html)
 
+    def test_crm_active_only_filter_shows_unpaid_orders_from_all_dates(self):
+        branch, _ = Branch.objects.get_or_create(
+            slug="espana",
+            defaults={"name": "España", "is_main": True, "is_active": True},
+        )
+        old_active = Order.objects.create(
+            branch=branch,
+            client_name="Cliente Antiguo Activo",
+            order_date=datetime.date(2024, 3, 15),
+            status="En proceso",
+            price=Decimal('30.00'),
+        )
+        OrderItem.objects.create(
+            order=old_active,
+            description="Pieza 2024",
+            quantity=1,
+            price=Decimal('30.00'),
+            status="En proceso",
+        )
+        recent_active = Order.objects.create(
+            branch=branch,
+            client_name="Cliente Reciente Activo",
+            order_date=datetime.date(2026, 12, 1),
+            status="Presupuestado",
+            price=Decimal('20.00'),
+        )
+        OrderItem.objects.create(
+            order=recent_active,
+            description="Pieza 2026",
+            quantity=1,
+            price=Decimal('20.00'),
+            status="Presupuestado",
+        )
+        paid_order = Order.objects.create(
+            branch=branch,
+            client_name="Cliente Ya Cobrado",
+            order_date=datetime.date(2026, 12, 2),
+            status="Cobrado",
+            price=Decimal('50.00'),
+        )
+        OrderItem.objects.create(
+            order=paid_order,
+            description="Pieza Cobrada",
+            quantity=1,
+            price=Decimal('50.00'),
+            status="Cobrado",
+        )
+
+        # Con active_only=1 aunque vengan parámetros de fecha antiguos debe mostrar ambos activos de todas las fechas y ocultar Cobrado
+        resp = self.client.get('/crm/?active_only=1&year_from=2026&month_from=12')
+        self.assertEqual(resp.status_code, 200)
+        html = resp.content.decode('utf-8')
+        self.assertIn("Cliente Antiguo Activo", html)
+        self.assertIn("Cliente Reciente Activo", html)
+        self.assertNotIn("Cliente Ya Cobrado", html)
+        self.assertNotIn('data-status="Cobrado"', html)
+        self.assertIn('id="btn-toggle-active-only"', html)
+
+
 
 
 
