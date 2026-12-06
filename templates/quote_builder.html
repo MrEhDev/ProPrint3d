@@ -63,7 +63,7 @@
                 <div class="space-y-4">
                     <div>
                         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Concepto / Producto</label>
-                        <input type="text" id="product-name" list="products-datalist" placeholder="Escribe un concepto o elige del catálogo..." class="form-input w-full rounded-md bg-gray-800 text-white border-gray-600 focus:border-cyan-500 mb-2">
+                        <input type="text" id="product-name" list="products-datalist" placeholder="Escribe un concepto o elige del catálogo..." class="form-input w-full rounded-xl px-3 py-2 text-sm bg-white dark:bg-gray-800 text-slate-900 dark:text-white border border-slate-300 dark:border-gray-600 placeholder-slate-400 shadow-xs focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 mb-2">
                         <datalist id="products-datalist">
                             {% for product in products %}
                             <option value="{{ product.title }}"></option>
@@ -73,11 +73,11 @@
                     <div class="flex gap-4">
                         <div class="flex-1">
                             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Precio Ud. (€)</label>
-                            <input type="number" step="0.01" id="item-price" value="0.00" class="form-input w-full rounded-md bg-gray-800 text-white border-gray-600 focus:border-cyan-500">
+                            <input type="number" step="0.01" id="item-price" value="0.00" class="form-input w-full rounded-xl px-3 py-2 text-sm bg-white dark:bg-gray-800 text-slate-900 dark:text-white border border-slate-300 dark:border-gray-600 shadow-xs focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500">
                         </div>
                         <div class="flex-1">
                             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Cantidad</label>
-                            <input type="number" id="item-quantity" value="1" min="1" class="form-input w-full rounded-md bg-gray-800 text-white border-gray-600 focus:border-cyan-500">
+                            <input type="number" id="item-quantity" value="1" min="1" class="form-input w-full rounded-xl px-3 py-2 text-sm bg-white dark:bg-gray-800 text-slate-900 dark:text-white border border-slate-300 dark:border-gray-600 shadow-xs focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500">
                         </div>
                         <div class="flex-1 flex items-end">
                             <button type="button" id="add-item-btn" class="w-full bg-primary hover:bg-secondary text-white font-bold py-2 px-4 rounded-xl transition-colors shadow-md">

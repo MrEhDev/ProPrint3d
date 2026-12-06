@@ -1561,6 +1561,42 @@ class CatalogPdfCacheAndJobTestCase(TestCase):
                 self.assertFalse(os.path.exists(published.pdf_file.path))
 
 
+class CrmThemeAndOverlayRegressionTestCase(TestCase):
+    def setUp(self):
+        self.staff_user = User.objects.create_user(
+            username='staff_ui', password='password123', is_staff=True
+        )
+        self.client.force_login(self.staff_user)
+
+    def test_crm_renders_light_mode_inputs_and_non_blocking_cart_toast(self):
+        resp = self.client.get('/crm/')
+        self.assertEqual(resp.status_code, 200)
+        html = resp.content.decode('utf-8')
+
+        # El toast del carrito oculto no debe tener pointer-events-auto ni estar visible sin hidden
+        self.assertIn('id="cart-toast" \n         class="hidden fixed', html)
+        self.assertIn('id="cart-toast-card" class="pointer-events-none', html)
+
+        # El color-scheme se sincroniza en base.html
+        self.assertIn('color-scheme: light;', html)
+        self.assertIn('id="crm-dashboard-root"', html)
+        self.assertIn('syncResponsiveKanbanLayout', html)
+
+    def test_quote_builder_and_forms_do_not_force_dark_inputs_in_light_mode(self):
+        from proprint3d.forms import QuoteForm, CalculatorForm
+
+        quote_html = str(QuoteForm()['client_name'])
+        calc_html = str(CalculatorForm()['weight_grams'])
+        self.assertIn('bg-white dark:bg-gray-800', quote_html)
+        self.assertIn('bg-white dark:bg-gray-800', calc_html)
+
+        resp = self.client.get('/quotes/build/')
+        self.assertEqual(resp.status_code, 200)
+        page_html = resp.content.decode('utf-8')
+        self.assertNotIn('bg-gray-800 text-white border-gray-600', page_html)
+
+
+
 
 
 

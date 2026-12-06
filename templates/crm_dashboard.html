@@ -12,17 +12,75 @@
         -webkit-tap-highlight-color: transparent;
     }
 
-    /* Elevación de z-index al hacer hover para que los tooltips nunca queden ocultos */
-    .kanban-card:hover {
-        z-index: 40 !important;
-        position: relative;
+    /* Elevación de z-index solo en dispositivos con hover real, siempre por debajo de navbar/modales (z-50) */
+    @media (hover: hover) {
+        .kanban-card:hover {
+            z-index: 20 !important;
+            position: relative;
+        }
+        .group\/note:hover {
+            z-index: 30 !important;
+        }
+        .order-row:hover {
+            z-index: 20 !important;
+            position: relative;
+        }
     }
-    .group\/note:hover {
-        z-index: 50 !important;
+
+    /* Estética refinada para inputs, selects y textareas en modo claro del CRM */
+    html:not(.dark) #crm-dashboard-root input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+    html:not(.dark) #crm-dashboard-root select,
+    html:not(.dark) #crm-dashboard-root textarea,
+    html:not(.dark) #payment-modal input:not([type="checkbox"]):not([type="radio"]),
+    html:not(.dark) #payment-modal select,
+    html:not(.dark) #payment-modal textarea,
+    html:not(.dark) #quick-shipping-modal input:not([type="checkbox"]):not([type="radio"]),
+    html:not(.dark) #quick-shipping-modal select,
+    html:not(.dark) #edit-order-modal input:not([type="checkbox"]):not([type="radio"]),
+    html:not(.dark) #edit-order-modal select,
+    html:not(.dark) #edit-order-modal textarea {
+        background-color: #ffffff;
+        color: #0f172a;
+        border: 1px solid #cbd5e1;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
     }
-    .order-row:hover {
-        z-index: 40 !important;
-        position: relative;
+
+    html:not(.dark) #crm-dashboard-root input:not([type="checkbox"]):not([type="radio"]):not([type="color"])::placeholder,
+    html:not(.dark) #crm-dashboard-root textarea::placeholder,
+    html:not(.dark) #payment-modal input::placeholder,
+    html:not(.dark) #quick-shipping-modal input::placeholder,
+    html:not(.dark) #edit-order-modal input::placeholder,
+    html:not(.dark) #edit-order-modal textarea::placeholder {
+        color: #94a3b8;
+    }
+
+    html:not(.dark) #crm-dashboard-root input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):hover,
+    html:not(.dark) #crm-dashboard-root select:hover,
+    html:not(.dark) #crm-dashboard-root textarea:hover,
+    html:not(.dark) #payment-modal input:not([type="checkbox"]):not([type="radio"]):hover,
+    html:not(.dark) #payment-modal select:hover,
+    html:not(.dark) #quick-shipping-modal input:not([type="checkbox"]):not([type="radio"]):hover,
+    html:not(.dark) #quick-shipping-modal select:hover,
+    html:not(.dark) #edit-order-modal input:not([type="checkbox"]):not([type="radio"]):hover,
+    html:not(.dark) #edit-order-modal select:hover,
+    html:not(.dark) #edit-order-modal textarea:hover {
+        border-color: #94a3b8;
+    }
+
+    html:not(.dark) #crm-dashboard-root input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):focus,
+    html:not(.dark) #crm-dashboard-root select:focus,
+    html:not(.dark) #crm-dashboard-root textarea:focus,
+    html:not(.dark) #payment-modal input:not([type="checkbox"]):not([type="radio"]):focus,
+    html:not(.dark) #payment-modal select:focus,
+    html:not(.dark) #quick-shipping-modal input:not([type="checkbox"]):not([type="radio"]):focus,
+    html:not(.dark) #quick-shipping-modal select:focus,
+    html:not(.dark) #edit-order-modal input:not([type="checkbox"]):not([type="radio"]):focus,
+    html:not(.dark) #edit-order-modal select:focus,
+    html:not(.dark) #edit-order-modal textarea:focus {
+        border-color: #0ea5e9;
+        box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.16);
+        outline: none;
     }
 
     /* Anchos responsivos de columnas Kanban y Modos Móvil */
@@ -120,7 +178,7 @@
         border-radius: 9999px;
     }
 </style>
-<div class="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+<div id="crm-dashboard-root" class="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
 
     <!-- Encabezado -->
     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
@@ -230,7 +288,7 @@
                     <span class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider sm:w-16">Desde:</span>
                     <div class="grid grid-cols-2 gap-2 flex-1">
                         <select name="month_from" id="month_from" onchange="onDateFilterChange()"
-                            class="text-xs sm:text-sm py-2 px-2.5 rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-white font-medium focus:ring-primary focus:border-primary">
+                            class="text-xs sm:text-sm py-2 px-3 rounded-xl border border-slate-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-slate-900 dark:text-white font-semibold shadow-2xs focus:ring-primary focus:border-primary cursor-pointer">
                             <option value="">Mes (Todo)</option>
                             <option value="1" {% if month_from == '1' %}selected{% endif %}>Enero</option>
                             <option value="2" {% if month_from == '2' %}selected{% endif %}>Febrero</option>
@@ -246,7 +304,7 @@
                             <option value="12" {% if month_from == '12' %}selected{% endif %}>Diciembre</option>
                         </select>
                         <select name="year_from" id="year_from" onchange="onDateFilterChange()"
-                            class="text-xs sm:text-sm py-2 px-2.5 rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-white font-medium focus:ring-primary focus:border-primary">
+                            class="text-xs sm:text-sm py-2 px-3 rounded-xl border border-slate-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-slate-900 dark:text-white font-semibold shadow-2xs focus:ring-primary focus:border-primary cursor-pointer">
                             <option value="">Año (Todo)</option>
                             <option value="2024" {% if year_from == '2024' %}selected{% endif %}>2024</option>
                             <option value="2025" {% if year_from == '2025' %}selected{% endif %}>2025</option>
@@ -261,7 +319,7 @@
                     <span class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider sm:w-16">Hasta:</span>
                     <div class="grid grid-cols-2 gap-2 flex-1">
                         <select name="month_to" id="month_to" onchange="onDateFilterChange()"
-                            class="text-xs sm:text-sm py-2 px-2.5 rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-white font-medium focus:ring-primary focus:border-primary">
+                            class="text-xs sm:text-sm py-2 px-3 rounded-xl border border-slate-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-slate-900 dark:text-white font-semibold shadow-2xs focus:ring-primary focus:border-primary cursor-pointer">
                             <option value="">Mes (Todo)</option>
                             <option value="1" {% if month_to == '1' %}selected{% endif %}>Enero</option>
                             <option value="2" {% if month_to == '2' %}selected{% endif %}>Febrero</option>
@@ -277,7 +335,7 @@
                             <option value="12" {% if month_to == '12' %}selected{% endif %}>Diciembre</option>
                         </select>
                         <select name="year_to" id="year_to" onchange="onDateFilterChange()"
-                            class="text-xs sm:text-sm py-2 px-2.5 rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-white font-medium focus:ring-primary focus:border-primary">
+                            class="text-xs sm:text-sm py-2 px-3 rounded-xl border border-slate-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-slate-900 dark:text-white font-semibold shadow-2xs focus:ring-primary focus:border-primary cursor-pointer">
                             <option value="">Año (Todo)</option>
                             <option value="2024" {% if year_to == '2024' %}selected{% endif %}>2024</option>
                             <option value="2025" {% if year_to == '2025' %}selected{% endif %}>2025</option>
@@ -479,7 +537,7 @@
                             <div class="flex items-center justify-between gap-1.5 mb-2">
                                 <button type="button"
                                     onclick="event.stopPropagation(); openOrderSummaryModal({{ group.order.id }});"
-                                    class="kanban-order-title-btn flex items-center gap-1.5 min-w-0 text-left hover:opacity-85 transition group/title cursor-pointer p-0.5 -m-0.5 rounded-lg hover:bg-cyan-50/80 dark:hover:bg-cyan-950/40 select-text"
+                                    class="kanban-order-title-btn flex-1 flex items-center gap-1.5 min-w-0 text-left hover:opacity-85 transition group/title cursor-pointer p-0.5 rounded-lg hover:bg-cyan-50/80 dark:hover:bg-cyan-950/40 select-text"
                                     title="Clic para ver el Resumen Global y Rentabilidad del Pedido #{{ group.order.id }}">
                                     <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-black bg-cyan-100 text-cyan-800 dark:bg-cyan-900/50 dark:text-cyan-300 flex-shrink-0 group-hover/title:bg-primary group-hover/title:text-white transition">
                                         #{{ group.order.id }}
@@ -608,7 +666,7 @@
                                 <div class="flex items-center gap-1.5 flex-wrap">
                                     <button type="button"
                                         onclick="event.stopPropagation(); openOrderSummaryModal({{ group.order.id }});"
-                                        class="kanban-order-title-btn flex items-center gap-1.5 min-w-0 text-left hover:opacity-85 transition group/title cursor-pointer p-0.5 -m-0.5 rounded-lg hover:bg-cyan-50/80 dark:hover:bg-cyan-950/40 select-text"
+                                        class="kanban-order-title-btn flex items-center gap-1.5 min-w-0 text-left hover:opacity-85 transition group/title cursor-pointer p-0.5 rounded-lg hover:bg-cyan-50/80 dark:hover:bg-cyan-950/40 select-text"
                                         title="Clic para ver el Resumen Global y Rentabilidad del Pedido #{{ group.order.id }}">
                                         <span
                                             class="inline-flex items-center px-2 py-0.5 rounded text-xs font-black bg-cyan-100 text-cyan-800 dark:bg-cyan-900/50 dark:text-cyan-300 group-hover/title:bg-primary group-hover/title:text-white transition">
@@ -798,7 +856,7 @@
                                         </span>
                                     </div>
                                 </div>
-                                <div class="text-right flex-shrink-0 flex items-center gap-1.5">
+                                <div class="text-right flex-shrink-0 flex items-center gap-1.5" data-no-card-nav onclick="event.stopPropagation();">
                                     <span class="text-sm font-black text-primary">€{{ item.price }}</span>
                                     <button type="button"
                                         onclick="event.stopPropagation(); openMobileMoveModal('item', {{ item.id }}, '{{ status_name|escapejs }}', '{{ item.description|escapejs }}', {{ group.order.id }})"
@@ -1427,7 +1485,7 @@
                                     {% else %}bg-gray-400{% endif %}"></span>
                                 <select onchange="onOrderStatusSelectChange({{ order.id }}, this.value, this)"
                                     data-current-status="{{ order.status }}"
-                                    class="text-sm bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-gray-800 dark:text-gray-200 rounded-lg focus:ring-primary focus:border-primary px-2.5 py-1.5 font-semibold">
+                                    class="text-sm bg-white dark:bg-gray-800 border border-slate-300 dark:border-gray-700 text-slate-800 dark:text-gray-200 rounded-lg focus:ring-primary focus:border-primary px-2.5 py-1.5 font-semibold">
                                     {% for s in status_choices %}
                                     <option value="{{ s }}" {% if order.status == s %}selected{% endif %}>{{ s }}</option>
                                     {% endfor %}
@@ -1672,7 +1730,7 @@
                                                 <!-- Estado individual -->
                                                 <td class="py-2.5 px-3 text-center">
                                                     <select onchange="updateItemStatus({{ item.id }}, this.value)"
-                                                        class="text-xs py-1 px-2.5 rounded font-semibold border border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300">
+                                                        class="text-xs py-1 px-2.5 rounded-lg font-semibold border border-slate-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-slate-800 dark:text-gray-300">
                                                         {% for s in status_choices %}
                                                         <option value="{{ s }}" {% if item.status == s %}selected{% endif %}>{{ s }}</option>
                                                         {% endfor %}
@@ -2060,7 +2118,7 @@
                 <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">Notas o comentarios de cobro (opcional)</label>
                 <input type="text" id="modal-payment-notes"
                     placeholder="Ej. 20€ Bizum señal el 10/10, restante en mano en efectivo"
-                    class="w-full text-base sm:text-sm p-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white font-medium">
+                    class="w-full text-base sm:text-sm p-3 rounded-xl border border-slate-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-slate-900 dark:text-white font-medium">
             </div>
 
             <!-- Botones de Acción Cómodos para Móvil -->
@@ -5223,7 +5281,8 @@
     let currentMobileKanbanTab = localStorage.getItem('proprint3d_mobile_kanban_active_tab') || 'Presupuestado';
     let currentOrdersViewMode = localStorage.getItem('proprint3d_orders_view_mode') || (window.innerWidth < 768 ? 'cards' : 'table');
 
-    function setMobileKanbanMode(mode) {
+    function setMobileKanbanMode(mode, options = {}) {
+        const { skipScroll = false } = options;
         currentMobileKanbanMode = mode;
         localStorage.setItem('proprint3d_mobile_kanban_mode', mode);
         
@@ -5251,7 +5310,7 @@
             }
         }
         
-        selectMobileKanbanTab(currentMobileKanbanTab);
+        selectMobileKanbanTab(currentMobileKanbanTab, { skipScroll });
     }
 
     function navigateMobileKanbanColumn(direction) {
@@ -5264,7 +5323,8 @@
         selectMobileKanbanTab(stages[nextIdx]);
     }
 
-    function selectMobileKanbanTab(status) {
+    function selectMobileKanbanTab(status, options = {}) {
+        const { skipScroll = false } = options;
         currentMobileKanbanTab = status;
         localStorage.setItem('proprint3d_mobile_kanban_active_tab', status);
         
@@ -5276,7 +5336,7 @@
                     col.classList.remove('mobile-tab-active');
                 }
             });
-        } else {
+        } else if (!skipScroll) {
             const col = document.querySelector(`.kanban-col[data-status="${status}"]`);
             if (col) {
                 col.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
@@ -5286,12 +5346,23 @@
         updateMobileKanbanTabsUI();
 
         // Auto-scroll horizontal suave en la tira de pestañas para mantener activa la seleccionada
-        try {
-            const activeTabBtn = document.querySelector(`.mobile-kanban-tab-btn[data-status="${status}"]`);
-            if (activeTabBtn) {
-                activeTabBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-            }
-        } catch(e) {}
+        if (!skipScroll) {
+            try {
+                const activeTabBtn = document.querySelector(`.mobile-kanban-tab-btn[data-status="${status}"]`);
+                if (activeTabBtn) {
+                    activeTabBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+                }
+            } catch(e) {}
+        }
+    }
+
+    let wasNarrowKanbanViewport = null;
+    function syncResponsiveKanbanLayout(isInit = false) {
+        const isNarrow = window.innerWidth < 1024;
+        if (isNarrow && (isInit || wasNarrowKanbanViewport === false)) {
+            setMobileKanbanMode(currentMobileKanbanMode, { skipScroll: true });
+        }
+        wasNarrowKanbanViewport = isNarrow;
     }
 
     function updateMobileKanbanTabsUI() {
@@ -5960,11 +6031,13 @@
             }
         }
 
-        // Inicializar modo móvil de Kanban y vista de pedidos
-        if (window.innerWidth < 1024) {
-            setMobileKanbanMode(currentMobileKanbanMode);
-            selectMobileKanbanTab(currentMobileKanbanTab);
-        }
+        // Inicializar modo móvil/estrecho de Kanban y vista de pedidos (y sincronizar al redimensionar)
+        syncResponsiveKanbanLayout(true);
+        let kanbanResizeTimer = null;
+        window.addEventListener('resize', function () {
+            clearTimeout(kanbanResizeTimer);
+            kanbanResizeTimer = setTimeout(() => syncResponsiveKanbanLayout(false), 150);
+        });
         setOrdersViewMode(currentOrdersViewMode);
 
         // Inicializar estado de botones de filtros
