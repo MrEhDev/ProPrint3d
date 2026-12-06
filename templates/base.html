@@ -168,12 +168,29 @@
         body {
             transition: background-color 0.2s ease, color 0.2s ease;
         }
+        /* Fondo atmosférico con profundidad en modo claro (a juego con el brillo 3D del modo oscuro) */
+        html:not(.dark) body {
+            background-color: #eaf1f8;
+            background-image:
+                radial-gradient(circle at 12% 14%, rgba(14, 165, 233, 0.13) 0%, transparent 42%),
+                radial-gradient(circle at 88% 18%, rgba(249, 115, 22, 0.09) 0%, transparent 38%),
+                radial-gradient(circle at 52% 86%, rgba(59, 130, 246, 0.10) 0%, transparent 46%),
+                linear-gradient(180deg, #f3f7fc 0%, #e7eff8 55%, #edf3fa 100%);
+            background-attachment: fixed;
+        }
+        html.dark body {
+            background-color: #020617;
+            background-image:
+                radial-gradient(circle at 15% 15%, rgba(14, 165, 233, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 85% 20%, rgba(249, 115, 22, 0.05) 0%, transparent 36%);
+            background-attachment: fixed;
+        }
     </style>
 </head>
-<body class="bg-gray-50 text-gray-900 dark:bg-darker dark:text-gray-100 min-h-screen flex flex-col font-sans">
+<body class="text-slate-900 dark:text-gray-100 min-h-screen flex flex-col font-sans">
     
     <!-- Navbar Principal -->
-    <nav class="bg-white dark:bg-dark border-b border-gray-200 dark:border-gray-800 shadow-sm sticky top-0 z-50">
+    <nav class="bg-white/80 dark:bg-dark/85 backdrop-blur-xl border-b border-slate-200/80 dark:border-gray-800 shadow-xs sticky top-0 z-50">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between h-16 items-center">
                 <!-- Logo -->
@@ -350,7 +367,7 @@
     </main>
 
     <!-- Footer Moderno con Redes Sociales y Enlaces SEO -->
-    <footer class="bg-white dark:bg-dark border-t border-gray-200 dark:border-gray-800 pt-12 pb-8 mt-16 transition-colors">
+    <footer class="bg-white/80 dark:bg-dark/90 backdrop-blur-md border-t border-slate-200/80 dark:border-gray-800 pt-12 pb-8 mt-16 transition-colors">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-12 pb-10 border-b border-gray-100 dark:border-gray-800/80">
                 
