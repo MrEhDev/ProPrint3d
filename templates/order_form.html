@@ -479,6 +479,7 @@
               <label class="block text-[11px] font-bold text-gray-700 dark:text-gray-300 mb-1">Servicio de Correos</label>
               <select name="correos_service" id="id_correos_service" class="of-input font-bold" onchange="onNewOrderCorreosServiceChange()">
                 <option value="carta_certificada" selected>Carta Certificada (Correos)</option>
+                <option value="carta_ordinaria">Carta Ordinaria - Sin seguimiento (Correos)</option>
                 <option value="paq_ligero">Paq Ligero (Correos)</option>
                 <option value="paq_estandar">Paq Estándar (Correos)</option>
                 <option value="paq_premium">Paq Premium (Correos)</option>
@@ -1834,7 +1835,7 @@
           if (!servField) return;
 
           analysis.options.forEach(opt => {
-            const key = opt.service_key || (opt.code.includes('Carta') ? 'carta_certificada' : opt.code.includes('Ligero') ? 'paq_ligero' : opt.code.includes('Estándar') || opt.code.includes('Estandar') ? 'paq_estandar' : 'paq_premium');
+            const key = opt.service_key || (opt.code.includes('Ordinaria') ? 'carta_ordinaria' : opt.code.includes('Carta') ? 'carta_certificada' : opt.code.includes('Ligero') ? 'paq_ligero' : opt.code.includes('Estándar') || opt.code.includes('Estandar') ? 'paq_estandar' : 'paq_premium');
             newOrderShippingOptionsMap[key] = opt;
             const optionEl = servField.querySelector(`option[value="${key}"]`);
             if (optionEl) {

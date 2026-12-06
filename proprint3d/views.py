@@ -783,7 +783,9 @@ def generate_order_quote_pdf_view(request, order_id):
     if has_shipping or order.include_shipping_in_total:
         service_lower = str(order.correos_service or '').lower()
         shipping_lower = str(order.shipping or '').lower()
-        if 'certificad' in service_lower or 'certificad' in shipping_lower or order.shipping == 'Correos':
+        if any(k in service_lower for k in ['ordinari', 'sin seguimiento', 'sin_seguimiento', 'no certificad', 'no_certificad']) or 'ordinari' in shipping_lower:
+            shipping_title = "Envío ordinario (sin seguimiento)"
+        elif 'certificad' in service_lower or 'certificad' in shipping_lower or order.shipping == 'Correos':
             shipping_title = "Envío certificado"
         elif order.shipping and order.shipping not in ['Otro', '']:
             shipping_title = f"Envío ({order.shipping})"

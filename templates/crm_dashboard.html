@@ -2187,9 +2187,10 @@
             <!-- Servicio Correos -->
             <div>
                 <label class="block text-xs font-black text-gray-700 dark:text-gray-300 mb-1">Servicio de Correos</label>
-                <select id="quick-ship-service"
+                <select id="quick-ship-service" onchange="onQuickShipServiceChange()"
                     class="w-full text-sm p-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white font-bold">
                     <option value="carta_certificada">Carta Certificada (Correos) - Predeterminado</option>
+                    <option value="carta_ordinaria">Carta Ordinaria - Sin seguimiento (Correos)</option>
                     <option value="paq_ligero">Paq Ligero (Correos)</option>
                     <option value="paq_estandar">Paq Estándar (Correos)</option>
                     <option value="paq_premium">Paq Premium (Correos)</option>
@@ -2201,7 +2202,7 @@
                 <label class="block text-xs font-black text-gray-700 dark:text-gray-300 mb-1">Número de Seguimiento / Localizador</label>
                 <input type="text" id="quick-ship-tracking-input" placeholder="Ej. PK012345678ES" autofocus
                     class="w-full text-base sm:text-sm p-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white font-mono font-bold uppercase focus:ring-2 focus:ring-primary/20 focus:border-primary">
-                <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-1">Se generará enlace oficial directo al localizador de Correos.</p>
+                <p id="quick-ship-tracking-hint" class="text-[11px] text-gray-500 dark:text-gray-400 mt-1">Se generará enlace oficial directo al localizador de Correos.</p>
             </div>
 
             <!-- Checkbox Marcar como Enviado -->
@@ -2459,6 +2460,7 @@
                                 <select id="edit-order-correos-service" onchange="onEditOrderCorreosServiceChange()"
                                     class="w-full text-xs sm:text-sm p-2 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white font-bold">
                                     <option value="carta_certificada">Carta Certificada (Correos)</option>
+                                    <option value="carta_ordinaria">Carta Ordinaria - Sin seguimiento (Correos)</option>
                                     <option value="paq_ligero">Paq Ligero (Correos)</option>
                                     <option value="paq_estandar">Paq Estándar (Correos)</option>
                                     <option value="paq_premium">Paq Premium (Correos)</option>
@@ -5666,7 +5668,9 @@
         
         let serviceDisplay = 'certificado';
         const s = (order.correosService || '').toLowerCase();
-        if (s.includes('carta') || s.includes('certificad')) {
+        if (s.includes('ordinar') || s.includes('sin_seguimiento') || s.includes('no_certificad')) {
+            serviceDisplay = 'carta ordinaria sin seguimiento';
+        } else if (s.includes('carta') || s.includes('certificad')) {
             serviceDisplay = 'certificado';
         } else if (s.includes('ligero')) {
             serviceDisplay = 'paquete ligero';
@@ -5700,12 +5704,27 @@
         document.getElementById('quick-ship-client-name').textContent = order.clientName;
         document.getElementById('quick-ship-service').value = order.correosService || 'carta_certificada';
         document.getElementById('quick-ship-tracking-input').value = order.correosTrackingNumber || '';
+        onQuickShipServiceChange();
 
         const labelBtn = document.getElementById('quick-ship-thermal-label-btn');
         if (labelBtn) labelBtn.href = `/crm/order/${orderId}/thermal-label/?autoprint=1`;
 
         const modal = document.getElementById('quick-shipping-modal');
         if (modal) modal.classList.remove('hidden');
+    }
+
+    function onQuickShipServiceChange() {
+        const servEl = document.getElementById('quick-ship-service');
+        const hintEl = document.getElementById('quick-ship-tracking-hint');
+        const inputEl = document.getElementById('quick-ship-tracking-input');
+        if (!servEl || !hintEl) return;
+        if (servEl.value === 'carta_ordinaria') {
+            hintEl.textContent = 'Envío por carta ordinaria sin seguimiento (no requiere localizador).';
+            if (inputEl) inputEl.placeholder = 'Opcional (carta ordinaria sin seguimiento)';
+        } else {
+            hintEl.textContent = 'Se generará enlace oficial directo al localizador de Correos.';
+            if (inputEl) inputEl.placeholder = 'Ej. PK012345678ES';
+        }
     }
 
     function closeQuickShippingModal() {
@@ -5890,7 +5909,7 @@
                     if (!servField) return;
 
                     analysis.options.forEach(opt => {
-                        const key = opt.service_key || (opt.code.includes('Carta') ? 'carta_certificada' : opt.code.includes('Ligero') ? 'paq_ligero' : opt.code.includes('Estándar') || opt.code.includes('Estandar') ? 'paq_estandar' : 'paq_premium');
+                        const key = opt.service_key || (opt.code.includes('Ordinaria') ? 'carta_ordinaria' : opt.code.includes('Carta') ? 'carta_certificada' : opt.code.includes('Ligero') ? 'paq_ligero' : opt.code.includes('Estándar') || opt.code.includes('Estandar') ? 'paq_estandar' : 'paq_premium');
                         editShippingOptionsMap[key] = opt;
                         const optionEl = servField.querySelector(`option[value="${key}"]`);
                         if (optionEl) {

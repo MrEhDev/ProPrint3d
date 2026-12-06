@@ -6,8 +6,10 @@ import datetime
 from proprint3d.models import Customer, Order, OrderItem, Branch, UserProfile, Filament, Product, Cart, CartItem
 from proprint3d.utils.correos_rates import (
     calculate_all_correos_options,
+    calculate_correos_rate,
     calculate_volumetric_weight_grams,
     CARTA_CERTIFICADA_RATES,
+    CARTA_ORDINARIA_RATES,
     PAQ_LIGERO_RATES,
     PAQ_ESTANDAR_RATES
 )
@@ -51,6 +53,29 @@ class CorreosRatesTestCase(TestCase):
         res_2500g = calculate_all_correos_options(weight_grams=2500, packaging_margin_grams=0)
         cc_2500g = next(opt for opt in res_2500g['options'] if opt['code'] == 'Carta Certificada')
         self.assertFalse(cc_2500g['is_available'])
+
+    def test_carta_ordinaria_tramos(self):
+        """Verifica los tramos oficiales 2026 de Carta Ordinaria (sin seguimiento / no certificada)."""
+        expected = [
+            (20, Decimal('0.96')),
+            (50, Decimal('1.15')),
+            (100, Decimal('1.75')),
+            (500, Decimal('3.70')),
+            (1000, Decimal('6.90')),
+            (2000, Decimal('7.45')),
+        ]
+        for weight_g, price_eur in expected:
+            res = calculate_all_correos_options(weight_grams=weight_g, packaging_margin_grams=0)
+            co = next(opt for opt in res['options'] if opt['service_key'] == 'carta_ordinaria')
+            self.assertTrue(co['is_available'])
+            self.assertEqual(co['price'], price_eur)
+
+        self.assertEqual(calculate_correos_rate('carta_ordinaria', 0), Decimal('1.75'))
+        self.assertEqual(calculate_correos_rate('carta_sin_seguimiento', 220), Decimal('3.70'))
+
+        res_2500g = calculate_all_correos_options(weight_grams=2500, packaging_margin_grams=0)
+        co_2500g = next(opt for opt in res_2500g['options'] if opt['service_key'] == 'carta_ordinaria')
+        self.assertFalse(co_2500g['is_available'])
 
     def test_default_recommendation_and_packaging_tare(self):
         """Comprueba que por defecto se recomienda Carta Certificada sumando 100g de tara."""
@@ -1652,6 +1677,55 @@ class CrmThemeAndOverlayRegressionTestCase(TestCase):
         self.assertNotIn("Cliente Ya Cobrado", html)
         self.assertNotIn('data-status="Cobrado"', html)
         self.assertIn('id="btn-toggle-active-only"', html)
+
+    def test_carta_ordinaria_ui_api_and_quote_title(self):
+        """Verifica la opción Carta Ordinaria sin seguimiento en formularios, API, etiqueta térmica y presupuesto PDF."""
+        from unittest.mock import patch
+        from django.template.loader import render_to_string as real_render_to_string
+
+        crm_resp = self.client.get('/crm/')
+        self.assertEqual(crm_resp.status_code, 200)
+        self.assertIn('value="carta_ordinaria"', crm_resp.content.decode('utf-8'))
+
+        new_order_resp = self.client.get('/crm/order/new/')
+        self.assertEqual(new_order_resp.status_code, 200)
+        self.assertIn('value="carta_ordinaria"', new_order_resp.content.decode('utf-8'))
+
+        calc_resp = self.client.get('/crm/api/shipping/calculate/?weight_grams=220&add_tare=1')
+        self.assertEqual(calc_resp.status_code, 200)
+        options = calc_resp.json()['shipping_analysis']['options']
+        ordinaria_opt = next(opt for opt in options if opt['service_key'] == 'carta_ordinaria')
+        self.assertEqual(ordinaria_opt['price'], '3.70')
+
+        order = Order.objects.create(
+            client_name="Cliente Carta Ordinaria",
+            order_date=datetime.date.today(),
+            shipping="Correos",
+            correos_service="carta_ordinaria",
+            shipping_cost=Decimal('3.70'),
+            include_shipping_in_total=True,
+            price=Decimal('15.00'),
+        )
+        OrderItem.objects.create(
+            order=order,
+            description="Pieza ligera",
+            quantity=1,
+            price=Decimal('11.30'),
+        )
+        label_resp = self.client.get(f'/crm/order/{order.id}/thermal-label/')
+        self.assertEqual(label_resp.status_code, 200)
+        self.assertIn("Carta Ordinaria - Sin seguimiento (Correos)", label_resp.content.decode('utf-8'))
+
+        captured_contexts = []
+        def capture_render(template_name, context=None, *args, **kwargs):
+            captured_contexts.append((template_name, context))
+            return real_render_to_string(template_name, context, *args, **kwargs)
+
+        with patch('proprint3d.views.render_to_string', side_effect=capture_render):
+            quote_resp = self.client.get(f'/crm/order/{order.id}/quote-pdf/')
+        self.assertEqual(quote_resp.status_code, 200)
+        quote_ctx = next(ctx for tpl, ctx in captured_contexts if tpl == 'quote_pdf.html')
+        self.assertEqual(quote_ctx['quote']['shipping_title'], "Envío ordinario (sin seguimiento)")
 
 
 

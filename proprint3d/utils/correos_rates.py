@@ -8,6 +8,16 @@ from decimal import Decimal
 
 # Tarifas 2026 Península y Baleares (Precios finales PVP en Euros)
 
+# Carta Ordinaria Nacional - Sin seguimiento / no certificada (Exenta de IVA, máx 2.000 g)
+CARTA_ORDINARIA_RATES = [
+    (20, Decimal('0.96')),
+    (50, Decimal('1.15')),
+    (100, Decimal('1.75')),
+    (500, Decimal('3.70')),
+    (1000, Decimal('6.90')),
+    (2000, Decimal('7.45')),
+]
+
 # Carta Certificada Nacional (Exenta de IVA, seguimiento incluido, máx 2.000 g)
 CARTA_CERTIFICADA_RATES = [
     (20, Decimal('5.74')),
@@ -42,6 +52,7 @@ PACKAGING_TARE_DEFAULT_GRAMS = 100
 
 CORREOS_SERVICES = [
     ('carta_certificada', 'Carta Certificada (Correos)'),
+    ('carta_ordinaria', 'Carta Ordinaria - Sin seguimiento (Correos)'),
     ('paq_ligero', 'Paq Ligero (Correos)'),
     ('paq_estandar', 'Paq Estándar (Correos)'),
     ('paq_premium', 'Paq Premium (Correos)'),
@@ -98,9 +109,11 @@ def calculate_correos_rate(service_code, weight_grams, length_cm=None, width_cm=
         destination=destination
     )
     code_normalized = service_code.lower().replace(' ', '_').replace('á', 'a')
+    if code_normalized in ('carta_sin_seguimiento', 'carta_no_certificada', 'ordinaria'):
+        code_normalized = 'carta_ordinaria'
     for opt in options_data['options']:
         opt_code = opt['code'].lower().replace(' ', '_').replace('á', 'a')
-        if opt_code == code_normalized:
+        if opt_code == code_normalized or opt.get('service_key') == code_normalized:
             return opt['price']
     return None
 
@@ -158,6 +171,33 @@ def calculate_all_correos_options(weight_grams, dimensions_cm=None, packaging_ma
             'description': 'Supera el límite de 2 kg para formato carta',
             'is_default': False,
             'estimated_days': '2-3 días'
+        })
+
+    # 1b. Carta Ordinaria - Sin seguimiento / no certificada (No aplica peso volumétrico, solo peso real en báscula, máx 2.000 g)
+    if real_weight <= 2000:
+        price_co = get_rate_for_table(CARTA_ORDINARIA_RATES, real_weight)
+        options.append({
+            'code': 'Carta Ordinaria',
+            'service_key': 'carta_ordinaria',
+            'name': 'Carta Ordinaria - Sin seguimiento (Correos)',
+            'price': price_co,
+            'price_float': float(price_co) if price_co else 0.0,
+            'is_available': True,
+            'description': 'Sin número de seguimiento (no certificada). No aplica volumen (máx. 2 kg)',
+            'is_default': False,
+            'estimated_days': '2-4 días'
+        })
+    else:
+        options.append({
+            'code': 'Carta Ordinaria',
+            'service_key': 'carta_ordinaria',
+            'name': 'Carta Ordinaria - Sin seguimiento (Correos)',
+            'price': None,
+            'price_float': None,
+            'is_available': False,
+            'description': 'Supera el límite de 2 kg para formato carta',
+            'is_default': False,
+            'estimated_days': '2-4 días'
         })
 
     # 2. Paq Ligero (Hasta 2.000 g)
