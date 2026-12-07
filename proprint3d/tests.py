@@ -1907,6 +1907,8 @@ class Phase2ZoomPackIndicatorAndWhatsAppTestCase(TestCase):
         self.assertIn('id="sm-wa-send-pdf-btn"', crm_html)
         self.assertIn('id="sm-wa-send-btn"', crm_html)
         self.assertIn('proprint-hover-zoom', crm_html)
+        self.assertIn('function getClientFirstName', crm_html)
+        self.assertNotIn('tu pedido #${order.id}', crm_html)
 
 
 class Phase3FilesPendingCatalogAndShippingLabelsTestCase(TestCase):

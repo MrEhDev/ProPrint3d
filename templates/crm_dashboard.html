@@ -4312,43 +4312,42 @@
         if (modal) modal.classList.remove('hidden');
     }
 
+    function getClientFirstName(fullName) {
+        const cleaned = (fullName || '').trim();
+        if (!cleaned) return '';
+        return cleaned.split(/\s+/)[0];
+    }
+
     function buildOrderWhatsAppTemplate(order, mode) {
         const effectiveStatus = (mode && mode !== 'auto') ? mode : (order.status || 'Presupuestado');
-        const name = (order.clientName || '').trim() || 'hola';
-        const items = order.items || [];
-        const piecesLines = items.length > 0
-            ? items.map(it => `• ${it.quantity || 1}x ${it.description}`).join('\n')
-            : `• Pedido #${order.id}`;
-        const piecesInline = items.length > 0
-            ? items.map(it => `${it.quantity || 1}x ${it.description}`).join(', ')
-            : `Pedido #${order.id}`;
-        const totalStr = `€${Number(order.price || 0).toFixed(2)}`;
+        const firstName = getClientFirstName(order.clientName);
+        const greeting = firstName ? `¡Hola ${firstName}! 👋` : '¡Hola! 👋';
         const reviewUrl = 'https://g.page/r/CXSzfuDIA4BvEBM/review';
 
         if (effectiveStatus === 'Presupuestado') {
-            return `¡Hola ${name}! 👋 Aquí tienes el presupuesto de tu pedido #${order.id} en ProPrint3D:\n\n${piecesLines}\n\n💶 *Total:* ${totalStr}\n\nSi está todo correcto, confírmanos por aquí para ponerlo en marcha. 🚀`;
+            return `${greeting}\nAquí tienes el presupuesto de tu pedido.\nSi está todo correcto, confírmanos por aquí para ponerlo en marcha. 🚀`;
         }
         if (effectiveStatus === 'En proceso') {
-            const dlLine = order.deadline ? `\n📅 *Fecha estimada:* ${order.deadline}` : '';
-            return `¡Hola ${name}! 👋 Te confirmamos que tu pedido #${order.id} (${piecesInline}) ya está en fabricación en nuestras impresoras 3D. 🖨️✨${dlLine}\n\n¡Te avisamos en cuanto esté terminado!`;
+            const dlBlock = order.deadline ? `\n\n📅 *Fecha estimada:* ${order.deadline}` : '';
+            return `${greeting}\nTe confirmamos que tu pedido ya está en fabricación en nuestras impresoras 3D. 🖨️✨${dlBlock}\n\n¡Te avisamos en cuanto esté terminado!`;
         }
         if (effectiveStatus === 'Realizado') {
             if ((order.shipping || '').toLowerCase() === 'en mano') {
-                return `¡Hola ${name}! 👋 ¡Buenas noticias! Tu pedido #${order.id} (${piecesInline}) ya está terminado y listo para entregar en mano. 🎉\n\nDinos cuándo te viene bien quedar o pasar a recogerlo.`;
+                return `${greeting}\n¡Buenas noticias! Tu pedido ya está terminado y listo para entregar en mano. 🎉\n\nDinos cuándo te viene bien quedar o pasar a recogerlo.`;
             }
-            return `¡Hola ${name}! 👋 ¡Buenas noticias! Tu pedido #${order.id} (${piecesInline}) ya está impreso y terminado con todos los acabados. ✨\n\nEn breve lo dejamos listo para el envío y te avisamos por aquí. 📦`;
+            return `${greeting}\n¡Buenas noticias! Tu pedido ya está impreso y terminado con todos los acabados. ✨\n\nEn breve lo dejamos listo para el envío y te avisamos por aquí. 📦`;
         }
         if (effectiveStatus === 'Enviado') {
             const trackingNum = (order.correosTrackingNumber || '').trim();
             const shippingMethod = (order.shipping || '').trim();
             if (trackingNum) {
                 const trackingUrl = order.correosTrackingUrl || `https://www.correos.es/es/es/herramientas/localizador/envios/detalle?tracking-number=${encodeURIComponent(trackingNum)}`;
-                return `¡Hola ${name}! 👋 Tu pedido #${order.id} de ProPrint3D ya ha sido enviado${shippingMethod ? ` mediante ${shippingMethod}` : ''}.\n\n📦 *Número de Seguimiento:* ${trackingNum}\n🌐 *Localizador:* ${trackingUrl}\n\n¡Muchas gracias por confiar en nosotros! 🚀`;
+                return `${greeting}\nTu pedido de ProPrint3D ya ha sido enviado${shippingMethod ? ` mediante ${shippingMethod}` : ''}.\n\n📦 *Número de Seguimiento:* ${trackingNum}\n🌐 *Localizador:* ${trackingUrl}\n\n¡Muchas gracias por confiar en nosotros! 🚀`;
             }
-            return `¡Hola ${name}! 👋 Te confirmamos que tu pedido #${order.id} (${piecesInline}) ya ha salido enviado${shippingMethod ? ` por ${shippingMethod}` : ''}. 📦🚀\n\n¡Esperamos que te llegue muy pronto!`;
+            return `${greeting}\nTe confirmamos que tu pedido ya ha salido enviado${shippingMethod ? ` por ${shippingMethod}` : ''}. 📦🚀\n\n¡Esperamos que te llegue muy pronto!`;
         }
         // Entregado / Cobrado / Reseña
-        return `¡Hola ${name}! 👋 Esperamos que ya estés disfrutando de tu pedido #${order.id} de ProPrint3D. 🙌✨\n\nSi quedaste contento con el resultado, nos ayudarías muchísimo dejándonos una breve reseña aquí: ⭐\n${reviewUrl}\n\n¡Muchas gracias por tu confianza!`;
+        return `${greeting}\nEsperamos que ya estés disfrutando de tu pedido de ProPrint3D. 🙌✨\n\nSi quedaste contento con el resultado, nos ayudarías muchísimo dejándonos una breve reseña aquí: ⭐\n${reviewUrl}\n\n¡Muchas gracias por tu confianza!`;
     }
 
     function initSummaryWhatsAppPanel(order) {
@@ -5890,12 +5889,16 @@
     // Enviar tracking oficial de Correos al cliente por WhatsApp
     function sendTrackingWhatsApp(orderId) {
         const order = allOrdersData[orderId];
-        if (!order || !order.clientContact) return;
+        if (!order) return;
 
-        let phoneClean = order.clientContact.replace(/[^\d+]/g, '');
-        if (phoneClean && !phoneClean.startsWith('+') && !phoneClean.startsWith('34') && phoneClean.length === 9) {
-            phoneClean = '34' + phoneClean;
+        let phoneClean = order.whatsappPhone || '';
+        if (!phoneClean && order.clientContact) {
+            phoneClean = order.clientContact.replace(/[^\d+]/g, '');
+            if (phoneClean && !phoneClean.startsWith('+') && !phoneClean.startsWith('34') && phoneClean.length === 9) {
+                phoneClean = '34' + phoneClean;
+            }
         }
+        if (!phoneClean) return;
 
         const trackingNum = (order.correosTrackingNumber || '').trim();
         const trackingUrl = `https://www.correos.es/es/es/herramientas/localizador/envios/detalle?tracking-number=${encodeURIComponent(trackingNum)}`;
@@ -5916,13 +5919,13 @@
             serviceDisplay = order.correosService.replace(/_/g, ' ').toLowerCase();
         }
 
-        // Emoticonos para WhatsApp
-        const wave = '👋';
+        const firstName = getClientFirstName(order.clientName);
+        const greeting = firstName ? `¡Hola ${firstName}! 👋` : '¡Hola! 👋';
         const pkg = '📦';
         const globe = '🌐';
         const rocket = '🚀';
 
-        const msg = `¡Hola ${order.clientName}! ${wave}\nTe confirmamos que tu pedido de ProPrint3D ya ha sido enviado mediante Correos España (${serviceDisplay}).\n\n${pkg} *Número de Seguimiento:* ${trackingNum}\n${globe} *Localizador directo:* ${trackingUrl}\n\n¡Muchas gracias por confiar en nosotros! ${rocket}`;
+        const msg = `${greeting}\nTe confirmamos que tu pedido de ProPrint3D ya ha sido enviado mediante Correos España (${serviceDisplay}).\n\n${pkg} *Número de Seguimiento:* ${trackingNum}\n${globe} *Localizador directo:* ${trackingUrl}\n\n¡Muchas gracias por confiar en nosotros! ${rocket}`;
 
         const waUrl = `https://api.whatsapp.com/send?phone=${phoneClean}&text=${encodeURIComponent(msg)}`;
         window.open(waUrl, '_blank');
