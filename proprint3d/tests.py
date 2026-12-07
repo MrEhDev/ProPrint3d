@@ -2388,6 +2388,105 @@ class InPostTrackingAndKanbanCleanupTestCase(TestCase):
         self.assertIn('Solo pedidos activos (sin cobrar)', resp_reset.content.decode('utf-8'))
 
 
+class PerformanceAndDropzoneTestCase(TestCase):
+    """Tests para optimizaciones de carga (GZip, WebP, lazy catalog, caché) y drag-and-drop de etiquetas."""
+
+    def setUp(self):
+        from django.core.cache import cache
+        cache.clear()
+        self.staff = User.objects.create_user(
+            username='staff_perf', password='secret', is_staff=True, is_superuser=True
+        )
+        self.branch, _ = Branch.objects.get_or_create(
+            slug='espana',
+            defaults={'name': 'España', 'is_main': True, 'is_active': True},
+        )
+
+    def test_gzip_webp_assets_and_lazy_crm_catalog(self):
+        from django.conf import settings
+        import os
+
+        self.assertIn('django.middleware.gzip.GZipMiddleware', settings.MIDDLEWARE)
+        self.assertTrue(os.path.exists(os.path.join(settings.BASE_DIR, 'static/images/logo_square_nav.webp')))
+        self.assertTrue(os.path.exists(os.path.join(settings.BASE_DIR, 'static/images/hero_3d_render.webp')))
+
+        prod_active = Product.objects.create(
+            title='Producto Activo Lazy',
+            description='Desc',
+            price=Decimal('12.00'),
+            is_active=True,
+        )
+        prod_pending = Product.objects.create(
+            title='Producto Pendiente Lazy',
+            description='',
+            price=Decimal('9.00'),
+            is_active=False,
+            catalog_status='pending',
+        )
+
+        # Catálogo público incluye webp y compresión gzip sin fallos
+        import gzip
+        cat_resp = self.client.get('/', HTTP_ACCEPT_ENCODING='gzip')
+        self.assertEqual(cat_resp.status_code, 200)
+        if cat_resp.headers.get('Content-Encoding') == 'gzip':
+            cat_html = gzip.decompress(cat_resp.content).decode('utf-8')
+        else:
+            cat_html = cat_resp.content.decode('utf-8')
+        self.assertIn('logo_square_nav.webp', cat_html)
+        self.assertIn('hero_3d_render.webp', cat_html)
+        self.assertIn('initProPrintDropzone', cat_html)
+
+        # CRM usa carga diferida para productos y expone /crm/api/catalog-products/
+        self.client.force_login(self.staff)
+        crm_resp = self.client.get('/crm/')
+        self.assertEqual(crm_resp.status_code, 200)
+        crm_html = crm_resp.content.decode('utf-8')
+        self.assertIn('ensureCatalogProductsLoaded', crm_html)
+        self.assertEqual(crm_resp.context['products_json'], '[]')
+        self.assertIn('quick-ship-label-dropzone', crm_html)
+        self.assertIn('edit-ship-label-dropzone', crm_html)
+
+        api_resp = self.client.get('/crm/api/catalog-products/')
+        self.assertEqual(api_resp.status_code, 200)
+        api_data = api_resp.json()
+        self.assertTrue(api_data['success'])
+        titles = {p['title'] for p in api_data['products']}
+        self.assertIn(prod_active.title, titles)
+        self.assertIn(prod_pending.title, titles)
+
+        # Nuevo pedido incluye dropzone para etiqueta
+        new_resp = self.client.get('/crm/order/new/')
+        self.assertEqual(new_resp.status_code, 200)
+        self.assertIn('new-ship-label-dropzone', new_resp.content.decode('utf-8'))
+
+    def test_order_cached_properties_invalidate_on_save_and_category_cache_resets(self):
+        from django.core.cache import cache
+        from .models import Category
+
+        order = Order.objects.create(
+            client_name='Cliente Cache',
+            client_phone='612345678',
+            order_date=datetime.date.today(),
+            status='En proceso',
+            price=Decimal('40.00'),
+            total_cost=Decimal('10.00'),
+            branch=self.branch,
+        )
+        self.assertEqual(order.profit, Decimal('30.00'))
+
+        # Al actualizar y guardar, _clear_cached_properties limpia el cache
+        order.price = Decimal('55.00')
+        order.save()
+        self.assertEqual(order.profit, Decimal('45.00'))
+
+        # Señal de Category invalida proprint3d:all_categories
+        self.client.get('/')
+        self.assertIsNotNone(cache.get('proprint3d:all_categories'))
+        Category.objects.create(name='Categoría Nueva Cache')
+        self.assertIsNone(cache.get('proprint3d:all_categories'))
+
+
+
 
 
 

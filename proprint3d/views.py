@@ -20,6 +20,7 @@ from django.utils.html import strip_tags
 from functools import wraps
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
+from django.core.cache import cache
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 
 def staff_member_required(view_func):
@@ -157,9 +158,16 @@ def catalog_view(request):
     products_qs = _get_filtered_catalog_products(request, category_slug, search_query)
     categories = Category.objects.all()
 
-    # Conteo de productos ocultos y pendientes para badges de administración
-    hidden_count = Product.objects.filter(is_active=False).exclude(catalog_status='pending').count() if request.user.is_staff else 0
-    pending_count = Product.objects.filter(is_active=False, catalog_status='pending').count() if request.user.is_staff else 0
+    # Conteo de productos ocultos y pendientes para badges de administración (1 sola consulta SQL)
+    hidden_count = 0
+    pending_count = 0
+    if request.user.is_staff:
+        status_counts = Product.objects.filter(is_active=False).aggregate(
+            pending=Count('id', filter=Q(catalog_status='pending')),
+            hidden=Count('id', filter=~Q(catalog_status='pending')),
+        )
+        pending_count = status_counts.get('pending') or 0
+        hidden_count = status_counts.get('hidden') or 0
 
     # Paginación a 10 filas (en grid de 4 columnas en desktop = 40 piezas por página)
     products = _paginate_catalog_products(request, products_qs, per_page=40)
@@ -1590,7 +1598,11 @@ def crm_dashboard_view(request):
     if hasattr(request.user, 'profile') and request.user.profile.branch:
         user_branch = request.user.profile.branch
 
-    crm_branches = list(Branch.objects.filter(is_active=True).order_by('-is_main', 'name'))
+    crm_branches = cache.get_or_set(
+        'proprint3d:all_branches',
+        lambda: list(Branch.objects.filter(is_active=True).order_by('-is_main', 'name')),
+        300,
+    )
     is_superuser = request.user.is_superuser
 
     if is_superuser:
@@ -1684,7 +1696,7 @@ def crm_dashboard_view(request):
             
     # Autocorrección transparente: si hay pedidos antiguos o creados sin piezas,
     # se genera automáticamente su OrderItem para que se muestren de inmediato en el Kanban.
-    orders_without_items = orders.annotate(item_count=Count('items')).filter(item_count=0).exclude(status='Cancelado')
+    orders_without_items = orders.filter(items__isnull=True).exclude(status='Cancelado')
     for ord_obj in orders_without_items:
         OrderItem.objects.create(
             order=ord_obj,
@@ -1706,7 +1718,7 @@ def crm_dashboard_view(request):
     # Kanban: Pasos solicitados -> Presupuestado - En proceso - Realizado - Enviado - Entregado - Cobrado
     active_order_items = (
         OrderItem.objects
-        .select_related('order', 'order__branch', 'product')
+        .select_related('order', 'order__branch', 'order__customer', 'product')
         .prefetch_related('filaments', 'order__items')
         .exclude(order__status='Cancelado')
     )
@@ -1922,28 +1934,15 @@ def crm_dashboard_view(request):
             } for it in o_items],
         }
 
-    products_qs = Product.objects.filter(Q(is_active=True) | Q(catalog_status='pending')).prefetch_related('categories').order_by('title')
-    products_with_id = []
-    for p in products_qs:
-        products_with_id.append({
-            'id': p.id,
-            'title': p.title,
-            'price': float(p.price),
-            'sale_price': float(p.sale_price) if p.sale_price else None,
-            'is_on_sale': p.is_on_sale,
-            'is_pending': (p.catalog_status == 'pending'),
-            'weight_grams': p.weight_grams or 0.0,
-            'print_time_hours': p.print_time_hours or 0.0,
-            'print_time_minutes': p.print_time_minutes or 0,
-            'extra_costs': float(p.extra_costs or 0.0),
-            'image_url': p.main_image.url if p.main_image else None,
-            'category_name': p.category_names or ('Pendiente' if p.catalog_status == 'pending' else 'Catálogo')
-        })
-
     branch_filaments = list(
         Filament.objects.filter(branch=selected_branch, is_active=True).order_by('code')
         if selected_branch
         else Filament.objects.filter(is_active=True).order_by('code')
+    )
+    cached_categories = cache.get_or_set(
+        'proprint3d:all_categories',
+        lambda: list(Category.objects.all().order_by('name')),
+        300,
     )
 
     context = {
@@ -1969,10 +1968,10 @@ def crm_dashboard_view(request):
         'shipping_choices': Order.SHIPPING_CHOICES,
         'correos_services': CORREOS_SERVICES,
         'customers': _filter_customers_by_branch(Customer.objects.all(), selected_branch).order_by('-updated_at')[:50],
-        'products_with_id': products_with_id,
-        'products_json': json.dumps(products_with_id, default=str),
+        'products_with_id': [],
+        'products_json': '[]',
         'pending_catalog_count': Product.objects.filter(is_active=False, catalog_status='pending').count(),
-        'categories': Category.objects.all().order_by('name'),
+        'categories': cached_categories,
         'selected_branch': selected_branch,
         'selected_branch_slug': selected_branch_slug,
         'user_branch': user_branch,
@@ -1995,6 +1994,33 @@ def crm_dashboard_view(request):
     }
     
     return render(request, 'crm_dashboard.html', context)
+
+def _serialize_catalog_products_lite():
+    """Serializa los productos activos y pendientes para los selectores internos del CRM."""
+    products_qs = Product.objects.filter(
+        Q(is_active=True) | Q(catalog_status='pending')
+    ).prefetch_related('categories').order_by('title')
+    return [{
+        'id': p.id,
+        'title': p.title,
+        'price': float(p.price),
+        'sale_price': float(p.sale_price) if p.sale_price else None,
+        'is_on_sale': p.is_on_sale,
+        'is_pending': (p.catalog_status == 'pending'),
+        'weight_grams': p.weight_grams or 0.0,
+        'print_time_hours': p.print_time_hours or 0.0,
+        'print_time_minutes': p.print_time_minutes or 0,
+        'extra_costs': float(p.extra_costs or 0.0),
+        'image_url': p.main_image.url if p.main_image else None,
+        'category_name': p.category_names or ('Pendiente' if p.catalog_status == 'pending' else 'Catálogo'),
+    } for p in products_qs]
+
+
+@staff_member_required
+def crm_catalog_products_api(request):
+    """Carga diferida del catálogo para el autocompletado del modal de edición del CRM."""
+    return JsonResponse({'success': True, 'products': _serialize_catalog_products_lite()})
+
 
 @staff_member_required
 def update_order_status_api(request, order_id):
@@ -2986,23 +3012,7 @@ def order_create_view(request):
     else:
         form = SmartOrderForm()
     
-    products_qs = Product.objects.filter(Q(is_active=True) | Q(catalog_status='pending')).prefetch_related('categories').order_by('title')
-    products_with_id = []
-    for p in products_qs:
-        products_with_id.append({
-            'id': p.id,
-            'title': p.title,
-            'price': float(p.price),
-            'sale_price': float(p.sale_price) if p.sale_price else None,
-            'is_on_sale': p.is_on_sale,
-            'is_pending': (p.catalog_status == 'pending'),
-            'weight_grams': p.weight_grams or 0.0,
-            'print_time_hours': p.print_time_hours or 0.0,
-            'print_time_minutes': p.print_time_minutes or 0,
-            'extra_costs': float(p.extra_costs or 0.0),
-            'image_url': p.main_image.url if p.main_image else None,
-            'category_name': p.category_names or ('Pendiente' if p.catalog_status == 'pending' else 'Catálogo')
-        })
+    products_with_id = _serialize_catalog_products_lite()
     products = [p['title'] for p in products_with_id]
     
     # Filamentos activos para la sede activa (target_branch)
@@ -3613,7 +3623,11 @@ def filament_inventory_view(request):
         user_branch = request.user.profile.branch
 
     is_superuser = request.user.is_superuser
-    crm_branches = list(Branch.objects.filter(is_active=True).order_by('-is_main', 'name'))
+    crm_branches = cache.get_or_set(
+        'proprint3d:all_branches',
+        lambda: list(Branch.objects.filter(is_active=True).order_by('-is_main', 'name')),
+        300,
+    )
 
     if is_superuser:
         selected_branch_slug = request.GET.get('branch', 'espana').strip().lower()

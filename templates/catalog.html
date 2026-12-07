@@ -99,9 +99,14 @@
                 <div class="absolute w-72 h-72 sm:w-96 sm:h-96 rounded-full bg-gradient-to-tr from-cyan-400/30 via-fuchsia-400/20 to-orange-400/25 dark:from-cyan-500/25 dark:via-fuchsia-500/20 dark:to-orange-500/25 blur-2xl animate-pulse"></div>
 
                 <div class="relative group">
-                    <img src="{% static 'images/hero_3d_render.png' %}" 
-                         alt="ProPrint3D - Impresión 3D Profesional" 
-                         class="relative z-10 w-72 sm:w-88 md:w-96 lg:w-[420px] max-w-full object-contain filter drop-shadow-[0_20px_35px_rgba(14,165,233,0.35)] transition-transform duration-700 ease-out group-hover:scale-105 group-hover:rotate-1">
+                    <picture>
+                        <source srcset="{% static 'images/hero_3d_render.webp' %}" type="image/webp">
+                        <img src="{% static 'images/hero_3d_render.png' %}" 
+                             alt="ProPrint3D - Impresión 3D Profesional" 
+                             decoding="async"
+                             fetchpriority="high"
+                             class="relative z-10 w-72 sm:w-88 md:w-96 lg:w-[420px] max-w-full object-contain filter drop-shadow-[0_20px_35px_rgba(14,165,233,0.35)] transition-transform duration-700 ease-out group-hover:scale-105 group-hover:rotate-1">
+                    </picture>
                 </div>
             </div>
 

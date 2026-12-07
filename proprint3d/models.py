@@ -1,7 +1,9 @@
 from django.db import models
 from django.contrib.auth.models import User
-from django.db.models.signals import post_save
+from django.core.cache import cache
+from django.db.models.signals import post_save, post_delete
 from django.dispatch import receiver
+from django.utils.functional import cached_property
 from django.utils.text import slugify
 from django.core.files.base import ContentFile
 import io
@@ -975,8 +977,20 @@ class Order(models.Model):
                 self.branch = main_b
 
         super().save(*args, **kwargs)
+        self._clear_cached_properties()
 
-    @property
+    _CACHED_ORDER_PROPS = (
+        'profit', 'all_filaments', 'are_all_items_realizado', 'is_all_completed',
+        'whatsapp_phone', 'whatsapp_url', 'deadline_info', 'total_weight_calc',
+        'total_print_time_hours', 'hourly_rate_info', 'total_print_time_str',
+        'total_items_count', 'profit_margin_percent',
+    )
+
+    def _clear_cached_properties(self):
+        for prop in self._CACHED_ORDER_PROPS:
+            self.__dict__.pop(prop, None)
+
+    @cached_property
     def hourly_rate_info(self):
         """Ratio de rentabilidad horaria de la pieza individual (€/h)."""
         h = float(self.print_time_hours or 0) + (float(self.print_time_minutes or 0) / 60.0)
@@ -1008,7 +1022,7 @@ class Order(models.Model):
             'badge_css': badge_css
         }
 
-    @property
+    @cached_property
     def profit(self):
         """Calcula la ganancia real descontando el coste de producción y el envío si lo asume el vendedor, considerando IVA e IRPF si aplican."""
         import decimal
@@ -1127,7 +1141,7 @@ class Order(models.Model):
     def formatted_shipping_address(self):
         return self.recipient_full_address
 
-    @property
+    @cached_property
     def all_filaments(self):
         """Devuelve los filamentos únicos utilizados en las piezas de este pedido ordenados por código."""
         prefetched = getattr(self, '_prefetched_objects_cache', {})
@@ -1190,7 +1204,7 @@ class Order(models.Model):
             items_weight = (self.weight_grams or 0) * (self.quantity or 1)
         return int(items_weight + 100)
 
-    @property
+    @cached_property
     def are_all_items_realizado(self):
         """Devuelve True si todas las piezas del pedido están en estado 'Realizado'."""
         items = list(self.items.all())
@@ -1198,7 +1212,7 @@ class Order(models.Model):
             return self.status == 'Realizado'
         return all(i.status == 'Realizado' for i in items)
 
-    @property
+    @cached_property
     def is_all_completed(self):
         """Devuelve True si todas las piezas están realizadas o si el pedido ya está en fase de entrega/cobro."""
         if self.status in ['Realizado', 'Enviado', 'Entregado', 'Cobrado']:
@@ -1238,7 +1252,7 @@ class Order(models.Model):
                 return digits
         return None
 
-    @property
+    @cached_property
     def whatsapp_phone(self):
         """Devuelve el teléfono normalizado para WhatsApp revisando client_phone, client_contact y customer."""
         for raw in (
@@ -1251,13 +1265,13 @@ class Order(models.Model):
                 return normalized
         return None
 
-    @property
+    @cached_property
     def whatsapp_url(self):
         """Devuelve la URL de WhatsApp (https://wa.me/...) si hay un teléfono válido."""
         phone = self.whatsapp_phone
         return f"https://wa.me/{phone}" if phone else None
 
-    @property
+    @cached_property
     def deadline_info(self):
         """
         Calcula el estado y código de color de la fecha límite según el tiempo restante
@@ -1375,7 +1389,7 @@ class Order(models.Model):
             return f"€{p:.2f} (Cobrado)"
         return "Pendiente de cobro"
 
-    @property
+    @cached_property
     def total_weight_calc(self):
         """Peso total acumulado de las piezas del pedido."""
         items = list(self.items.all())
@@ -1383,7 +1397,7 @@ class Order(models.Model):
             return sum((i.weight_grams or 0.0) * (i.quantity or 1) for i in items)
         return (self.weight_grams or 0.0) * (self.quantity or 1)
 
-    @property
+    @cached_property
     def total_print_time_hours(self):
         """Horas totales de impresión acumuladas (en decimal)."""
         items = list(self.items.all())
@@ -1393,7 +1407,7 @@ class Order(models.Model):
             mins = ((self.print_time_hours or 0.0) * 60 + (self.print_time_minutes or 0)) * (self.quantity or 1)
         return round(mins / 60.0, 2)
 
-    @property
+    @cached_property
     def hourly_rate_info(self):
         """
         Ratio de Eficiencia Horaria: Beneficio neto por hora de máquina ocupada (€/h).
@@ -1452,7 +1466,7 @@ class Order(models.Model):
             'print_time_str': self.total_print_time_str,
         }
 
-    @property
+    @cached_property
     def total_print_time_str(self):
         """Tiempo de fabricación acumulado formateado (incluye días si >= 24h)."""
         items = list(self.items.all())
@@ -1475,7 +1489,7 @@ class Order(models.Model):
             return f"{h_str} ({' '.join(d_parts)})"
         return h_str
 
-    @property
+    @cached_property
     def total_items_count(self):
         """Cantidad total de piezas / unidades en el pedido."""
         items = list(self.items.all())
@@ -1541,6 +1555,7 @@ class Order(models.Model):
             unit_cost=u_cost
         )
         self.refresh_from_db()
+        self._clear_cached_properties()
 
     def __str__(self):
         return f"Pedido #{self.id} - {self.description} ({self.client_name})"
@@ -1826,3 +1841,13 @@ class PublishedCatalog(models.Model):
 
     def __str__(self):
         return f"{self.title} (/catalogo-pdf/{self.slug}/)"
+
+
+@receiver([post_save, post_delete], sender=Category)
+def _invalidate_categories_cache(sender, **kwargs):
+    cache.delete('proprint3d:all_categories')
+
+
+@receiver([post_save, post_delete], sender=Branch)
+def _invalidate_branches_cache(sender, **kwargs):
+    cache.delete('proprint3d:all_branches')

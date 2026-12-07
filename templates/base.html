@@ -168,22 +168,32 @@
         body {
             transition: background-color 0.2s ease, color 0.2s ease;
         }
-        /* Fondo atmosférico con profundidad en modo claro (a juego con el brillo 3D del modo oscuro) */
-        html:not(.dark) body {
+        /* Fondo atmosférico con profundidad en modo claro sin repintados de scroll */
+        html:not(.dark) body,
+        html.dark body {
+            position: relative;
+        }
+        html:not(.dark) body::before,
+        html.dark body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            pointer-events: none;
+        }
+        html:not(.dark) body::before {
             background-color: #eaf1f8;
             background-image:
                 radial-gradient(circle at 12% 14%, rgba(14, 165, 233, 0.13) 0%, transparent 42%),
                 radial-gradient(circle at 88% 18%, rgba(249, 115, 22, 0.09) 0%, transparent 38%),
                 radial-gradient(circle at 52% 86%, rgba(59, 130, 246, 0.10) 0%, transparent 46%),
                 linear-gradient(180deg, #f3f7fc 0%, #e7eff8 55%, #edf3fa 100%);
-            background-attachment: fixed;
         }
-        html.dark body {
+        html.dark body::before {
             background-color: #020617;
             background-image:
                 radial-gradient(circle at 15% 15%, rgba(14, 165, 233, 0.08) 0%, transparent 40%),
                 radial-gradient(circle at 85% 20%, rgba(249, 115, 22, 0.05) 0%, transparent 36%);
-            background-attachment: fixed;
         }
     </style>
 </head>
@@ -195,7 +205,10 @@
             <div class="flex justify-between h-16 items-center">
                 <!-- Logo -->
                 <div class="flex-shrink-0 flex items-center gap-3">
-                    <img src="{% static 'images/logo_square.png' %}" alt="ProPrint3D Logo" class="h-9 w-9 object-contain drop-shadow-[0_2px_10px_rgba(14,165,233,0.35)] transition-transform hover:scale-110">
+                    <picture>
+                        <source srcset="{% static 'images/logo_square_nav.webp' %}" type="image/webp">
+                        <img src="{% static 'images/logo_square.png' %}" alt="ProPrint3D Logo" width="36" height="36" decoding="async" class="h-9 w-9 object-contain drop-shadow-[0_2px_10px_rgba(14,165,233,0.35)] transition-transform hover:scale-110">
+                    </picture>
                     <a href="{% url 'catalog' %}" class="text-xl sm:text-2xl font-black bg-clip-text text-transparent bg-gradient-to-r from-primary via-cyan-400 to-secondary tracking-tight">
                         ProPrint<span class="text-primary font-black">3D</span>
                     </a>
@@ -374,7 +387,10 @@
                 <!-- Columna 1: Marca y Taller (5 cols) -->
                 <div class="lg:col-span-5 space-y-4">
                     <div class="flex items-center gap-3">
-                        <img src="{% static 'images/logo_square.png' %}" alt="ProPrint3D Logo" class="h-8 w-8 object-contain drop-shadow-[0_2px_8px_rgba(14,165,233,0.3)]">
+                        <picture>
+                            <source srcset="{% static 'images/logo_square_nav.webp' %}" type="image/webp">
+                            <img src="{% static 'images/logo_square.png' %}" alt="ProPrint3D Logo" width="32" height="32" loading="lazy" decoding="async" class="h-8 w-8 object-contain drop-shadow-[0_2px_8px_rgba(14,165,233,0.3)]">
+                        </picture>
                         <span class="text-xl font-black bg-clip-text text-transparent bg-gradient-to-r from-primary via-cyan-400 to-secondary tracking-tight">
                             ProPrint<span class="text-primary font-black">3D</span>
                         </span>
@@ -983,6 +999,60 @@
         window.addEventListener('scroll', hideBox, true);
         document.addEventListener('click', hideBox);
     })();
+
+    // Utilidad compartida para zonas de arrastrar y soltar archivos (etiquetas de envío, etc.)
+    window.initProPrintDropzone = function(zoneEl, inputEl, onFilesSelected) {
+        if (!zoneEl || !inputEl || zoneEl.dataset.dropzoneBound === '1') return;
+        zoneEl.dataset.dropzoneBound = '1';
+
+        const activeClasses = ['ring-2', 'ring-emerald-500', 'border-emerald-500', 'bg-emerald-100/70', 'dark:bg-emerald-900/40'];
+        let dragDepth = 0;
+
+        function setHoverState(isOver) {
+            activeClasses.forEach(cls => zoneEl.classList.toggle(cls, isOver));
+        }
+
+        zoneEl.addEventListener('dragenter', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            dragDepth += 1;
+            setHoverState(true);
+        });
+        zoneEl.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+            setHoverState(true);
+        });
+        zoneEl.addEventListener('dragleave', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            dragDepth = Math.max(0, dragDepth - 1);
+            if (dragDepth === 0) setHoverState(false);
+        });
+        zoneEl.addEventListener('drop', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            dragDepth = 0;
+            setHoverState(false);
+            const files = e.dataTransfer && e.dataTransfer.files;
+            if (!files || !files.length) return;
+            try {
+                const dt = new DataTransfer();
+                dt.items.add(files[0]);
+                inputEl.files = dt.files;
+            } catch (err) {
+                // Algunos navegadores antiguos no permiten asignar input.files; pasamos files directamente al callback
+            }
+            if (typeof onFilesSelected === 'function') {
+                onFilesSelected(files, inputEl);
+            }
+        });
+        zoneEl.addEventListener('click', function(e) {
+            if (e.target.closest('button, a, input, label')) return;
+            inputEl.click();
+        });
+    };
     </script>
 </body>
 </html>

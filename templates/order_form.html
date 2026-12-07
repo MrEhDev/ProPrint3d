@@ -530,8 +530,26 @@
             </div>
             <div>
               <label class="block text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-1">🏷️ Etiqueta de Envío Wallapop / Vinted (PDF o imagen)</label>
-              <input type="file" name="shipping_label" id="id_shipping_label" accept=".pdf,.png,.jpg,.jpeg,.webp"
-                class="of-input text-xs py-1.5 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-emerald-100 file:text-emerald-800 dark:file:bg-emerald-900/50 dark:file:text-emerald-300 cursor-pointer">
+              <div id="new-ship-label-dropzone"
+                class="rounded-xl border-2 border-dashed border-emerald-300 dark:border-emerald-800/80 bg-emerald-50/50 dark:bg-emerald-950/20 p-3 text-center transition-all cursor-pointer hover:border-emerald-500">
+                <input type="file" name="shipping_label" id="id_shipping_label" accept=".pdf,.png,.jpg,.jpeg,.webp"
+                  onchange="onNewOrderShippingLabelChange(this.files)"
+                  class="hidden">
+                <div id="new-ship-label-empty" class="space-y-1">
+                  <p class="text-xs font-bold text-emerald-800 dark:text-emerald-300">📤 Arrastra y suelta aquí la etiqueta (PDF o imagen)</p>
+                  <p class="text-[11px] text-gray-500 dark:text-gray-400">o haz clic para seleccionar archivo</p>
+                </div>
+                <div id="new-ship-label-preview" class="hidden flex items-center justify-between gap-2 bg-white dark:bg-gray-800 rounded-lg px-2.5 py-1.5 border border-emerald-200 dark:border-emerald-800 text-left">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <img id="new-ship-label-thumb" src="" alt="Vista previa etiqueta" class="hidden w-9 h-9 rounded object-cover border border-gray-200 dark:border-gray-700 shrink-0">
+                    <span id="new-ship-label-name" class="text-xs font-bold text-emerald-800 dark:text-emerald-300 truncate"></span>
+                  </div>
+                  <button type="button" onclick="clearNewOrderShippingLabel(event)"
+                    class="px-2 py-0.5 rounded bg-red-100 hover:bg-red-600 text-red-700 hover:text-white text-xs font-bold shrink-0 cursor-pointer">
+                    ✕
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -2077,8 +2095,52 @@
     cpInput.addEventListener('blur', doLookup);
   }
 
+  function onNewOrderShippingLabelChange(files) {
+    const file = files && files[0];
+    const emptyBox = document.getElementById('new-ship-label-empty');
+    const prevBox = document.getElementById('new-ship-label-preview');
+    const nameEl = document.getElementById('new-ship-label-name');
+    const thumbEl = document.getElementById('new-ship-label-thumb');
+    if (!file) {
+      if (emptyBox) emptyBox.classList.remove('hidden');
+      if (prevBox) prevBox.classList.add('hidden');
+      if (thumbEl) { thumbEl.src = ''; thumbEl.classList.add('hidden'); }
+      return;
+    }
+    if (emptyBox) emptyBox.classList.add('hidden');
+    if (prevBox) prevBox.classList.remove('hidden');
+    if (nameEl) nameEl.textContent = `📎 ${file.name}`;
+    if (thumbEl) {
+      if (file.type && file.type.startsWith('image/')) {
+        const reader = new FileReader();
+        reader.onload = function(ev) {
+          thumbEl.src = ev.target.result;
+          thumbEl.classList.remove('hidden');
+        };
+        reader.readAsDataURL(file);
+      } else {
+        thumbEl.src = '';
+        thumbEl.classList.add('hidden');
+      }
+    }
+  }
+
+  function clearNewOrderShippingLabel(event) {
+    if (event) { event.preventDefault(); event.stopPropagation(); }
+    const inputEl = document.getElementById('id_shipping_label');
+    if (inputEl) inputEl.value = '';
+    onNewOrderShippingLabelChange(null);
+  }
+
   document.addEventListener('DOMContentLoaded', function() {
     setupPostalCodeAutocomplete('id_shipping_postal_code', 'id_shipping_province', 'id_shipping_city');
+    if (window.initProPrintDropzone) {
+      window.initProPrintDropzone(
+        document.getElementById('new-ship-label-dropzone'),
+        document.getElementById('id_shipping_label'),
+        (files) => onNewOrderShippingLabelChange(files)
+      );
+    }
     const platEl = document.getElementById('id_platform');
     if (platEl) {
       platEl.addEventListener('change', () => updateOrderGrandTotals());
