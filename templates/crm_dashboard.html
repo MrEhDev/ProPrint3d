@@ -582,9 +582,9 @@
                                     </span>
                                 </button>
                                 {% if group.order.whatsapp_url %}
-                                <a href="{{ group.order.whatsapp_url }}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();"
+                                <a href="{{ group.order.whatsapp_url }}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation(); event.preventDefault(); openOrderWhatsAppForStatus({{ group.order.id }});"
                                     class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-600 text-white shadow-2xs transition active:scale-95 flex-shrink-0"
-                                    title="Abrir WhatsApp con {{ group.order.client_name }} ({{ group.order.client_contact }})">
+                                    title="Abrir WhatsApp con mensaje según estado del pedido">
                                     <span>💬</span> <span class="hidden sm:inline">WhatsApp</span>
                                 </a>
                                 {% endif %}
@@ -719,9 +719,9 @@
                                         </span>
                                     </button>
                                     {% if group.order.whatsapp_url %}
-                                    <a href="{{ group.order.whatsapp_url }}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();"
+                                    <a href="{{ group.order.whatsapp_url }}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation(); event.preventDefault(); openOrderWhatsAppForStatus({{ group.order.id }});"
                                         class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-600 text-white shadow-2xs transition-all active:scale-95 flex-shrink-0"
-                                        title="Abrir WhatsApp con {{ group.order.client_name }} ({{ group.order.client_contact }})">
+                                        title="Abrir WhatsApp con mensaje según estado del pedido">
                                         <span class="text-sm">💬</span> WhatsApp
                                     </a>
                                     {% endif %}
@@ -1256,9 +1256,9 @@
                             {{ order.client_name }}
                         </button>
                         {% if order.whatsapp_url %}
-                        <a href="{{ order.whatsapp_url }}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();"
+                        <a href="{{ order.whatsapp_url }}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation(); event.preventDefault(); openOrderWhatsAppForStatus({{ order.id }});"
                             class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-600 text-white shadow-2xs transition active:scale-95 select-none"
-                            title="Abrir chat de WhatsApp con {{ order.client_name }}">
+                            title="Abrir chat de WhatsApp con mensaje según estado">
                             <span>💬</span> WhatsApp
                         </a>
                         {% endif %}
@@ -1480,9 +1480,9 @@
                                             {{ order.total_items_count }} uds · {{ order.items.all|length }} ref
                                         </span>
                                         {% if order.whatsapp_url %}
-                                        <a href="{{ order.whatsapp_url }}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();"
+                                        <a href="{{ order.whatsapp_url }}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation(); event.preventDefault(); openOrderWhatsAppForStatus({{ order.id }});"
                                             class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 hover:bg-emerald-600 text-emerald-800 hover:text-white dark:bg-emerald-900/50 dark:hover:bg-emerald-600 dark:text-emerald-300 dark:hover:text-white border border-emerald-500/30 transition shadow-xs select-none ml-1"
-                                            title="Abrir chat de WhatsApp con {{ order.client_name }} ({{ order.client_contact }})">
+                                            title="Abrir chat de WhatsApp con mensaje según estado">
                                             <span>💬</span> WhatsApp
                                         </a>
                                         {% endif %}
@@ -1884,8 +1884,9 @@
                     <span id="sm-modal-contact-container" class="hidden text-cyan-300 font-medium inline-flex items-center gap-1.5 flex-wrap">
                         <span>📱 / ✉️</span> <span id="sm-modal-contact">--</span>
                         <a id="sm-modal-whatsapp-btn" href="#" target="_blank" rel="noopener noreferrer"
+                            onclick="event.preventDefault(); openSummaryWhatsAppDirect();"
                             class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-500 transition shadow-xs select-none"
-                            title="Contactar por WhatsApp">
+                            title="Enviar WhatsApp con el mensaje preparado abajo">
                             <span>💬</span> WhatsApp
                         </a>
                     </span>
@@ -1984,54 +1985,6 @@
                 </div>
             </div>
 
-            <!-- SECCIÓN: FILAMENTOS / BOBINAS DEL PEDIDO -->
-            <div id="sm-modal-filaments-container" class="hidden mb-4 p-3.5 rounded-xl bg-violet-50/70 dark:bg-violet-950/20 border border-violet-200/70 dark:border-violet-800/40">
-                <div class="text-xs font-bold text-violet-800 dark:text-violet-300 flex items-center gap-1.5 mb-2 uppercase tracking-wide">
-                    <span>🧵</span> Filamentos / Bobinas utilizadas
-                </div>
-                <div id="sm-modal-filaments-list" class="flex items-center gap-2 flex-wrap">
-                    <!-- Badges de filamentos dinámicos -->
-                </div>
-            </div>
-
-            <!-- SECCIÓN: DESGLOSE DE PIEZAS -->
-            <div>
-                <h4 class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-3 flex items-center gap-2">
-                    <span>🧩</span> Piezas del Pedido (<span id="sm-modal-pieces-count">0</span> referencias)
-                </h4>
-
-                <div class="bg-white dark:bg-dark border border-gray-200 dark:border-gray-800 rounded-xl overflow-hidden shadow-sm">
-                    <div class="overflow-x-auto">
-                        <table class="min-w-full divide-y divide-gray-100 dark:divide-gray-800 text-left text-sm">
-                            <thead class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider bg-gray-50/80 dark:bg-gray-800/50">
-                                <tr>
-                                    <th class="py-2.5 px-3">Pieza / Producto</th>
-                                    <th class="py-2.5 px-2 text-center">Cant</th>
-                                    <th class="py-2.5 px-3">Fabricación</th>
-                                    <th class="py-2.5 px-3 text-right">Coste (U / Tot)</th>
-                                    <th class="py-2.5 px-3 text-right">Precio (U / Tot)</th>
-                                    <th class="py-2.5 px-3 text-center">Estado Kanban</th>
-                                    <th class="py-2.5 px-3 text-right">Rentabilidad</th>
-                                </tr>
-                            </thead>
-                            <tbody id="sm-modal-pieces-tbody" class="divide-y divide-gray-100 dark:divide-gray-800">
-                                <!-- Filas de piezas generadas dinámicamente -->
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-
-            <!-- SECCIÓN: NOTAS DEL PEDIDO (Opcional) -->
-            <div id="sm-modal-notes-container" class="hidden">
-                <div class="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/40 text-xs">
-                    <div class="font-bold text-amber-800 dark:text-amber-300 flex items-center gap-1.5 mb-1">
-                        <span>📝</span> Notas del Pedido
-                    </div>
-                    <div class="text-amber-900 dark:text-amber-200 whitespace-pre-line" id="sm-modal-notes-text"></div>
-                </div>
-            </div>
-
             <!-- SECCIÓN: WHATSAPP INTELIGENTE SEGÚN ESTADO DEL PEDIDO -->
             <div class="p-4 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200/80 dark:border-emerald-800/50 space-y-3">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -2080,6 +2033,54 @@
                     <textarea id="sm-wa-message" rows="4"
                         class="w-full text-xs sm:text-sm p-3 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 leading-relaxed focus:ring-2 focus:ring-emerald-500/30"></textarea>
                     <p id="sm-wa-pdf-hint" class="hidden text-[11px] text-indigo-700 dark:text-indigo-300 font-medium mt-1"></p>
+                </div>
+            </div>
+
+            <!-- SECCIÓN: FILAMENTOS / BOBINAS DEL PEDIDO -->
+            <div id="sm-modal-filaments-container" class="hidden mb-4 p-3.5 rounded-xl bg-violet-50/70 dark:bg-violet-950/20 border border-violet-200/70 dark:border-violet-800/40">
+                <div class="text-xs font-bold text-violet-800 dark:text-violet-300 flex items-center gap-1.5 mb-2 uppercase tracking-wide">
+                    <span>🧵</span> Filamentos / Bobinas utilizadas
+                </div>
+                <div id="sm-modal-filaments-list" class="flex items-center gap-2 flex-wrap">
+                    <!-- Badges de filamentos dinámicos -->
+                </div>
+            </div>
+
+            <!-- SECCIÓN: DESGLOSE DE PIEZAS -->
+            <div>
+                <h4 class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+                    <span>🧩</span> Piezas del Pedido (<span id="sm-modal-pieces-count">0</span> referencias)
+                </h4>
+
+                <div class="bg-white dark:bg-dark border border-gray-200 dark:border-gray-800 rounded-xl overflow-hidden shadow-sm">
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-100 dark:divide-gray-800 text-left text-sm">
+                            <thead class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider bg-gray-50/80 dark:bg-gray-800/50">
+                                <tr>
+                                    <th class="py-2.5 px-3">Pieza / Producto</th>
+                                    <th class="py-2.5 px-2 text-center">Cant</th>
+                                    <th class="py-2.5 px-3">Fabricación</th>
+                                    <th class="py-2.5 px-3 text-right">Coste (U / Tot)</th>
+                                    <th class="py-2.5 px-3 text-right">Precio (U / Tot)</th>
+                                    <th class="py-2.5 px-3 text-center">Estado Kanban</th>
+                                    <th class="py-2.5 px-3 text-right">Rentabilidad</th>
+                                </tr>
+                            </thead>
+                            <tbody id="sm-modal-pieces-tbody" class="divide-y divide-gray-100 dark:divide-gray-800">
+                                <!-- Filas de piezas generadas dinámicamente -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECCIÓN: NOTAS DEL PEDIDO (Opcional) -->
+            <div id="sm-modal-notes-container" class="hidden">
+                <div class="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/40 text-xs">
+                    <div class="font-bold text-amber-800 dark:text-amber-300 flex items-center gap-1.5 mb-1">
+                        <span>📝</span> Notas del Pedido
+                    </div>
+                    <div class="text-amber-900 dark:text-amber-200 whitespace-pre-line" id="sm-modal-notes-text"></div>
                 </div>
             </div>
 
@@ -4412,6 +4413,17 @@
 
     function openSummaryWhatsAppDirect() {
         const url = buildSummaryWaDirectUrl();
+        window.open(url, '_blank', 'noopener,noreferrer');
+    }
+
+    function openOrderWhatsAppForStatus(orderId) {
+        const order = allOrdersData[orderId];
+        if (!order) return;
+        const phone = order.whatsappPhone || normalizeClientWaPhone(order.clientPhone || order.clientContact || '');
+        const text = buildOrderWhatsAppTemplate(order, 'auto');
+        const url = phone
+            ? `https://api.whatsapp.com/send?phone=${encodeURIComponent(phone)}&text=${encodeURIComponent(text)}`
+            : `https://wa.me/?text=${encodeURIComponent(text)}`;
         window.open(url, '_blank', 'noopener,noreferrer');
     }
 
