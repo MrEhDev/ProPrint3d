@@ -1056,38 +1056,54 @@ class Order(models.Model):
             return False
         return all(i.status in ['Realizado', 'Enviado', 'Entregado', 'Cobrado'] for i in items)
 
+    @staticmethod
+    def _normalize_phone_for_whatsapp(raw_value):
+        import re
+        if not raw_value:
+            return None
+        raw = str(raw_value).strip()
+        if not raw:
+            return None
+        # Si viene combinado (ej. "611223344 · correo@ejemplo.com"), inspeccionar partes sin '@'
+        candidates = [part.strip() for part in raw.split('·') if '@' not in part]
+        if not candidates:
+            return None
+        for cand in candidates:
+            digits = re.sub(r'\D', '', cand)
+            if not digits:
+                continue
+            if len(digits) == 9 and digits[0] in ('6', '7'):
+                return f"34{digits}"
+            elif len(digits) == 11 and digits.startswith('34') and digits[2] in ('6', '7'):
+                return digits
+            elif len(digits) == 13 and digits.startswith('0034') and digits[4] in ('6', '7'):
+                return digits[2:]
+            elif len(digits) >= 9:
+                if cand.startswith('+'):
+                    return digits
+                if len(digits) == 9:
+                    return f"34{digits}"
+                return digits
+        return None
+
+    @property
+    def whatsapp_phone(self):
+        """Devuelve el teléfono normalizado para WhatsApp revisando client_phone, client_contact y customer."""
+        for raw in (
+            self.client_phone,
+            self.client_contact,
+            self.customer.phone if self.customer_id and self.customer else None,
+        ):
+            normalized = self._normalize_phone_for_whatsapp(raw)
+            if normalized:
+                return normalized
+        return None
+
     @property
     def whatsapp_url(self):
-        """
-        Si el contacto del cliente contiene un número móvil (ej. 6XXXXXXXX, 7XXXXXXXX, +34..., 0034...),
-        devuelve la URL de WhatsApp (https://wa.me/34XXXXXXXXX). Si no es un teléfono, devuelve None.
-        """
-        import re
-        if not self.client_contact:
-            return None
-        raw = str(self.client_contact).strip()
-        if '@' in raw:
-            return None
-        digits = re.sub(r'\D', '', raw)
-        if not digits:
-            return None
-        # Teléfono móvil español de 9 dígitos empezando por 6 o 7
-        if len(digits) == 9 and digits[0] in ('6', '7'):
-            return f"https://wa.me/34{digits}"
-        # Si ya incluye prefijo 34 (11 dígitos) y empieza por 6 o 7
-        elif len(digits) == 11 and digits.startswith('34') and digits[2] in ('6', '7'):
-            return f"https://wa.me/{digits}"
-        # Si incluye prefijo 0034 (13 dígitos)
-        elif len(digits) == 13 and digits.startswith('0034') and digits[4] in ('6', '7'):
-            return f"https://wa.me/{digits[2:]}"
-        # Otros teléfonos internacionales de al menos 9 dígitos
-        elif len(digits) >= 9:
-            if raw.startswith('+'):
-                return f"https://wa.me/{digits}"
-            if len(digits) == 9:
-                return f"https://wa.me/34{digits}"
-            return f"https://wa.me/{digits}"
-        return None
+        """Devuelve la URL de WhatsApp (https://wa.me/...) si hay un teléfono válido."""
+        phone = self.whatsapp_phone
+        return f"https://wa.me/{phone}" if phone else None
 
     @property
     def deadline_info(self):

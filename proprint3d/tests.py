@@ -1824,6 +1824,92 @@ class Phase1PerformanceSearchAndIdempotencyTestCase(TestCase):
         self.assertContains(search_resp, 'Cliente CRM 0')
 
 
+class Phase2ZoomPackIndicatorAndWhatsAppTestCase(TestCase):
+    def setUp(self):
+        self.staff = User.objects.create_user(
+            username='phase2_staff', password='password123', is_staff=True, is_superuser=True
+        )
+        self.branch, _ = Branch.objects.get_or_create(
+            slug='espana',
+            defaults={'name': 'España', 'is_main': True, 'is_active': True},
+        )
+
+    def test_product_detail_shows_parent_packs_respecting_visibility(self):
+        from .models import ProductPackItem
+        piece = Product.objects.create(
+            title='Base Soporte Individual',
+            description='Base individual',
+            price=Decimal('10.00'),
+            is_active=True,
+        )
+        active_pack = Product.objects.create(
+            title='Pack Gamer Completo',
+            description='Pack activo',
+            price=Decimal('25.00'),
+            is_pack=True,
+            is_active=True,
+        )
+        hidden_pack = Product.objects.create(
+            title='Pack Borrador Oculto',
+            description='Pack oculto',
+            price=Decimal('30.00'),
+            is_pack=True,
+            is_active=False,
+        )
+        ProductPackItem.objects.create(pack=active_pack, product=piece, title=piece.title, quantity=2)
+        ProductPackItem.objects.create(pack=hidden_pack, product=piece, title=piece.title, quantity=1)
+
+        # Cliente público: ve el pack activo pero NO el oculto
+        guest_resp = self.client.get(f'/product/{piece.slug}/')
+        self.assertEqual(guest_resp.status_code, 200)
+        guest_html = guest_resp.content.decode('utf-8')
+        self.assertIn('Pack Gamer Completo', guest_html)
+        self.assertNotIn('Pack Borrador Oculto', guest_html)
+        self.assertIn('proprint-hover-zoom', guest_html)
+
+        # Staff: ve ambos packs
+        self.client.force_login(self.staff)
+        staff_resp = self.client.get(f'/product/{piece.slug}/')
+        self.assertEqual(staff_resp.status_code, 200)
+        staff_html = staff_resp.content.decode('utf-8')
+        self.assertIn('Pack Gamer Completo', staff_html)
+        self.assertIn('Pack Borrador Oculto', staff_html)
+
+    def test_order_whatsapp_phone_resolution_and_crm_panel(self):
+        cust = Customer.objects.create(branch=self.branch, name='Cliente Agenda', phone='612345678')
+        o1 = Order.objects.create(
+            branch=self.branch,
+            client_name='Desde Phone',
+            client_phone='699887766',
+            order_date=datetime.date.today(),
+        )
+        o2 = Order.objects.create(
+            branch=self.branch,
+            client_name='Desde Contact Mixto',
+            client_contact='655443322 · cliente@test.es',
+            order_date=datetime.date.today(),
+        )
+        o3 = Order.objects.create(
+            branch=self.branch,
+            client_name='Desde Customer',
+            customer=cust,
+            order_date=datetime.date.today(),
+        )
+        self.assertEqual(o1.whatsapp_url, 'https://wa.me/34699887766')
+        self.assertEqual(o2.whatsapp_url, 'https://wa.me/34655443322')
+        self.assertEqual(o3.whatsapp_url, 'https://wa.me/34612345678')
+
+        self.client.force_login(self.staff)
+        crm_resp = self.client.get('/crm/')
+        self.assertEqual(crm_resp.status_code, 200)
+        crm_html = crm_resp.content.decode('utf-8')
+        self.assertIn('id="sm-wa-template"', crm_html)
+        self.assertIn('id="sm-wa-send-pdf-btn"', crm_html)
+        self.assertIn('id="sm-wa-send-btn"', crm_html)
+        self.assertIn('proprint-hover-zoom', crm_html)
+
+
+
 
 
 

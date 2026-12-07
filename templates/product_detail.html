@@ -96,11 +96,11 @@
                     
                     {% if product.main_image %}
                     <img src="{{ product.main_image.url }}" alt="{{ product.title }}"
-                        class="absolute inset-0 w-full h-full object-contain p-2.5 sm:p-4 transition-all duration-500 opacity-100 carousel-image group-hover:scale-105 pointer-events-none">
+                        class="absolute inset-0 w-full h-full object-contain p-2.5 sm:p-4 transition-opacity duration-300 opacity-100 carousel-image pointer-events-none">
                     {% endif %}
                     {% for img in product.images.all %}
                     <img src="{{ img.image.url }}" alt="{{ product.title }}"
-                        class="absolute inset-0 w-full h-full object-contain p-2.5 sm:p-4 transition-all duration-500 {% if not product.main_image and forloop.first %}opacity-100{% else %}opacity-0{% endif %} carousel-image group-hover:scale-105 pointer-events-none">
+                        class="absolute inset-0 w-full h-full object-contain p-2.5 sm:p-4 transition-opacity duration-300 {% if not product.main_image and forloop.first %}opacity-100{% else %}opacity-0{% endif %} carousel-image pointer-events-none">
                     {% endfor %}
 
                     <!-- Indicador Flotante Pantalla Completa -->
@@ -141,19 +141,19 @@
                     {% if product.main_image %}
                     <div onclick="goToImage(0)"
                         class="w-14 h-14 sm:w-20 sm:h-20 aspect-square flex-shrink-0 rounded-xl cursor-pointer bg-white dark:bg-slate-800 border-2 border-primary overflow-hidden carousel-thumb transition-all hover:border-primary p-1 shadow-sm">
-                        <img src="{{ product.main_image.url }}" class="w-full h-full object-contain pointer-events-none">
+                        <img src="{{ product.main_image.url }}" alt="{{ product.title }}" class="js-hover-zoom w-full h-full object-contain">
                     </div>
                     {% for img in product.images.all %}
                     <div onclick="goToImage({{ forloop.counter }})"
                         class="w-14 h-14 sm:w-20 sm:h-20 aspect-square flex-shrink-0 rounded-xl cursor-pointer bg-white dark:bg-slate-800 border-2 border-transparent overflow-hidden carousel-thumb transition-all hover:border-primary/50 p-1 shadow-sm">
-                        <img src="{{ img.image.url }}" class="w-full h-full object-contain pointer-events-none">
+                        <img src="{{ img.image.url }}" alt="{{ product.title }}" class="js-hover-zoom w-full h-full object-contain">
                     </div>
                     {% endfor %}
                     {% else %}
                     {% for img in product.images.all %}
                     <div onclick="goToImage({{ forloop.counter0 }})"
                         class="w-14 h-14 sm:w-20 sm:h-20 aspect-square flex-shrink-0 rounded-xl cursor-pointer bg-white dark:bg-slate-800 border-2 {% if forloop.first %}border-primary{% else %}border-transparent{% endif %} overflow-hidden carousel-thumb transition-all hover:border-primary/50 p-1 shadow-sm">
-                        <img src="{{ img.image.url }}" class="w-full h-full object-contain pointer-events-none">
+                        <img src="{{ img.image.url }}" alt="{{ product.title }}" class="js-hover-zoom w-full h-full object-contain">
                     </div>
                     {% endfor %}
                     {% endif %}
@@ -193,6 +193,25 @@
                     function goToImage(idx) { 
                         currentImg = idx; 
                         updateCarousel(); 
+                    }
+
+                    // Zoom interactivo con el puntero en la imagen principal (escritorio)
+                    if (carouselEl && window.matchMedia && window.matchMedia('(hover: hover)').matches) {
+                        carouselEl.addEventListener('mousemove', function(e) {
+                            const activeImg = images[currentImg];
+                            if (!activeImg) return;
+                            const rect = carouselEl.getBoundingClientRect();
+                            const xPct = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+                            const yPct = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
+                            activeImg.style.transformOrigin = `${xPct}% ${yPct}%`;
+                            activeImg.style.transform = 'scale(1.85)';
+                        });
+                        carouselEl.addEventListener('mouseleave', function() {
+                            images.forEach(img => {
+                                img.style.transform = '';
+                                img.style.transformOrigin = 'center center';
+                            });
+                        });
                     }
 
                     // Gestos táctiles de deslizamiento (Swipe) en móvil
@@ -291,6 +310,13 @@
                         📦 Pack
                     </span>
                     {% endif %}
+                    {% if parent_pack_entries %}
+                    <a href="#included-in-packs-section"
+                       class="inline-flex items-center gap-1 text-xs font-black uppercase tracking-wider px-3.5 py-1.5 rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-400/30 hover:bg-indigo-600 hover:text-white transition-all shadow-sm">
+                        <span>📦</span>
+                        <span>{% if parent_pack_entries|length == 1 %}Incluida en Pack{% else %}En {{ parent_pack_entries|length }} Packs{% endif %}</span>
+                    </a>
+                    {% endif %}
                     {% for cat in product.categories.all %}
                     <a href="{% url 'catalog' %}?category={{ cat.slug }}" 
                        class="inline-flex items-center text-xs font-bold uppercase tracking-wider px-3.5 py-1.5 rounded-full bg-primary/10 text-primary border border-primary/20 hover:bg-primary hover:text-white transition-all shadow-sm backdrop-blur-sm" 
@@ -350,7 +376,7 @@
                         <li class="flex items-center justify-between gap-2.5 p-2 rounded-xl bg-white/80 dark:bg-slate-900/60 border border-indigo-100 dark:border-indigo-900/50">
                             <div class="flex items-center gap-2.5 min-w-0">
                                 {% if p_item.product and p_item.product.main_image %}
-                                <img src="{{ p_item.product.main_image.url }}" alt="{{ p_item.title }}" class="w-9 h-9 rounded-lg object-cover border border-gray-200 dark:border-gray-700 shrink-0">
+                                <img src="{{ p_item.product.main_image.url }}" alt="{{ p_item.title }}" class="js-hover-zoom w-9 h-9 rounded-lg object-cover border border-gray-200 dark:border-gray-700 shrink-0">
                                 {% else %}
                                 <span class="w-9 h-9 rounded-lg bg-indigo-100/80 dark:bg-indigo-900/40 flex items-center justify-center text-sm shrink-0">🧩</span>
                                 {% endif %}
@@ -371,6 +397,53 @@
                                     </div>
                                 </div>
                             </div>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+
+                {% if parent_pack_entries %}
+                <!-- Packs que incluyen esta pieza -->
+                <div id="included-in-packs-section" class="p-4 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/25 border border-indigo-200/80 dark:border-indigo-800/60 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <h2 class="text-xs font-black uppercase tracking-wider text-indigo-800 dark:text-indigo-300 flex items-center gap-1.5">
+                            <span>📦</span> Esta pieza pertenece {% if parent_pack_entries|length == 1 %}al Pack{% else %}a {{ parent_pack_entries|length }} Packs{% endif %}
+                        </h2>
+                        <span class="text-[11px] font-semibold text-indigo-700/80 dark:text-indigo-300/80">
+                            Ahorra comprando el conjunto
+                        </span>
+                    </div>
+                    <ul class="space-y-2">
+                        {% for p_entry in parent_pack_entries %}
+                        <li>
+                            <a href="{% url 'product_detail' p_entry.pack.slug %}"
+                               class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-white/85 dark:bg-slate-900/70 border border-indigo-100 dark:border-indigo-900/50 hover:border-indigo-400 dark:hover:border-indigo-500 transition shadow-xs group">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    {% if p_entry.pack.main_image %}
+                                    <img src="{{ p_entry.pack.main_image.url }}" alt="{{ p_entry.pack.title }}" class="js-hover-zoom w-10 h-10 rounded-lg object-cover border border-gray-200 dark:border-gray-700 shrink-0">
+                                    {% else %}
+                                    <span class="w-10 h-10 rounded-lg bg-indigo-100/80 dark:bg-indigo-900/40 flex items-center justify-center text-base shrink-0">📦</span>
+                                    {% endif %}
+                                    <div class="min-w-0">
+                                        <div class="flex items-center gap-1.5 flex-wrap">
+                                            <span class="text-sm font-bold text-gray-900 dark:text-white group-hover:text-primary transition truncate">{{ p_entry.pack.title }}</span>
+                                            {% if not p_entry.pack.is_active %}
+                                            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-300">Oculto</span>
+                                            {% endif %}
+                                        </div>
+                                        <p class="text-xs text-gray-500 dark:text-gray-400">
+                                            Incluye <strong class="text-indigo-600 dark:text-indigo-400">{{ p_entry.quantity }}x</strong> de esta pieza
+                                        </p>
+                                    </div>
+                                </div>
+                                <div class="text-right shrink-0">
+                                    <div class="text-sm font-black text-primary">€{{ p_entry.pack.effective_price|floatformat:2 }}</div>
+                                    {% if p_entry.pack.pack_savings %}
+                                    <div class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">Ahorras €{{ p_entry.pack.pack_savings|floatformat:2 }}</div>
+                                    {% endif %}
+                                </div>
+                            </a>
                         </li>
                         {% endfor %}
                     </ul>

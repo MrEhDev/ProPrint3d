@@ -717,7 +717,7 @@
       <div class="flex items-center justify-between pb-3 mb-4 border-b border-gray-200 dark:border-gray-800">
         <div class="flex items-center gap-2.5">
           ${piece.imageUrl ? `
-            <img src="${piece.imageUrl}" alt="Foto producto" class="w-9 h-9 rounded-lg object-cover border border-cyan-400/50 shadow-sm flex-shrink-0">
+            <img src="${piece.imageUrl}" alt="${escapeHtml(piece.description || 'Foto producto')}" data-zoom-title="${escapeHtml(piece.description || '')}" class="js-hover-zoom w-9 h-9 rounded-lg object-cover border border-cyan-400/50 shadow-sm flex-shrink-0 cursor-zoom-in">
           ` : `
             <span class="px-2.5 py-1 rounded-lg bg-primary/10 border border-primary/20 text-primary font-bold text-xs flex items-center gap-1.5">
               🧩 Pieza #${index + 1}
@@ -1008,7 +1008,7 @@
       <div class="p-2.5 hover:bg-cyan-50 dark:hover:bg-cyan-900/30 cursor-pointer flex items-center gap-3 transition-colors catalog-option"
         data-index="${index}" data-prod-id="${item.id}">
         ${item.image_url ? `
-          <img src="${item.image_url}" alt="${escapeHtml(item.title)}" loading="lazy" decoding="async" class="w-10 h-10 rounded-lg object-cover border border-gray-200 dark:border-gray-700 flex-shrink-0">
+          <img src="${item.image_url}" alt="${escapeHtml(item.title)}" data-zoom-title="${escapeHtml(item.title)}" loading="lazy" decoding="async" class="js-hover-zoom w-10 h-10 rounded-lg object-cover border border-gray-200 dark:border-gray-700 flex-shrink-0">
         ` : `
           <div class="w-10 h-10 rounded-lg bg-gray-100 dark:bg-gray-700 flex items-center justify-center text-gray-400 text-lg flex-shrink-0">📦</div>
         `}

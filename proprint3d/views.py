@@ -292,11 +292,25 @@ def delete_trophy_gallery_item_api(request, item_id):
 def product_detail_view(request, slug):
     """Muestra detalles extendidos de una pieza del catálogo."""
     # Admins pueden ver productos ocultos (is_active=False)
-    base_qs = Product.objects.prefetch_related('categories', 'pack_items__product')
+    base_qs = Product.objects.prefetch_related('categories', 'pack_items__product', 'included_in_packs__pack')
     if request.user.is_staff:
         product = get_object_or_404(base_qs, slug=slug)
     else:
         product = get_object_or_404(base_qs, slug=slug, is_active=True)
+
+    # Packs que contienen esta pieza
+    parent_pack_entries = []
+    seen_pack_ids = set()
+    for pack_entry in product.included_in_packs.all():
+        pack = pack_entry.pack
+        if not pack or not pack.is_pack or pack.id == product.id:
+            continue
+        if not pack.is_active and not request.user.is_staff:
+            continue
+        if pack.id in seen_pack_ids:
+            continue
+        seen_pack_ids.add(pack.id)
+        parent_pack_entries.append(pack_entry)
         
     related_products = []
     if product.categories.exists():
@@ -324,7 +338,8 @@ def product_detail_view(request, slug):
     context = {
         'product': product,
         'wa_url': wa_url,
-        'related_products': related_products
+        'related_products': related_products,
+        'parent_pack_entries': parent_pack_entries,
     }
     return render(request, 'product_detail.html', context)
 
@@ -1694,6 +1709,7 @@ def crm_dashboard_view(request):
             'clientPhone': o.client_phone or '',
             'clientEmail': o.client_email or '',
             'clientContact': o.client_contact or '',
+            'whatsappPhone': o.whatsapp_phone or '',
             'whatsappUrl': o.whatsapp_url or '',
             'orderDate': o.order_date.strftime('%d/%m/%Y') if o.order_date else '',
             'deadline': o.deadline.strftime('%d/%m/%Y') if o.deadline else '',

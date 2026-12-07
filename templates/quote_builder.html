@@ -214,7 +214,7 @@
                     <div class="p-2 hover:bg-cyan-50 dark:hover:bg-cyan-900/30 cursor-pointer flex items-center gap-2.5 transition"
                         data-title="${String(item.title).replace(/"/g, '&quot;')}" data-price="${Number(item.price || 0).toFixed(2)}">
                         ${item.image_url
-                            ? `<img src="${item.image_url}" alt="" loading="lazy" decoding="async" class="w-8 h-8 rounded-lg object-cover border border-gray-200 dark:border-gray-700 shrink-0">`
+                            ? `<img src="${item.image_url}" alt="${String(item.title).replace(/"/g, '&quot;')}" loading="lazy" decoding="async" class="js-hover-zoom w-8 h-8 rounded-lg object-cover border border-gray-200 dark:border-gray-700 shrink-0">`
                             : `<div class="w-8 h-8 rounded-lg bg-gray-100 dark:bg-gray-700 flex items-center justify-center text-xs shrink-0">📦</div>`}
                         <div class="min-w-0 flex-1">
                             <p class="text-xs font-bold text-gray-900 dark:text-white truncate">${titleHtml}</p>

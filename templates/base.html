@@ -906,5 +906,83 @@
     {% include 'catalog_pdf_modal.html' %}
     {% include 'catalog_whatsapp_modal.html' %}
     {% endif %}
+
+    <!-- Preview flotante de imágenes al pasar el ratón (Hover Zoom) -->
+    <div id="proprint-hover-zoom"
+         class="hidden fixed z-[9999] pointer-events-none rounded-2xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-gray-700 shadow-2xl p-2 transition-opacity duration-150"
+         style="max-width: 260px;">
+        <img id="proprint-hover-zoom-img" src="" alt="" class="w-56 h-56 object-contain rounded-xl bg-gray-50 dark:bg-slate-800">
+        <p id="proprint-hover-zoom-caption" class="hidden text-xs font-bold text-gray-800 dark:text-gray-200 mt-1.5 px-1 truncate text-center"></p>
+    </div>
+    <script>
+    (function() {
+        const canHover = window.matchMedia && window.matchMedia('(hover: hover)').matches;
+        if (!canHover) return;
+
+        const box = document.getElementById('proprint-hover-zoom');
+        const boxImg = document.getElementById('proprint-hover-zoom-img');
+        const boxCaption = document.getElementById('proprint-hover-zoom-caption');
+        if (!box || !boxImg) return;
+
+        let activeTarget = null;
+
+        function positionBox(clientX, clientY) {
+            const offset = 18;
+            const boxW = box.offsetWidth || 240;
+            const boxH = box.offsetHeight || 260;
+            let left = clientX + offset;
+            let top = clientY + offset;
+
+            if (left + boxW > window.innerWidth - 12) {
+                left = Math.max(12, clientX - boxW - offset);
+            }
+            if (top + boxH > window.innerHeight - 12) {
+                top = Math.max(12, clientY - boxH - offset);
+            }
+            box.style.left = left + 'px';
+            box.style.top = top + 'px';
+        }
+
+        function hideBox() {
+            activeTarget = null;
+            box.classList.add('hidden');
+            boxImg.src = '';
+        }
+
+        document.addEventListener('mouseover', function(e) {
+            const img = e.target.closest('img.js-hover-zoom');
+            if (!img) return;
+            const src = img.dataset.zoomSrc || img.currentSrc || img.src;
+            if (!src) return;
+            activeTarget = img;
+            boxImg.src = src;
+            const caption = (img.dataset.zoomTitle || img.alt || '').trim();
+            if (caption && boxCaption) {
+                boxCaption.textContent = caption;
+                boxCaption.classList.remove('hidden');
+            } else if (boxCaption) {
+                boxCaption.classList.add('hidden');
+            }
+            box.classList.remove('hidden');
+            positionBox(e.clientX, e.clientY);
+        });
+
+        document.addEventListener('mousemove', function(e) {
+            if (!activeTarget || box.classList.contains('hidden')) return;
+            positionBox(e.clientX, e.clientY);
+        });
+
+        document.addEventListener('mouseout', function(e) {
+            if (!activeTarget) return;
+            if (e.target === activeTarget || (e.relatedTarget && !activeTarget.contains(e.relatedTarget))) {
+                const nextZoom = e.relatedTarget ? e.relatedTarget.closest('img.js-hover-zoom') : null;
+                if (!nextZoom) hideBox();
+            }
+        });
+
+        window.addEventListener('scroll', hideBox, true);
+        document.addEventListener('click', hideBox);
+    })();
+    </script>
 </body>
 </html>

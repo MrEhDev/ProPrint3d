@@ -1678,7 +1678,7 @@
                                                         <img src="{{ item.product.main_image.url }}"
                                                             alt="{{ item.description }}"
                                                             loading="lazy" decoding="async"
-                                                            class="w-8 h-8 rounded-lg object-cover border border-gray-200 dark:border-gray-700 flex-shrink-0">
+                                                            class="js-hover-zoom w-8 h-8 rounded-lg object-cover border border-gray-200 dark:border-gray-700 flex-shrink-0 cursor-zoom-in">
                                                         {% else %}
                                                         <div
                                                             class="w-8 h-8 rounded-lg bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-sm flex-shrink-0">
@@ -1995,6 +1995,57 @@
                         <span>📝</span> Notas del Pedido
                     </div>
                     <div class="text-amber-900 dark:text-amber-200 whitespace-pre-line" id="sm-modal-notes-text"></div>
+                </div>
+            </div>
+
+            <!-- SECCIÓN: WHATSAPP INTELIGENTE SEGÚN ESTADO DEL PEDIDO -->
+            <div class="p-4 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200/80 dark:border-emerald-800/50 space-y-3">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <h4 class="text-xs font-black uppercase tracking-wider text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
+                            <span>💬</span> Enviar WhatsApp según Estado
+                        </h4>
+                        <p class="text-[11px] text-emerald-700/80 dark:text-emerald-400/80 mt-0.5">
+                            Mensaje adaptado automáticamente al estado actual del pedido (editable antes de enviar).
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <select id="sm-wa-template" onchange="onSummaryWaTemplateChange()"
+                            class="text-xs font-bold py-1.5 px-2.5 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 cursor-pointer">
+                            <option value="auto">Auto (Estado actual)</option>
+                            <option value="Presupuestado">Presupuestado</option>
+                            <option value="En proceso">En proceso</option>
+                            <option value="Realizado">Realizado</option>
+                            <option value="Enviado">Enviado</option>
+                            <option value="Entregado">Entregado / Reseña</option>
+                            <option value="Cobrado">Finalizado / Reseña</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-center">
+                    <div class="sm:col-span-1">
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-emerald-800/80 dark:text-emerald-300/80 mb-1">Teléfono WhatsApp</label>
+                        <input type="text" id="sm-wa-phone" placeholder="Ej. 612345678 (o vacío para elegir)"
+                            class="w-full text-xs py-2 px-2.5 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-white dark:bg-gray-800 text-gray-900 dark:text-white font-semibold">
+                    </div>
+                    <div class="sm:col-span-2 flex items-end justify-end gap-2 flex-wrap pt-1 sm:pt-4">
+                        <button type="button" id="sm-wa-send-pdf-btn" onclick="sendSummaryQuotePdfWhatsApp()"
+                            class="hidden px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition inline-flex items-center gap-1.5 cursor-pointer active:scale-95"
+                            title="Compartir o descargar el PDF del presupuesto y abrir WhatsApp">
+                            <span>📄</span> Enviar PDF + WhatsApp
+                        </button>
+                        <button type="button" id="sm-wa-send-btn" onclick="openSummaryWhatsAppDirect()"
+                            class="px-4 py-2 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-500 text-white shadow-md shadow-emerald-600/20 transition inline-flex items-center gap-1.5 cursor-pointer active:scale-95">
+                            <span>💬</span> Abrir en WhatsApp
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <textarea id="sm-wa-message" rows="4"
+                        class="w-full text-xs sm:text-sm p-3 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 leading-relaxed focus:ring-2 focus:ring-emerald-500/30"></textarea>
+                    <p id="sm-wa-pdf-hint" class="hidden text-[11px] text-indigo-700 dark:text-indigo-300 font-medium mt-1"></p>
                 </div>
             </div>
 
@@ -3911,8 +3962,9 @@
         const elContactCont = document.getElementById('sm-modal-contact-container');
         const elContact = document.getElementById('sm-modal-contact');
         const elWhatsappBtn = document.getElementById('sm-modal-whatsapp-btn');
-        if (order.clientContact) {
-            if (elContact) elContact.textContent = order.clientContact;
+        const displayContact = order.clientContact || order.clientPhone || order.clientEmail || order.whatsappPhone || '';
+        if (displayContact) {
+            if (elContact) elContact.textContent = displayContact;
             if (elContactCont) elContactCont.classList.remove('hidden');
             if (elWhatsappBtn) {
                 if (order.whatsappUrl) {
@@ -4100,7 +4152,7 @@
                 const itProfit = (item.totalPrice || 0) - (item.totalCost || 0);
 
                 let imgHtml = item.imageUrl
-                    ? `<img src="${item.imageUrl}" class="w-9 h-9 rounded-lg object-cover border border-gray-200 dark:border-gray-700 flex-shrink-0">`
+                    ? `<img src="${item.imageUrl}" alt="${escapeHtml(item.description)}" class="js-hover-zoom w-9 h-9 rounded-lg object-cover border border-gray-200 dark:border-gray-700 flex-shrink-0 cursor-zoom-in">`
                     : `<div class="w-9 h-9 rounded-lg bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 flex items-center justify-center text-sm flex-shrink-0">🧩</div>`;
 
                 tr.innerHTML = `
@@ -4163,8 +4215,177 @@
             if (notesContainer) notesContainer.classList.add('hidden');
         }
 
+        // Inicializar panel WhatsApp según estado del pedido
+        initSummaryWhatsAppPanel(order);
+
         const modal = document.getElementById('order-summary-modal');
         if (modal) modal.classList.remove('hidden');
+    }
+
+    function buildOrderWhatsAppTemplate(order, mode) {
+        const effectiveStatus = (mode && mode !== 'auto') ? mode : (order.status || 'Presupuestado');
+        const name = (order.clientName || '').trim() || 'hola';
+        const items = order.items || [];
+        const piecesLines = items.length > 0
+            ? items.map(it => `• ${it.quantity || 1}x ${it.description}`).join('\n')
+            : `• Pedido #${order.id}`;
+        const piecesInline = items.length > 0
+            ? items.map(it => `${it.quantity || 1}x ${it.description}`).join(', ')
+            : `Pedido #${order.id}`;
+        const totalStr = `€${Number(order.price || 0).toFixed(2)}`;
+        const reviewUrl = 'https://g.page/r/CXSzfuDIA4BvEBM/review';
+
+        if (effectiveStatus === 'Presupuestado') {
+            return `¡Hola ${name}! 👋 Aquí tienes el presupuesto de tu pedido #${order.id} en ProPrint3D:\n\n${piecesLines}\n\n💶 *Total:* ${totalStr}\n\nSi está todo correcto, confírmanos por aquí para ponerlo en marcha. 🚀`;
+        }
+        if (effectiveStatus === 'En proceso') {
+            const dlLine = order.deadline ? `\n📅 *Fecha estimada:* ${order.deadline}` : '';
+            return `¡Hola ${name}! 👋 Te confirmamos que tu pedido #${order.id} (${piecesInline}) ya está en fabricación en nuestras impresoras 3D. 🖨️✨${dlLine}\n\n¡Te avisamos en cuanto esté terminado!`;
+        }
+        if (effectiveStatus === 'Realizado') {
+            if ((order.shipping || '').toLowerCase() === 'en mano') {
+                return `¡Hola ${name}! 👋 ¡Buenas noticias! Tu pedido #${order.id} (${piecesInline}) ya está terminado y listo para entregar en mano. 🎉\n\nDinos cuándo te viene bien quedar o pasar a recogerlo.`;
+            }
+            return `¡Hola ${name}! 👋 ¡Buenas noticias! Tu pedido #${order.id} (${piecesInline}) ya está impreso y terminado con todos los acabados. ✨\n\nEn breve lo dejamos listo para el envío y te avisamos por aquí. 📦`;
+        }
+        if (effectiveStatus === 'Enviado') {
+            const trackingNum = (order.correosTrackingNumber || '').trim();
+            const shippingMethod = (order.shipping || '').trim();
+            if (trackingNum) {
+                const trackingUrl = order.correosTrackingUrl || `https://www.correos.es/es/es/herramientas/localizador/envios/detalle?tracking-number=${encodeURIComponent(trackingNum)}`;
+                return `¡Hola ${name}! 👋 Tu pedido #${order.id} de ProPrint3D ya ha sido enviado${shippingMethod ? ` mediante ${shippingMethod}` : ''}.\n\n📦 *Número de Seguimiento:* ${trackingNum}\n🌐 *Localizador:* ${trackingUrl}\n\n¡Muchas gracias por confiar en nosotros! 🚀`;
+            }
+            return `¡Hola ${name}! 👋 Te confirmamos que tu pedido #${order.id} (${piecesInline}) ya ha salido enviado${shippingMethod ? ` por ${shippingMethod}` : ''}. 📦🚀\n\n¡Esperamos que te llegue muy pronto!`;
+        }
+        // Entregado / Cobrado / Reseña
+        return `¡Hola ${name}! 👋 Esperamos que ya estés disfrutando de tu pedido #${order.id} de ProPrint3D. 🙌✨\n\nSi quedaste contento con el resultado, nos ayudarías muchísimo dejándonos una breve reseña aquí: ⭐\n${reviewUrl}\n\n¡Muchas gracias por tu confianza!`;
+    }
+
+    function initSummaryWhatsAppPanel(order) {
+        const sel = document.getElementById('sm-wa-template');
+        const phoneInput = document.getElementById('sm-wa-phone');
+        const msgBox = document.getElementById('sm-wa-message');
+        const pdfBtn = document.getElementById('sm-wa-send-pdf-btn');
+        const pdfHint = document.getElementById('sm-wa-pdf-hint');
+
+        if (sel) sel.value = 'auto';
+        if (phoneInput) phoneInput.value = order.whatsappPhone || order.clientPhone || '';
+        if (msgBox) msgBox.value = buildOrderWhatsAppTemplate(order, 'auto');
+        if (pdfHint) {
+            pdfHint.textContent = '';
+            pdfHint.classList.add('hidden');
+        }
+        if (pdfBtn) {
+            const showPdf = (order.status === 'Presupuestado');
+            pdfBtn.classList.toggle('hidden', !showPdf);
+        }
+    }
+
+    function onSummaryWaTemplateChange() {
+        if (!currentSummaryOrderId) return;
+        const order = allOrdersData[currentSummaryOrderId];
+        if (!order) return;
+        const sel = document.getElementById('sm-wa-template');
+        const msgBox = document.getElementById('sm-wa-message');
+        const pdfBtn = document.getElementById('sm-wa-send-pdf-btn');
+        const mode = sel ? sel.value : 'auto';
+        const effectiveStatus = (mode && mode !== 'auto') ? mode : (order.status || 'Presupuestado');
+
+        if (msgBox) msgBox.value = buildOrderWhatsAppTemplate(order, mode);
+        if (pdfBtn) {
+            pdfBtn.classList.toggle('hidden', effectiveStatus !== 'Presupuestado');
+        }
+    }
+
+    function normalizeClientWaPhone(raw) {
+        if (!raw) return '';
+        let digits = String(raw).replace(/\D/g, '');
+        if (!digits) return '';
+        if (digits.length === 9 && (digits[0] === '6' || digits[0] === '7')) {
+            return '34' + digits;
+        }
+        if (digits.length === 13 && digits.startsWith('0034')) {
+            return digits.slice(2);
+        }
+        return digits;
+    }
+
+    function buildSummaryWaDirectUrl() {
+        const phoneInput = document.getElementById('sm-wa-phone');
+        const msgBox = document.getElementById('sm-wa-message');
+        const phone = normalizeClientWaPhone(phoneInput ? phoneInput.value : '');
+        const text = msgBox ? msgBox.value : '';
+        if (phone) {
+            return `https://api.whatsapp.com/send?phone=${encodeURIComponent(phone)}&text=${encodeURIComponent(text)}`;
+        }
+        return `https://wa.me/?text=${encodeURIComponent(text)}`;
+    }
+
+    function openSummaryWhatsAppDirect() {
+        const url = buildSummaryWaDirectUrl();
+        window.open(url, '_blank', 'noopener,noreferrer');
+    }
+
+    async function sendSummaryQuotePdfWhatsApp() {
+        if (!currentSummaryOrderId) return;
+        const order = allOrdersData[currentSummaryOrderId];
+        if (!order) return;
+        const btn = document.getElementById('sm-wa-send-pdf-btn');
+        const hint = document.getElementById('sm-wa-pdf-hint');
+        const msgBox = document.getElementById('sm-wa-message');
+        const msgText = msgBox ? msgBox.value : '';
+        const pdfUrl = `/crm/order/${order.id}/quote-pdf/${order.branchSlug ? '?branch=' + encodeURIComponent(order.branchSlug) : ''}`;
+        const fileName = `Presupuesto_Pedido_${order.id}.pdf`;
+
+        const oldHtml = btn ? btn.innerHTML : '';
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = '<span>⏳</span> Preparando PDF...';
+        }
+
+        try {
+            const resp = await fetch(pdfUrl, { credentials: 'same-origin' });
+            if (!resp.ok) throw new Error('Error descargando PDF');
+            const blob = await resp.blob();
+            const pdfFile = new File([blob], fileName, { type: 'application/pdf' });
+
+            if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+                await navigator.share({
+                    files: [pdfFile],
+                    title: `Presupuesto Pedido #${order.id}`,
+                    text: msgText,
+                });
+                if (hint) {
+                    hint.textContent = '✅ PDF compartido correctamente.';
+                    hint.classList.remove('hidden');
+                }
+            } else {
+                // Escritorio: descargar PDF al momento y abrir WhatsApp con el mensaje pre-rellenado
+                const blobUrl = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = blobUrl;
+                a.download = fileName;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(blobUrl), 15000);
+
+                if (hint) {
+                    hint.textContent = `📥 PDF "${fileName}" descargado: solo arrástralo al chat de WhatsApp que se acaba de abrir.`;
+                    hint.classList.remove('hidden');
+                }
+                openSummaryWhatsAppDirect();
+            }
+        } catch (err) {
+            if (err && err.name === 'AbortError') return;
+            window.open(pdfUrl, '_blank');
+            openSummaryWhatsAppDirect();
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = oldHtml;
+            }
+        }
     }
 
     function closeOrderSummaryModal() {
@@ -4449,7 +4670,7 @@
                 <div class="flex items-center justify-between pb-2.5 mb-2.5 border-b border-gray-100 dark:border-gray-700/60">
                     <div class="flex items-center gap-2 min-w-0">
                         ${piece.imageUrl ? `
-                            <img src="${piece.imageUrl}" alt="" class="w-7 h-7 rounded-lg object-cover border border-cyan-400/50 flex-shrink-0">
+                            <img src="${piece.imageUrl}" alt="${escapeHtml(piece.description || '')}" class="js-hover-zoom w-7 h-7 rounded-lg object-cover border border-cyan-400/50 flex-shrink-0 cursor-zoom-in">
                         ` : `
                             <span class="w-7 h-7 rounded-lg bg-gray-100 dark:bg-gray-700 flex items-center justify-center text-xs flex-shrink-0">🧩</span>
                         `}
@@ -4906,7 +5127,7 @@
                 <div class="p-2 hover:bg-cyan-50 dark:hover:bg-cyan-900/30 cursor-pointer flex items-center gap-2.5 transition edit-cat-opt"
                     onclick="selectEditCatalogProduct(${index}, ${item.id})">
                     ${item.image_url ? `
-                        <img src="${item.image_url}" alt="" loading="lazy" decoding="async" class="w-8 h-8 rounded-lg object-cover border border-gray-200 dark:border-gray-700 flex-shrink-0">
+                        <img src="${item.image_url}" alt="${escapeHtml(item.title)}" loading="lazy" decoding="async" class="js-hover-zoom w-8 h-8 rounded-lg object-cover border border-gray-200 dark:border-gray-700 flex-shrink-0">
                     ` : `
                         <div class="w-8 h-8 rounded-lg bg-gray-100 dark:bg-gray-700 flex items-center justify-center text-gray-400 text-sm flex-shrink-0">📦</div>
                     `}
