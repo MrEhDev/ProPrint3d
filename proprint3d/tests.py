@@ -1909,6 +1909,199 @@ class Phase2ZoomPackIndicatorAndWhatsAppTestCase(TestCase):
         self.assertIn('proprint-hover-zoom', crm_html)
 
 
+class Phase3FilesPendingCatalogAndShippingLabelsTestCase(TestCase):
+    def setUp(self):
+        self.staff = User.objects.create_user(
+            username='phase3_staff', password='password123', is_staff=True, is_superuser=True
+        )
+        self.branch, _ = Branch.objects.get_or_create(
+            slug='espana',
+            defaults={'name': 'España', 'is_main': True, 'is_active': True},
+        )
+
+    def test_multiple_3d_files_and_fonts_upload_download_delete(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from .models import ProductFile
+
+        prod = Product.objects.create(
+            title='Trofeo Personalizable',
+            description='Trofeo con tipografía',
+            price=Decimal('22.00'),
+            is_active=True,
+        )
+        self.client.force_login(self.staff)
+
+        f1 = SimpleUploadedFile('base_trofeo.3mf', b'3mf-binary-content')
+        f2 = SimpleUploadedFile('placa_frontal.stl', b'stl-binary-content')
+        f3 = SimpleUploadedFile('FuenteEvento.ttf', b'ttf-font-content')
+
+        resp = self.client.post(
+            f'/product/{prod.slug}/edit/',
+            data={
+                'title': prod.title,
+                'description': prod.description,
+                'price': '22.00',
+                'is_active': 'on',
+                'pack_items_json': '[]',
+                'extra_files': [f1, f2, f3],
+            },
+        )
+        self.assertEqual(resp.status_code, 302)
+        files = list(prod.files.all())
+        self.assertEqual(len(files), 3)
+        types_by_name = {f.file_name: f.file_type for f in files}
+        self.assertEqual(types_by_name['base_trofeo.3mf'], '3d')
+        self.assertEqual(types_by_name['placa_frontal.stl'], '3d')
+        self.assertEqual(types_by_name['FuenteEvento.ttf'], 'font')
+
+        # Detalle muestra los archivos
+        detail_resp = self.client.get(f'/product/{prod.slug}/')
+        self.assertEqual(detail_resp.status_code, 200)
+        detail_html = detail_resp.content.decode('utf-8')
+        self.assertIn('base_trofeo.3mf', detail_html)
+        self.assertIn('FuenteEvento.ttf', detail_html)
+
+        # Descarga protegida para staff y bloqueada para anónimos
+        font_file = next(f for f in files if f.file_type == 'font')
+        dl_resp = self.client.get(f'/product/{prod.slug}/file/{font_file.id}/download/')
+        self.assertEqual(dl_resp.status_code, 200)
+        self.assertEqual(b''.join(dl_resp.streaming_content), b'ttf-font-content')
+
+        self.client.logout()
+        anon_dl = self.client.get(f'/product/{prod.slug}/file/{font_file.id}/download/')
+        self.assertEqual(anon_dl.status_code, 302)
+
+        # Eliminar un archivo individual
+        self.client.force_login(self.staff)
+        del_resp = self.client.post(f'/product-file/{font_file.id}/delete/')
+        self.assertEqual(del_resp.status_code, 200)
+        self.assertEqual(prod.files.count(), 2)
+
+        # Limpiar archivos de disco creados en media durante el test
+        for pf in prod.files.all():
+            if pf.file:
+                pf.file.delete(save=False)
+
+    def test_pending_catalog_from_order_and_publish_workflow(self):
+        import json
+
+        self.client.force_login(self.staff)
+        post_data = {
+            'client_name': 'Cliente Pieza Nueva',
+            'order_date': str(datetime.date.today()),
+            'status': 'Presupuestado',
+            'branch_slug': 'espana',
+            'pieces_json': json.dumps([{
+                'description': 'Soporte Cámara Retro',
+                'quantity': 2,
+                'weight_grams': 45.5,
+                'print_time_hours': 2,
+                'print_time_minutes': 20,
+                'extra_costs': 1.5,
+                'unit_price': 19.90,
+                'price': 39.80,
+                'notes': 'Color negro mate',
+                'save_to_pending_catalog': True,
+            }]),
+        }
+        resp = self.client.post('/crm/order/new/', post_data)
+        self.assertEqual(resp.status_code, 302)
+
+        pending_prod = Product.objects.filter(title='Soporte Cámara Retro').first()
+        self.assertIsNotNone(pending_prod)
+        self.assertEqual(pending_prod.catalog_status, 'pending')
+        self.assertFalse(pending_prod.is_active)
+        self.assertEqual(pending_prod.weight_grams, 45.5)
+        self.assertEqual(pending_prod.print_time_hours, 2.0)
+        self.assertEqual(pending_prod.print_time_minutes, 20)
+        self.assertEqual(pending_prod.price, Decimal('19.90'))
+
+        item = OrderItem.objects.filter(order__client_name='Cliente Pieza Nueva').first()
+        self.assertEqual(item.product_id, pending_prod.id)
+
+        # No aparece en catálogo público pero sí en ?category=pendientes para staff y en buscador de pedidos
+        public_resp = self.client.get('/')
+        self.assertNotContains(public_resp, 'Soporte Cámara Retro')
+
+        pend_resp = self.client.get('/?category=pendientes')
+        self.assertContains(pend_resp, 'Soporte Cámara Retro')
+
+        new_order_get = self.client.get('/crm/order/new/')
+        catalog_items = json.loads(new_order_get.context['products_json'])
+        pending_entry = next((p for p in catalog_items if p['title'] == 'Soporte Cámara Retro'), None)
+        self.assertIsNotNone(pending_entry)
+        self.assertTrue(pending_entry['is_pending'])
+
+        # Completar y publicar desde product_edit
+        pub_resp = self.client.post(
+            f'/product/{pending_prod.slug}/edit/',
+            data={
+                'title': pending_prod.title,
+                'description': 'Soporte diseñado e impreso en PETG.',
+                'price': '19.90',
+                'weight_grams': '45.5',
+                'print_time_hours': '2',
+                'print_time_minutes': '20',
+                'pack_items_json': '[]',
+                'publish_to_catalog': '1',
+            },
+        )
+        self.assertEqual(pub_resp.status_code, 302)
+        pending_prod.refresh_from_db()
+        self.assertTrue(pending_prod.is_active)
+        self.assertEqual(pending_prod.catalog_status, 'published')
+
+        public_after = self.client.get('/')
+        self.assertContains(public_after, 'Soporte Cámara Retro')
+
+    def test_order_shipping_label_upload_view_and_delete(self):
+        import json
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        self.client.force_login(self.staff)
+        label_pdf = SimpleUploadedFile('etiqueta_wallapop.pdf', b'%PDF-1.4 fake wallapop label', content_type='application/pdf')
+
+        resp = self.client.post(
+            '/crm/order/new/',
+            data={
+                'client_name': 'Comprador Wallapop',
+                'order_date': str(datetime.date.today()),
+                'platform': 'Wallapop',
+                'shipping': 'Inpost',
+                'branch_slug': 'espana',
+                'shipping_label': label_pdf,
+                'pieces_json': json.dumps([{
+                    'description': 'Llavero Wallapop',
+                    'quantity': 1,
+                    'unit_price': 8.0,
+                    'price': 8.0,
+                }]),
+            },
+        )
+        self.assertEqual(resp.status_code, 302)
+        order = Order.objects.get(client_name='Comprador Wallapop')
+        self.assertTrue(bool(order.shipping_label))
+
+        view_resp = self.client.get(f'/crm/order/{order.id}/shipping-label/')
+        self.assertEqual(view_resp.status_code, 200)
+        self.assertEqual(b''.join(view_resp.streaming_content), b'%PDF-1.4 fake wallapop label')
+
+        # Reemplazar vía API
+        new_label = SimpleUploadedFile('etiqueta_vinted.png', b'fake-png', content_type='image/png')
+        up_resp = self.client.post(f'/crm/api/order/{order.id}/shipping-label/', {'shipping_label': new_label})
+        self.assertEqual(up_resp.status_code, 200)
+        self.assertTrue(up_resp.json()['success'])
+        order.refresh_from_db()
+        self.assertIn('etiqueta_vinted', order.shipping_label.name)
+
+        # Eliminar vía API
+        del_resp = self.client.post(f'/crm/api/order/{order.id}/shipping-label/', {'action': 'delete'})
+        self.assertEqual(del_resp.status_code, 200)
+        order.refresh_from_db()
+        self.assertFalse(bool(order.shipping_label))
+
+
+
 
 
 

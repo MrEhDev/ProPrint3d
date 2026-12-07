@@ -186,6 +186,15 @@
             </a>
             {% endfor %}
             {% if request.user.is_staff %}
+            <a href="?category=pendientes{% if search_query %}&q={{ search_query|urlencode }}{% endif %}" 
+               data-category-link
+               data-category-slug="pendientes"
+               class="px-4 py-2.5 rounded-xl text-sm font-bold transition-all whitespace-nowrap flex items-center gap-1.5 {% if category_slug == 'pendientes' %}bg-amber-600 text-white shadow-md shadow-amber-600/30 scale-[1.02]{% else %}bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/60 border border-amber-300/70 dark:border-amber-800/50{% endif %}">
+                <span>⏳</span> Pendientes
+                {% if pending_count > 0 %}
+                <span class="ml-1 px-1.5 py-0.5 text-xs rounded-full {% if category_slug == 'pendientes' %}bg-white/20 text-white{% else %}bg-amber-200/80 dark:bg-amber-900/80 text-amber-900 dark:text-amber-200{% endif %}">{{ pending_count }}</span>
+                {% endif %}
+            </a>
             <a href="?category=ocultos{% if search_query %}&q={{ search_query|urlencode }}{% endif %}" 
                data-category-link
                data-category-slug="ocultos"
@@ -205,14 +214,14 @@
                 Canales de venta:
             </span>
             <button type="button" 
-               onclick="openCatalogWhatsAppModal('{% if category_slug and category_slug != 'ocultos' and category_slug != 'ofertas' %}{{ category_slug }}{% endif %}')"
+               onclick="openCatalogWhatsAppModal('{% if category_slug and category_slug != 'ocultos' and category_slug != 'pendientes' and category_slug != 'ofertas' %}{{ category_slug }}{% endif %}')"
                class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-bold text-emerald-800 dark:text-emerald-300 bg-emerald-100/90 dark:bg-emerald-950/60 hover:bg-emerald-200/90 dark:hover:bg-emerald-900/80 border border-emerald-300/80 dark:border-emerald-700 shadow-xs transition-all hover:scale-[1.02] active:scale-95 cursor-pointer"
                title="Sincronizar o exportar catálogo con WhatsApp Business & Meta">
                 <span>💬</span>
                 <span>Catálogo WhatsApp & Meta</span>
             </button>
             <button type="button" 
-               onclick="openCatalogPdfModal('{% if category_slug and category_slug != 'ocultos' and category_slug != 'ofertas' %}{{ category_slug }}{% endif %}')"
+               onclick="openCatalogPdfModal('{% if category_slug and category_slug != 'ocultos' and category_slug != 'pendientes' and category_slug != 'ofertas' %}{{ category_slug }}{% endif %}')"
                class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-bold text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 border border-gray-300/70 dark:border-gray-700 shadow-xs transition-all hover:scale-[1.02] active:scale-95 cursor-pointer"
                title="Personalizar y generar catálogo en PDF">
                 <span>📄</span>
@@ -222,7 +231,17 @@
         {% endif %}
     </div>
 
-    {% if category_slug == 'ocultos' and request.user.is_staff %}
+    {% if category_slug == 'pendientes' and request.user.is_staff %}
+    <div class="mb-8 p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-300 text-sm font-semibold flex items-center justify-between flex-wrap gap-3">
+        <div class="flex items-center gap-2.5">
+            <span class="text-xl">⏳</span>
+            <span>Estás viendo las piezas en <strong>Catálogo Pendiente</strong> (guardadas desde pedidos). Entra en cualquiera para completar fotos/categoría y publicarla.</span>
+        </div>
+        <a href="{% url 'crm_dashboard' %}" class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-white bg-amber-600 hover:bg-amber-700 transition">
+            Volver al CRM
+        </a>
+    </div>
+    {% elif category_slug == 'ocultos' and request.user.is_staff %}
     <!-- Banner Informativo de Artículos Ocultos -->
     <div class="mb-8 p-4 rounded-2xl bg-orange-500/10 border border-orange-500/30 text-orange-700 dark:text-orange-300 text-sm font-semibold flex items-center justify-between flex-wrap gap-3">
         <div class="flex items-center gap-2.5">

@@ -22,9 +22,15 @@
     {% for product in products %}
     <div onclick="window.location.href='{% url 'product_detail' product.slug %}{% if products.number > 1 or category_slug or search_query %}?page={{ products.number }}{% if category_slug %}&category={{ category_slug }}{% endif %}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}{% endif %}'" class="bg-white dark:bg-dark rounded-2xl overflow-hidden shadow-lg border border-gray-100 dark:border-gray-800 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col {% if not product.is_active %}opacity-75 ring-2 ring-orange-500/50{% endif %} relative cursor-pointer">
         {% if not product.is_active %}
+        {% if product.catalog_status == 'pending' %}
+        <div class="absolute top-0 left-0 right-0 z-10 bg-amber-500 text-white text-xs text-center font-bold py-1 uppercase tracking-wide">
+            ⏳ Pendiente de completar
+        </div>
+        {% else %}
         <div class="absolute top-0 left-0 right-0 z-10 bg-orange-500 text-white text-xs text-center font-bold py-1 uppercase tracking-wide">
             🚫 Oculto del catálogo
         </div>
+        {% endif %}
         {% endif %}
         <!-- Imagen con badge -->
         <div class="relative h-56 overflow-hidden bg-gray-100 dark:bg-gray-800 {% if not product.is_active %}mt-6{% endif %}">
@@ -56,10 +62,12 @@
                 📦 Pack
             </div>
             {% endif %}
-            {% if request.user.is_staff and product.model_file %}
-            <div class="absolute bottom-3 right-3 bg-slate-900/90 text-cyan-400 border border-cyan-500/50 text-[10px] font-bold px-2 py-0.5 rounded shadow backdrop-blur-sm" title="Archivo 3D adjunto">
-                🔒 {{ product.model_file_extension|upper|default:"3D" }}
+            {% if request.user.is_staff %}
+            {% if product.files.all or product.model_file %}
+            <div class="absolute bottom-3 right-3 bg-slate-900/90 text-cyan-400 border border-cyan-500/50 text-[10px] font-bold px-2 py-0.5 rounded shadow backdrop-blur-sm" title="Archivos de fabricación adjuntos">
+                🔒 {% if product.files.all|length > 1 %}{{ product.files.all|length }} archivos{% elif product.files.all %}{{ product.files.all.0.extension|upper|default:"3D" }}{% else %}{{ product.model_file_extension|upper|default:"3D" }}{% endif %}
             </div>
+            {% endif %}
             {% endif %}
         </div>
         

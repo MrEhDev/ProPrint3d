@@ -134,7 +134,7 @@
     </div>
 
     <!-- Formulario Principal -->
-    <form method="POST" id="order-form" class="p-6 sm:p-8 space-y-8">
+    <form method="POST" id="order-form" enctype="multipart/form-data" class="p-6 sm:p-8 space-y-8">
       {% csrf_token %}
       <input type="hidden" name="submission_token" value="{{ submission_token }}">
 
@@ -527,10 +527,10 @@
               <label class="block text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-1">Nº Seguimiento Correos (Tracking)</label>
               <input type="text" name="correos_tracking_number" id="id_correos_tracking_number" placeholder="Ej. PK012345678ES" class="of-input">
             </div>
-            <div class="flex items-end">
-              <p class="text-xs text-gray-500 dark:text-gray-400">
-                Al guardar podrás imprimir la etiqueta de 58 mm y enviar el tracking por WhatsApp con 1 clic.
-              </p>
+            <div>
+              <label class="block text-[11px] font-semibold text-gray-600 dark:text-gray-300 mb-1">🏷️ Etiqueta de Envío Wallapop / Vinted (PDF o imagen)</label>
+              <input type="file" name="shipping_label" id="id_shipping_label" accept=".pdf,.png,.jpg,.jpeg,.webp"
+                class="of-input text-xs py-1.5 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-emerald-100 file:text-emerald-800 dark:file:bg-emerald-900/50 dark:file:text-emerald-300 cursor-pointer">
             </div>
           </div>
         </div>
@@ -616,6 +616,7 @@
       unitPrice: 0,
       totalPrice: 0,
       isCatalog: false,
+      saveToPending: false,
       suggX25: 0,
       suggX30: 0,
       suggX40: 0,
@@ -764,6 +765,15 @@
         <!-- Menú flotante de resultados con foto y estilo web -->
         <div id="autocomplete-dropdown-${index}" class="custom-autocomplete-dropdown hidden absolute left-0 right-0 top-full mt-1.5 z-40 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-2xl max-h-64 overflow-y-auto divide-y divide-gray-100 dark:divide-gray-700/60">
         </div>
+      </div>
+
+      <!-- Opción Catálogo Pendiente (solo si la pieza no está vinculada al catálogo) -->
+      <div class="pending-catalog-box mb-4 ${piece.productId ? 'hidden' : ''}" data-index="${index}">
+        <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-amber-50/90 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 cursor-pointer select-none text-xs font-bold text-amber-900 dark:text-amber-200 hover:bg-amber-100/80 dark:hover:bg-amber-900/40 transition">
+          <input type="checkbox" class="input-save-pending w-4 h-4 rounded text-amber-600 focus:ring-amber-500 cursor-pointer" data-index="${index}" ${piece.saveToPending ? 'checked' : ''}>
+          <span>⏳ Guardar en Catálogo Pendiente</span>
+          <span class="font-normal text-[11px] opacity-80 hidden sm:inline">(preguarda peso, tiempo, precio y nombre para completar luego)</span>
+        </label>
       </div>
 
       <!-- Notas o Requisitos de la Pieza (Opcional) -->
@@ -1013,7 +1023,10 @@
           <div class="w-10 h-10 rounded-lg bg-gray-100 dark:bg-gray-700 flex items-center justify-center text-gray-400 text-lg flex-shrink-0">📦</div>
         `}
         <div class="flex-1 min-w-0">
-          <p class="text-xs font-bold text-gray-900 dark:text-white truncate">${highlightedTitle}</p>
+          <div class="flex items-center gap-1.5 min-w-0">
+            <p class="text-xs font-bold text-gray-900 dark:text-white truncate">${highlightedTitle}</p>
+            ${item.is_pending ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-300 shrink-0">⏳ Pendiente</span>` : ''}
+          </div>
           <div class="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400 mt-0.5">
             <span>⚖️ ${item.weight_grams}g</span>
             <span>⏱️ ${item.print_time_hours}h ${item.print_time_minutes}m</span>
@@ -1047,6 +1060,7 @@
     p.description = catalogItem.title;
     p.imageUrl = catalogItem.image_url || null;
     p.isCatalog = true;
+    p.saveToPending = false;
     p.weight = catalogItem.weight_grams || 0;
     p.hours = catalogItem.print_time_hours || 0;
     p.mins = catalogItem.print_time_minutes || 0;
@@ -1072,10 +1086,15 @@
           piecesState[idx].productId = exactMatch.id;
           piecesState[idx].imageUrl = exactMatch.image_url;
           piecesState[idx].isCatalog = true;
+          piecesState[idx].saveToPending = false;
         } else {
           piecesState[idx].isCatalog = false;
           piecesState[idx].productId = null;
           piecesState[idx].imageUrl = null;
+        }
+        const pendingBox = document.querySelector(`.pending-catalog-box[data-index="${idx}"]`);
+        if (pendingBox) {
+          pendingBox.classList.toggle('hidden', Boolean(piecesState[idx].productId));
         }
 
         handleAutocompleteSearch(this, idx);
@@ -1103,6 +1122,14 @@
           const dropdown = document.getElementById(`autocomplete-dropdown-${idx}`);
           if (dropdown) dropdown.classList.add('hidden');
         }
+      });
+    });
+
+    document.querySelectorAll('.input-save-pending').forEach(chk => {
+      chk.addEventListener('change', function () {
+        const idx = parseInt(this.dataset.index);
+        if (piecesState[idx]) piecesState[idx].saveToPending = this.checked;
+        syncHiddenInputs();
       });
     });
 
@@ -1444,6 +1471,7 @@
       unitPrice: 0,
       totalPrice: 0,
       isCatalog: false,
+      saveToPending: false,
       suggX25: 0,
       suggX30: 0,
       suggX40: 0,
@@ -1615,6 +1643,7 @@
         unit_price: p.unitPrice || 0,
         price: p.totalPrice || 0,
         notes: p.notes ? p.notes.trim() : '',
+        save_to_pending_catalog: Boolean(!p.productId && p.saveToPending),
         filament_ids: (p.filament_ids || (p.filaments ? p.filaments.map(f => f.id) : []))
       }));
       jsonInput.value = JSON.stringify(payload);

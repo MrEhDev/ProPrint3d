@@ -111,6 +111,16 @@ class ProductFromCalcForm(forms.ModelForm):
         required=False
     )
 
+    extra_files = MultipleFileField(
+        label="Archivos 3D y Tipografías",
+        required=False,
+        widget=MultipleFileInput(attrs={
+            'multiple': True,
+            'accept': '.stl,.3mf,.step,.stp,.obj,.zip,.rar,.7z,.ttf,.otf,.woff,.woff2,.svg,.dxf',
+            'class': _FIELD_INPUT_CLS,
+        })
+    )
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['description'].required = False
@@ -119,8 +129,10 @@ class ProductFromCalcForm(forms.ModelForm):
         cleaned = super().clean()
         desc = (cleaned.get('description') or '').strip()
         is_pack = bool(cleaned.get('is_pack'))
-        if not desc and not is_pack:
-            self.add_error('description', 'Este campo es obligatorio.')
+        is_active = bool(cleaned.get('is_active'))
+        # Permitir guardar borradores / pendientes / ocultos sin descripción completa hasta publicar
+        if not desc and not is_pack and is_active:
+            self.add_error('description', 'Este campo es obligatorio para publicar en el catálogo.')
         return cleaned
 
     class Meta:
@@ -141,7 +153,7 @@ class ProductFromCalcForm(forms.ModelForm):
             'dimensions': forms.TextInput(attrs={'class': _FIELD_INPUT_CLS, 'required': False}),
             'makerworld_url': forms.URLInput(attrs={'class': _FIELD_INPUT_CLS, 'required': False}),
             'main_image': forms.FileInput(attrs={'class': _FIELD_INPUT_CLS, 'required': False}),
-            'model_file': forms.FileInput(attrs={'class': _FIELD_INPUT_CLS, 'required': False, 'accept': '.stl,.3mf,.step,.stp,.zip,.rar,.7z'}),
+            'model_file': forms.FileInput(attrs={'class': _FIELD_INPUT_CLS, 'required': False, 'accept': '.stl,.3mf,.step,.stp,.obj,.zip,.rar,.7z,.ttf,.otf,.woff,.woff2'}),
         }
 
 

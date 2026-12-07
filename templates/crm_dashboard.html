@@ -190,6 +190,14 @@
                 trazabilidad de envíos, gestión de cobros y flujo Kanban.</p>
         </div>
         <div class="flex items-center gap-3 flex-wrap">
+            {% if pending_catalog_count > 0 %}
+            <a href="{% url 'catalog' %}?category=pendientes"
+                class="bg-amber-100 hover:bg-amber-200 dark:bg-amber-950/60 dark:hover:bg-amber-900/70 text-amber-900 dark:text-amber-300 border border-amber-300 dark:border-amber-700 px-3.5 py-2.5 rounded-xl font-bold transition-all shadow-sm inline-flex items-center gap-1.5 text-sm cursor-pointer"
+                title="Revisar y completar piezas preguardadas desde pedidos">
+                <span>⏳</span>
+                <span>Catálogo Pendiente ({{ pending_catalog_count }})</span>
+            </a>
+            {% endif %}
             <!-- Botón Gestión de Filamentos -->
             <a href="{% url 'filament_inventory' %}{% if selected_branch_slug %}?branch={{ selected_branch_slug }}{% endif %}"
                 class="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2.5 rounded-xl font-bold transition-all shadow-md inline-flex items-center gap-2 transform hover:-translate-y-0.5 text-sm sm:text-base cursor-pointer"
@@ -649,6 +657,13 @@
                                         title="Imprimir etiqueta térmica 58mm">
                                         🖨️
                                     </a>
+                                    {% if group.order.shipping_label %}
+                                    <a href="{% url 'order_shipping_label' group.order.id %}" target="_blank" onclick="event.stopPropagation()"
+                                        class="h-8 px-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 border border-emerald-300/80 font-bold text-xs flex items-center justify-center gap-1 transition active:scale-95 shadow-2xs"
+                                        title="Ver/Imprimir etiqueta de envío Wallapop/Vinted">
+                                        🏷️
+                                    </a>
+                                    {% endif %}
                                     <button type="button"
                                         onclick="event.stopPropagation(); copyOrderShippingAddress({{ group.order.id }}, this, event)"
                                         class="h-8 w-8 rounded-lg bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 text-gray-700 dark:text-gray-300 font-bold text-xs flex items-center justify-center transition active:scale-95 border border-gray-200 dark:border-gray-700"
@@ -1029,6 +1044,13 @@
                                     title="Añadir número de seguimiento de Correos">
                                     <span>🚚</span> + Tracking
                                 </button>
+                                {% endif %}
+                                {% if group.order.shipping_label %}
+                                <a href="{% url 'order_shipping_label' group.order.id %}" target="_blank" onclick="event.stopPropagation()"
+                                    class="h-9 px-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800/80 font-bold text-xs flex items-center justify-center gap-1 transition active:scale-95 shadow-2xs flex-shrink-0"
+                                    title="Abrir etiqueta de envío Wallapop/Vinted">
+                                    <span>🏷️</span> Etiqueta
+                                </a>
                                 {% endif %}
                             </div>
                         </div>
@@ -1590,6 +1612,13 @@
                                     title="Ver o compartir etiqueta térmica 58mm">
                                     🖨️ 58mm
                                 </a>
+                                {% if order.shipping_label %}
+                                <a href="{% url 'order_shipping_label' order.id %}" target="_blank"
+                                    class="px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 text-xs font-bold hover:bg-emerald-200 transition"
+                                    title="Abrir etiqueta adjunta Wallapop / Vinted">
+                                    🏷️ Etiqueta
+                                </a>
+                                {% endif %}
                                 <button type="button" onclick="copyOrderShippingAddress({{ order.id }}, this, event)"
                                     class="p-1 rounded hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 transition text-xs"
                                     title="Copiar dirección para Correos">
@@ -1866,7 +1895,12 @@
                 </div>
             </div>
             
-            <div class="flex items-center gap-2 flex-shrink-0">
+            <div class="flex items-center gap-2 flex-shrink-0 flex-wrap">
+                <a id="sm-modal-shipping-label-btn" href="#" target="_blank"
+                    class="hidden px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-teal-600 hover:bg-teal-700 text-white transition shadow-sm inline-flex items-center gap-1.5"
+                    title="Abrir/Imprimir etiqueta de envío Wallapop o Vinted">
+                    <span>🏷️</span> Etiqueta Envío
+                </a>
                 <a id="sm-modal-btn-pdf" href="#"
                     class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition shadow-sm inline-flex items-center gap-1.5"
                     title="Descargar presupuesto oficial en PDF para este cliente">
@@ -2257,6 +2291,29 @@
                 <p id="quick-ship-tracking-hint" class="text-[11px] text-gray-500 dark:text-gray-400 mt-1">Se generará enlace oficial directo al localizador de Correos.</p>
             </div>
 
+            <!-- Etiqueta de Envío Wallapop / Vinted -->
+            <div class="p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/50 space-y-2">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <span class="text-xs font-black text-emerald-900 dark:text-emerald-300 flex items-center gap-1.5">
+                        <span>🏷️</span> Etiqueta Wallapop / Vinted (PDF o imagen)
+                    </span>
+                    <div id="quick-ship-label-actions" class="hidden flex items-center gap-1.5">
+                        <a id="quick-ship-label-view-link" href="#" target="_blank"
+                            class="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition">
+                            👁️ Ver
+                        </a>
+                        <button type="button" onclick="deleteOrderShippingLabel('quick')"
+                            class="px-2 py-1 rounded-lg bg-red-100 hover:bg-red-600 text-red-700 hover:text-white text-[11px] font-bold transition cursor-pointer">
+                            ✕ Quitar
+                        </button>
+                    </div>
+                </div>
+                <p id="quick-ship-label-filename" class="text-[11px] text-emerald-800 dark:text-emerald-300 font-semibold hidden truncate"></p>
+                <input type="file" id="quick-ship-label-file" accept=".pdf,.png,.jpg,.jpeg,.webp"
+                    onchange="uploadOrderShippingLabel('quick', this)"
+                    class="w-full text-xs file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-emerald-600 file:text-white hover:file:bg-emerald-700 cursor-pointer">
+            </div>
+
             <!-- Checkbox Marcar como Enviado -->
             <div class="p-3 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800/50">
                 <label class="inline-flex items-center gap-2 cursor-pointer select-none">
@@ -2574,6 +2631,29 @@
                                     <span>🖨️</span> 58mm
                                 </a>
                             </div>
+                        </div>
+
+                        <!-- Etiqueta de Envío Wallapop / Vinted adjunta -->
+                        <div class="pt-2 border-t border-cyan-200/60 dark:border-cyan-800/60 space-y-2">
+                            <div class="flex items-center justify-between gap-2 flex-wrap">
+                                <label class="text-[11px] font-black text-emerald-900 dark:text-emerald-300 flex items-center gap-1.5">
+                                    <span>🏷️</span> Etiqueta de Envío Wallapop / Vinted (PDF o imagen)
+                                </label>
+                                <div id="edit-ship-label-actions" class="hidden flex items-center gap-1.5">
+                                    <a id="edit-ship-label-view-link" href="#" target="_blank"
+                                        class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition inline-flex items-center gap-1">
+                                        <span>👁️</span> Ver / Imprimir
+                                    </a>
+                                    <button type="button" onclick="deleteOrderShippingLabel('edit')"
+                                        class="px-2.5 py-1 rounded-lg bg-red-100 hover:bg-red-600 text-red-700 hover:text-white dark:bg-red-900/40 dark:text-red-300 text-xs font-bold transition cursor-pointer">
+                                        🗑️ Quitar
+                                    </button>
+                                </div>
+                            </div>
+                            <p id="edit-ship-label-filename" class="hidden text-xs font-semibold text-emerald-800 dark:text-emerald-300 truncate"></p>
+                            <input type="file" id="edit-ship-label-file" accept=".pdf,.png,.jpg,.jpeg,.webp"
+                                onchange="uploadOrderShippingLabel('edit', this)"
+                                class="w-full text-xs p-1.5 rounded-lg border border-emerald-200 dark:border-emerald-800 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-emerald-600 file:text-white hover:file:bg-emerald-700 cursor-pointer">
                         </div>
                     </div>
                     <div class="sm:col-span-3">
@@ -3985,6 +4065,16 @@
         if (btnPdfHeader) btnPdfHeader.href = pdfUrl;
         if (btnPdfFooter) btnPdfFooter.href = pdfUrl;
 
+        const btnShipLabel = document.getElementById('sm-modal-shipping-label-btn');
+        if (btnShipLabel) {
+            if (order.shippingLabelUrl) {
+                btnShipLabel.href = order.shippingLabelUrl;
+                btnShipLabel.classList.remove('hidden');
+            } else {
+                btnShipLabel.classList.add('hidden');
+            }
+        }
+
         const isShippedOrDone = ['Enviado', 'Entregado', 'Cobrado'].includes(order.status);
         if (order.deadline && !isShippedOrDone) {
             if (elDeadline) elDeadline.textContent = order.deadline;
@@ -4519,6 +4609,8 @@
         const labelLink = document.getElementById('edit-order-label-link');
         if (labelLink) labelLink.href = `/crm/order/${orderId}/thermal-label/?autoprint=1`;
 
+        syncShippingLabelUi('edit', order);
+
         const vatBox = document.getElementById('edit-order-has-vat');
         const irpfBox = document.getElementById('edit-order-has-irpf');
         if (vatBox) vatBox.checked = Boolean(order.hasVat);
@@ -4706,6 +4798,18 @@
                     <div id="edit-autocomplete-${index}" class="edit-autocomplete-dropdown hidden absolute left-0 right-0 top-full mt-1 z-40 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-2xl max-h-56 overflow-y-auto divide-y divide-gray-100 dark:divide-gray-700/60">
                     </div>
                 </div>
+
+                <!-- Opción Catálogo Pendiente (solo si la pieza no está vinculada al catálogo) -->
+                ${!piece.productId ? `
+                <div class="mb-3">
+                    <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-50/90 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 cursor-pointer select-none text-xs font-bold text-amber-900 dark:text-amber-200">
+                        <input type="checkbox" ${piece.saveToPending ? 'checked' : ''}
+                            onchange="editModalPieces[${index}].saveToPending = this.checked"
+                            class="w-4 h-4 rounded text-amber-600 focus:ring-amber-500 cursor-pointer">
+                        <span>⏳ Guardar en Catálogo Pendiente (completar y publicar luego)</span>
+                    </label>
+                </div>
+                ` : ''}
 
                 <!-- Notas o Requisitos de la Pieza -->
                 <div class="mb-3">
@@ -5132,7 +5236,10 @@
                         <div class="w-8 h-8 rounded-lg bg-gray-100 dark:bg-gray-700 flex items-center justify-center text-gray-400 text-sm flex-shrink-0">📦</div>
                     `}
                     <div class="flex-1 min-w-0">
-                        <p class="text-sm font-bold text-gray-900 dark:text-white truncate">${highlightedTitle}</p>
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <p class="text-sm font-bold text-gray-900 dark:text-white truncate">${highlightedTitle}</p>
+                            ${item.is_pending ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-300 shrink-0">⏳ Pendiente</span>` : ''}
+                        </div>
                         <div class="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                             <span>⚖️ ${item.weight_grams}g</span>
                             <span>⏱️ ${item.print_time_hours}h ${item.print_time_minutes}m</span>
@@ -5154,6 +5261,7 @@
         piece.productId = item.id;
         piece.description = item.title;
         piece.imageUrl = item.image_url;
+        piece.saveToPending = false;
         piece.weight = parseFloat(item.weight_grams) || 0;
         piece.hours = parseFloat(item.print_time_hours) || 0;
         piece.mins = parseInt(item.print_time_minutes) || 0;
@@ -5380,6 +5488,7 @@
                 price: parseFloat(p.totalPrice) || 0,
                 status: p.status || status,
                 notes: p.notes ? p.notes.trim() : '',
+                save_to_pending_catalog: Boolean(!p.productId && p.saveToPending),
                 filament_ids: (p.filament_ids || (p.filaments ? p.filaments.map(f => f.id) : []))
             }))
         };
@@ -5834,8 +5943,97 @@
         const labelBtn = document.getElementById('quick-ship-thermal-label-btn');
         if (labelBtn) labelBtn.href = `/crm/order/${orderId}/thermal-label/?autoprint=1`;
 
+        syncShippingLabelUi('quick', order);
+
         const modal = document.getElementById('quick-shipping-modal');
         if (modal) modal.classList.remove('hidden');
+    }
+
+    function syncShippingLabelUi(mode, order) {
+        const prefix = (mode === 'quick') ? 'quick-ship' : 'edit-ship';
+        const actions = document.getElementById(`${prefix}-label-actions`);
+        const viewLink = document.getElementById(`${prefix}-label-view-link`);
+        const fileNameEl = document.getElementById(`${prefix}-label-filename`);
+        const fileInput = document.getElementById(`${prefix}-label-file`);
+        if (fileInput) fileInput.value = '';
+
+        if (order && order.shippingLabelUrl) {
+            if (actions) actions.classList.remove('hidden');
+            if (viewLink) viewLink.href = order.shippingLabelUrl;
+            if (fileNameEl) {
+                fileNameEl.textContent = `📎 Adjunta: ${order.shippingLabelName || 'etiqueta'}`;
+                fileNameEl.classList.remove('hidden');
+            }
+        } else {
+            if (actions) actions.classList.add('hidden');
+            if (viewLink) viewLink.href = '#';
+            if (fileNameEl) {
+                fileNameEl.textContent = '';
+                fileNameEl.classList.add('hidden');
+            }
+        }
+    }
+
+    async function uploadOrderShippingLabel(mode, fileInput) {
+        const orderId = (mode === 'quick')
+            ? document.getElementById('quick-ship-order-id-input')?.value
+            : currentEditOrderId;
+        if (!orderId || !fileInput || !fileInput.files || !fileInput.files[0]) return;
+
+        const formData = new FormData();
+        formData.append('shipping_label', fileInput.files[0]);
+
+        try {
+            const resp = await fetch(`/crm/api/order/${orderId}/shipping-label/`, {
+                method: 'POST',
+                headers: { 'X-CSRFToken': '{{ csrf_token }}' },
+                body: formData
+            });
+            const data = await resp.json();
+            if (data.success) {
+                if (allOrdersData[orderId]) {
+                    allOrdersData[orderId].shippingLabelUrl = data.shipping_label_url;
+                    allOrdersData[orderId].shippingLabelName = data.shipping_label_name;
+                    allOrdersData[orderId].shippingLabelIsPdf = data.is_pdf;
+                }
+                syncShippingLabelUi(mode, allOrdersData[orderId]);
+            } else {
+                alert('Error subiendo etiqueta: ' + (data.error || ''));
+            }
+        } catch (err) {
+            alert('Error de conexión al subir la etiqueta.');
+        }
+    }
+
+    async function deleteOrderShippingLabel(mode) {
+        const orderId = (mode === 'quick')
+            ? document.getElementById('quick-ship-order-id-input')?.value
+            : currentEditOrderId;
+        if (!orderId || !confirm('¿Eliminar la etiqueta de envío adjunta?')) return;
+
+        const formData = new FormData();
+        formData.append('action', 'delete');
+
+        try {
+            const resp = await fetch(`/crm/api/order/${orderId}/shipping-label/`, {
+                method: 'POST',
+                headers: { 'X-CSRFToken': '{{ csrf_token }}' },
+                body: formData
+            });
+            const data = await resp.json();
+            if (data.success) {
+                if (allOrdersData[orderId]) {
+                    allOrdersData[orderId].shippingLabelUrl = '';
+                    allOrdersData[orderId].shippingLabelName = '';
+                    allOrdersData[orderId].shippingLabelIsPdf = false;
+                }
+                syncShippingLabelUi(mode, allOrdersData[orderId]);
+            } else {
+                alert('Error eliminando etiqueta: ' + (data.error || ''));
+            }
+        } catch (err) {
+            alert('Error de conexión al eliminar la etiqueta.');
+        }
     }
 
     function onQuickShipServiceChange() {

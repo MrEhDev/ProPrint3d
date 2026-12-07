@@ -21,6 +21,7 @@ urlpatterns = [
     # Detalle de un producto (slug)
     path('product/<slug:slug>/', views.product_detail_view, name='product_detail'),
     path('product/<slug:slug>/download-model/', views.download_product_model_file, name='download_product_model'),
+    path('product/<slug:slug>/file/<int:file_id>/download/', views.download_product_extra_file, name='download_product_extra_file'),
     
     # Editar un producto (slug)
     path('product/<slug:slug>/edit/', views.product_edit_view, name='product_edit'),
@@ -55,6 +56,8 @@ urlpatterns = [
     path('crm/order/new/', views.order_create_view, name='order_create'),
     path('crm/order/<int:order_id>/quote-pdf/', views.generate_order_quote_pdf_view, name='generate_order_quote_pdf'),
     path('crm/order/<int:order_id>/thermal-label/', views.order_thermal_label_view, name='order_thermal_label'),
+    path('crm/order/<int:order_id>/shipping-label/', views.order_shipping_label_view, name='order_shipping_label'),
+    path('crm/api/order/<int:order_id>/shipping-label/', views.api_order_shipping_label, name='api_order_shipping_label'),
     path('crm/api/order/<int:order_id>/status/', views.update_order_status_api, name='update_order_status_api'),
     path('crm/api/order/<int:order_id>/cost/', views.update_order_cost_api, name='update_order_cost_api'),
     path('crm/api/order/<int:order_id>/dates/', views.update_order_dates_api, name='update_order_dates_api'),
@@ -85,6 +88,7 @@ urlpatterns = [
     path('product/<slug:slug>/toggle-active/', views.toggle_active_api, name='toggle_active_api'),
     path('product/<slug:slug>/delete/', views.product_delete_view, name='product_delete'),
     path('product-image/<int:image_id>/delete/', views.product_image_delete_api, name='product_image_delete'),
+    path('product-file/<int:file_id>/delete/', views.product_file_delete_api, name='product_file_delete'),
     path('crm/api/product/<int:product_id>/price/', views.get_product_price_api, name='get_product_price_api'),
     
     # Carrito de Compras

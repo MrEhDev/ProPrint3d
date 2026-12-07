@@ -10,6 +10,16 @@
 
     <div class="bg-white dark:bg-dark border border-gray-200 dark:border-gray-800 shadow-xl rounded-2xl p-6">
         <h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-6">Editar Producto</h2>
+
+        {% if product.catalog_status == 'pending' %}
+        <div class="mb-5 p-4 rounded-xl bg-amber-50 dark:bg-amber-900/30 border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 text-sm flex items-center gap-3">
+            <span class="text-xl shrink-0">⏳</span>
+            <div>
+                <p class="font-bold">Producto pendiente de catálogo</p>
+                <p class="text-xs opacity-90">Sus datos de peso, tiempo y precio ya están preguardados. Añade categoría, descripción o fotos y pulsa <strong>"Guardar y Publicar en Catálogo"</strong> al final.</p>
+            </div>
+        </div>
+        {% endif %}
         
         <form method="POST" enctype="multipart/form-data" class="space-y-4">
             {% csrf_token %}
@@ -117,22 +127,56 @@
 
             <div>
                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 flex items-center justify-between">
-                    <span>Archivo 3D (.STL, .3MF, .STEP, .ZIP)</span>
+                    <span>Archivos de Fabricación (.STL, .3MF, .STEP y Tipografías .TTF, .OTF, .WOFF)</span>
                     <span class="text-xs text-cyan-500 font-bold">🔒 Solo Admins</span>
                 </label>
-                {% if product.model_file %}
-                <div class="mb-2 flex items-center justify-between p-3 rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
-                    <div class="flex items-center gap-2">
-                        <span class="text-xs font-bold px-2 py-1 bg-cyan-100 text-cyan-800 dark:bg-cyan-900/40 dark:text-cyan-300 rounded uppercase">{{ product.model_file_extension|default:"3D" }}</span>
-                        <span class="text-sm text-gray-800 dark:text-gray-200 font-medium truncate max-w-xs">{{ product.model_file_name }}</span>
+                {% if product_files or legacy_model_file %}
+                <div class="mb-3 space-y-2">
+                    {% for pf in product_files %}
+                    <div id="product-file-row-{{ pf.id }}" class="flex items-center justify-between p-2.5 rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="text-xs font-bold px-2 py-0.5 rounded uppercase shrink-0 {% if pf.file_type == 'font' %}bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300{% else %}bg-cyan-100 text-cyan-800 dark:bg-cyan-900/40 dark:text-cyan-300{% endif %}">
+                                {% if pf.file_type == 'font' %}🔤 {{ pf.extension|default:"FONT" }}{% else %}{{ pf.extension|default:"3D" }}{% endif %}
+                            </span>
+                            <span class="text-sm text-gray-800 dark:text-gray-200 font-medium truncate">{{ pf.file_name }}</span>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <a href="{% url 'download_product_extra_file' product.slug pf.id %}" class="text-xs text-primary hover:underline font-semibold">Descargar ⬇️</a>
+                            <button type="button" onclick="deleteProductExtraFile({{ pf.id }}, '{{ csrf_token }}')" class="text-xs px-2 py-1 rounded bg-red-100 hover:bg-red-600 text-red-700 hover:text-white dark:bg-red-900/40 dark:text-red-300 font-bold transition cursor-pointer" title="Eliminar archivo">✕</button>
+                        </div>
                     </div>
-                    <a href="{% url 'download_product_model' product.slug %}" class="text-xs text-primary hover:underline font-semibold flex items-center gap-1">
-                        Descargar archivo actual ⬇️
-                    </a>
+                    {% endfor %}
+                    {% if legacy_model_file %}
+                    <div class="flex items-center justify-between p-2.5 rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="text-xs font-bold px-2 py-0.5 bg-cyan-100 text-cyan-800 dark:bg-cyan-900/40 dark:text-cyan-300 rounded uppercase">{{ product.model_file_extension|default:"3D" }}</span>
+                            <span class="text-sm text-gray-800 dark:text-gray-200 font-medium truncate">{{ product.model_file_name }}</span>
+                        </div>
+                        <a href="{% url 'download_product_model' product.slug %}" class="text-xs text-primary hover:underline font-semibold shrink-0">Descargar ⬇️</a>
+                    </div>
+                    {% endif %}
                 </div>
                 {% endif %}
-                {{ form.model_file }}
-                <p class="text-xs text-gray-500 mt-1">Sube un nuevo archivo para adjuntar o reemplazar el modelo 3D actual.</p>
+                {{ form.extra_files }}
+                <p class="text-xs text-gray-500 mt-1">Puedes seleccionar <strong>varios archivos</strong> a la vez (.3mf, .stl, .step, .ttf, .otf, .woff, .zip...).</p>
+                <script>
+                    function deleteProductExtraFile(fileId, csrfToken) {
+                        if (!confirm('¿Eliminar este archivo adjunto?')) return;
+                        fetch(`/product-file/${fileId}/delete/`, {
+                            method: 'POST',
+                            headers: { 'X-CSRFToken': csrfToken }
+                        })
+                        .then(r => r.json())
+                        .then(data => {
+                            if (data.success) {
+                                const row = document.getElementById(`product-file-row-${fileId}`);
+                                if (row) row.remove();
+                            } else {
+                                alert('Error al eliminar el archivo.');
+                            }
+                        });
+                    }
+                </script>
             </div>
 
             <div>
@@ -217,22 +261,45 @@
                 {{ form.makerworld_url }}
             </div>
 
+            {% if product.catalog_status == 'pending' %}
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-6">
+                <button type="submit" id="btn-save-product-edit" class="w-full bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-900 dark:text-white font-bold py-3 px-4 rounded-xl transition-all shadow cursor-pointer">
+                    💾 Guardar Borrador Pendiente
+                </button>
+                <button type="submit" name="publish_to_catalog" value="1" id="btn-publish-product-edit" class="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black py-3 px-4 rounded-xl transition-all shadow-lg cursor-pointer">
+                    ✅ Guardar y Publicar en Catálogo
+                </button>
+            </div>
+            {% else %}
             <button type="submit" id="btn-save-product-edit" class="w-full mt-6 bg-gradient-to-r from-primary to-secondary hover:from-secondary hover:to-primary text-white font-bold py-3 px-4 rounded-xl transition-all shadow-lg transform hover:scale-[1.02]">
                 Guardar Cambios
             </button>
+            {% endif %}
         </form>
         <script>
             (function() {
-                const btn = document.getElementById('btn-save-product-edit');
-                const form = btn ? btn.closest('form') : null;
-                if (!form || !btn) return;
+                const saveBtn = document.getElementById('btn-save-product-edit');
+                const pubBtn = document.getElementById('btn-publish-product-edit');
+                const form = (saveBtn || pubBtn) ? (saveBtn || pubBtn).closest('form') : null;
+                if (!form) return;
                 let submitting = false;
                 form.addEventListener('submit', function(e) {
                     if (submitting) { e.preventDefault(); return; }
                     submitting = true;
-                    btn.disabled = true;
-                    btn.classList.add('opacity-70', 'cursor-not-allowed');
-                    btn.textContent = 'Guardando cambios...';
+                    const submitter = e.submitter || saveBtn || pubBtn;
+                    if (submitter && submitter.name) {
+                        const hidden = document.createElement('input');
+                        hidden.type = 'hidden';
+                        hidden.name = submitter.name;
+                        hidden.value = submitter.value || '1';
+                        form.appendChild(hidden);
+                    }
+                    [saveBtn, pubBtn].forEach(b => {
+                        if (!b) return;
+                        b.disabled = true;
+                        b.classList.add('opacity-70', 'cursor-not-allowed');
+                    });
+                    if (submitter) submitter.textContent = 'Guardando...';
                 });
             })();
         </script>

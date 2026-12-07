@@ -38,7 +38,7 @@ def staff_member_required(view_func):
 # Utilidades PDF
 import io
 
-from .models import Category, Product, Quote, QuoteItem, Order, OrderItem, ProductImage, ProductPackItem, Review, Cart, CartItem, Customer, Branch, Filament, TrophyGalleryItem, PublishedCatalog
+from .models import Category, Product, ProductFile, Quote, QuoteItem, Order, OrderItem, ProductImage, ProductPackItem, Review, Cart, CartItem, Customer, Branch, Filament, TrophyGalleryItem, PublishedCatalog
 from .forms import CalculatorForm, ProductFromCalcForm, ScraperForm, QuoteForm
 from .utils.calculator import calculate_print_costs
 from .utils.scraper import scrape_makerworld
@@ -90,21 +90,24 @@ def admin_logout_view(request):
 # =====================================================================
 def _get_filtered_catalog_products(request, category_slug, search_query):
     """Construye el queryset filtrado y ordenado para el catálogo y su búsqueda en vivo."""
-    # Manejo de productos activos vs ocultos:
-    # Los artículos ocultos (is_active=False) NUNCA se muestran en el catálogo normal,
-    # solo en la pestaña exclusiva de categoría 'ocultos' para administradores.
-    if category_slug == 'ocultos' and request.user.is_staff:
-        products_qs = Product.objects.filter(is_active=False)
+    # Manejo de productos activos vs ocultos vs pendientes:
+    if category_slug == 'pendientes' and request.user.is_staff:
+        products_qs = Product.objects.filter(is_active=False, catalog_status='pending')
+    elif category_slug == 'ocultos' and request.user.is_staff:
+        products_qs = Product.objects.filter(is_active=False).exclude(catalog_status='pending')
     else:
         products_qs = Product.objects.filter(is_active=True)
 
-    products_qs = products_qs.prefetch_related('categories')
+    prefetch_fields = ['categories']
+    if request.user.is_staff:
+        prefetch_fields.append('files')
+    products_qs = products_qs.prefetch_related(*prefetch_fields)
 
     # Filtro por categoría
     if category_slug:
         if category_slug == 'ofertas':
             products_qs = products_qs.filter(is_on_sale=True)
-        elif category_slug == 'ocultos':
+        elif category_slug in ('ocultos', 'pendientes'):
             # Ya filtrado arriba
             pass
         else:
@@ -154,8 +157,9 @@ def catalog_view(request):
     products_qs = _get_filtered_catalog_products(request, category_slug, search_query)
     categories = Category.objects.all()
 
-    # Conteo de productos ocultos para el badge de administración
-    hidden_count = Product.objects.filter(is_active=False).count() if request.user.is_staff else 0
+    # Conteo de productos ocultos y pendientes para badges de administración
+    hidden_count = Product.objects.filter(is_active=False).exclude(catalog_status='pending').count() if request.user.is_staff else 0
+    pending_count = Product.objects.filter(is_active=False, catalog_status='pending').count() if request.user.is_staff else 0
 
     # Paginación a 10 filas (en grid de 4 columnas en desktop = 40 piezas por página)
     products = _paginate_catalog_products(request, products_qs, per_page=40)
@@ -166,6 +170,7 @@ def catalog_view(request):
         'search_query': search_query,
         'category_slug': category_slug,
         'hidden_count': hidden_count,
+        'pending_count': pending_count,
         'reviews': get_verified_reviews(limit=10),
     }
     return render(request, 'catalog.html', context)
@@ -289,14 +294,69 @@ def delete_trophy_gallery_item_api(request, item_id):
         item.delete()
         messages.success(request, f'Foto "{title}" eliminada de la galería.')
     return redirect('trophies_medals')
+def _get_product_manufacturing_files(product):
+    """Combina ProductFile con el campo legado model_file sin duplicados."""
+    files = list(product.files.all())
+    existing_names = {f.file.name for f in files if f.file}
+    legacy_file = None
+    if product.model_file and product.model_file.name and product.model_file.name not in existing_names:
+        legacy_file = product.model_file
+    return files, legacy_file
+
+
+def _save_uploaded_product_files(product, request):
+    """Guarda archivos múltiples (3MF, STL, tipografías, etc.) asociados a un producto."""
+    created_names = set()
+    for uploaded in request.FILES.getlist('extra_files'):
+        pf = ProductFile.objects.create(
+            product=product,
+            file=uploaded,
+            original_name=os.path.basename(getattr(uploaded, 'name', '') or ''),
+        )
+        created_names.add(pf.original_name)
+
+    legacy_upload = request.FILES.get('model_file')
+    if legacy_upload:
+        orig_name = os.path.basename(getattr(legacy_upload, 'name', '') or '')
+        if orig_name and orig_name not in created_names and product.model_file:
+            ProductFile.objects.create(
+                product=product,
+                file=product.model_file.name,
+                original_name=orig_name,
+            )
+
+
+def _create_pending_product_from_piece(desc, qty, weight, hours, mins, extra, unit_price, total_price, notes):
+    """Crea un producto en estado 'pending' a partir de una pieza fuera de catálogo."""
+    qty_safe = max(1, int(qty or 1))
+    u_price = decimal.Decimal(str(unit_price or 0))
+    t_price = decimal.Decimal(str(total_price or 0))
+    if u_price <= 0 and t_price > 0:
+        u_price = round(t_price / qty_safe, 2)
+
+    return Product.objects.create(
+        title=(desc or 'Pieza personalizada')[:200],
+        description=(notes or '').strip(),
+        price=u_price if u_price > 0 else decimal.Decimal('0.00'),
+        weight_grams=weight or 0.0,
+        print_time_hours=hours or 0.0,
+        print_time_minutes=mins or 0,
+        extra_costs=extra or decimal.Decimal('0.00'),
+        is_active=False,
+        catalog_status='pending',
+    )
+
+
 def product_detail_view(request, slug):
     """Muestra detalles extendidos de una pieza del catálogo."""
-    # Admins pueden ver productos ocultos (is_active=False)
-    base_qs = Product.objects.prefetch_related('categories', 'pack_items__product', 'included_in_packs__pack')
+    # Admins pueden ver productos ocultos/pendientes (is_active=False)
+    base_qs = Product.objects.prefetch_related('categories', 'pack_items__product', 'included_in_packs__pack', 'files')
     if request.user.is_staff:
         product = get_object_or_404(base_qs, slug=slug)
     else:
         product = get_object_or_404(base_qs, slug=slug, is_active=True)
+
+    product_files, legacy_model_file = _get_product_manufacturing_files(product)
 
     # Packs que contienen esta pieza
     parent_pack_entries = []
@@ -340,6 +400,8 @@ def product_detail_view(request, slug):
         'wa_url': wa_url,
         'related_products': related_products,
         'parent_pack_entries': parent_pack_entries,
+        'product_files': product_files,
+        'legacy_model_file': legacy_model_file,
     }
     return render(request, 'product_detail.html', context)
 
@@ -484,15 +546,30 @@ def _save_pack_items_for_product(product, raw_pack_items):
 # =====================================================================
 @staff_member_required
 def product_edit_view(request, slug):
-    product = get_object_or_404(Product, slug=slug)
-    
+    product = get_object_or_404(Product.objects.prefetch_related('files'), slug=slug)
+    was_pending = (product.catalog_status == 'pending')
+
     if request.method == 'POST':
-        form = ProductFromCalcForm(request.POST, request.FILES, instance=product)
+        post_data = request.POST.copy()
+        publish_now = ('publish_to_catalog' in request.POST)
+        if publish_now:
+            post_data['is_active'] = 'on'
+
+        form = ProductFromCalcForm(post_data, request.FILES, instance=product)
         if form.is_valid():
             product = form.save(commit=False)
+            if publish_now or product.is_active:
+                product.is_active = True
+                product.catalog_status = 'published'
+            elif was_pending and post_data.get('catalog_status') != 'hidden':
+                product.catalog_status = 'pending'
+            else:
+                product.catalog_status = 'hidden'
+
             product.save()
             form.save_m2m()
             _save_pack_items_for_product(product, request.POST.get('pack_items_json', '[]'))
+            _save_uploaded_product_files(product, request)
             
             new_category_str = form.cleaned_data.get('new_category', '')
             if new_category_str:
@@ -515,10 +592,13 @@ def product_edit_view(request, slug):
     else:
         form = ProductFromCalcForm(instance=product)
         pack_items_json = _serialize_pack_items(product)
-        
+
+    product_files, legacy_model_file = _get_product_manufacturing_files(product)
     return render(request, 'product_edit.html', {
         'form': form,
         'product': product,
+        'product_files': product_files,
+        'legacy_model_file': legacy_model_file,
         'pack_catalog_json': _build_pack_catalog_json(exclude_product_id=product.id),
         'initial_pack_items_json': pack_items_json,
     })
@@ -588,6 +668,7 @@ def admin_dashboard_view(request):
                 product.save()
                 product_form_post.save_m2m()
                 _save_pack_items_for_product(product, initial_pack_items_json)
+                _save_uploaded_product_files(product, request)
                 
                 new_category_str = product_form_post.cleaned_data.get('new_category', '')
                 if new_category_str:
@@ -661,7 +742,7 @@ def quote_builder_view(request):
     else:
         quote_form = QuoteForm()
         
-    active_products = list(Product.objects.filter(is_active=True).order_by('title'))
+    active_products = list(Product.objects.filter(Q(is_active=True) | Q(catalog_status='pending')).order_by('title'))
     context = {
         'quote_form': quote_form,
         'products': active_products,
@@ -670,6 +751,7 @@ def quote_builder_view(request):
             'title': p.title,
             'price': float(p.effective_price or p.price or 0),
             'image_url': p.main_image.url if p.main_image else None,
+            'is_pending': (p.catalog_status == 'pending'),
         } for p in active_products], default=str),
     }
     return render(request, 'quote_builder.html', context)
@@ -1741,6 +1823,9 @@ def crm_dashboard_view(request):
             'correosService': o.correos_service or 'carta_certificada',
             'correosTrackingNumber': o.correos_tracking_number or '',
             'correosTrackingUrl': o.correos_tracking_url or '',
+            'shippingLabelUrl': reverse('order_shipping_label', args=[o.id]) if o.shipping_label else '',
+            'shippingLabelName': o.shipping_label_name,
+            'shippingLabelIsPdf': (o.shipping_label_extension == 'pdf'),
             'shippingWeightGrams': float(o.shipping_weight_grams or 0),
             'totalShippingWeightGrams': float(o.total_shipping_weight_grams or 0),
             'shippingPkgLength': float(getattr(o, 'shipping_pkg_length', 0) or 0),
@@ -1786,7 +1871,7 @@ def crm_dashboard_view(request):
             } for it in o_items],
         }
 
-    products_qs = Product.objects.filter(is_active=True).prefetch_related('categories').order_by('title')
+    products_qs = Product.objects.filter(Q(is_active=True) | Q(catalog_status='pending')).prefetch_related('categories').order_by('title')
     products_with_id = []
     for p in products_qs:
         products_with_id.append({
@@ -1795,12 +1880,13 @@ def crm_dashboard_view(request):
             'price': float(p.price),
             'sale_price': float(p.sale_price) if p.sale_price else None,
             'is_on_sale': p.is_on_sale,
+            'is_pending': (p.catalog_status == 'pending'),
             'weight_grams': p.weight_grams or 0.0,
             'print_time_hours': p.print_time_hours or 0.0,
             'print_time_minutes': p.print_time_minutes or 0,
             'extra_costs': float(p.extra_costs or 0.0),
             'image_url': p.main_image.url if p.main_image else None,
-            'category_name': p.category_names or 'Catálogo'
+            'category_name': p.category_names or ('Pendiente' if p.catalog_status == 'pending' else 'Catálogo')
         })
 
     branch_filaments = list(
@@ -1834,6 +1920,7 @@ def crm_dashboard_view(request):
         'customers': _filter_customers_by_branch(Customer.objects.all(), selected_branch).order_by('-updated_at')[:50],
         'products_with_id': products_with_id,
         'products_json': json.dumps(products_with_id, default=str),
+        'pending_catalog_count': Product.objects.filter(is_active=False, catalog_status='pending').count(),
         'categories': Category.objects.all().order_by('name'),
         'selected_branch': selected_branch,
         'selected_branch_slug': selected_branch_slug,
@@ -2240,7 +2327,14 @@ def update_order_full_api(request, order_id):
                 t_price = decimal.Decimal(str(p.get('price') or 0.00).replace(',', '.'))
                 status_piece = p.get('status') or order.status
                 notes_piece = p.get('notes', '').strip() if p.get('notes') else ''
-                
+
+                if not product and p.get('save_to_pending_catalog'):
+                    product = Product.objects.filter(title__iexact=desc).first()
+                    if not product:
+                        product = _create_pending_product_from_piece(
+                            desc, qty, w, h, m, extra, u_price, t_price, notes_piece
+                        )
+
                 filament_ids = p.get('filament_ids', [])
 
                 if pid and int(pid) in existing_items_map:
@@ -2610,6 +2704,7 @@ def order_create_view(request):
 
         save_as_cust = request.POST.get('save_as_customer') in ['true', 'on', '1', True]
         submission_token = request.POST.get('submission_token', '').strip() or None
+        uploaded_shipping_label = request.FILES.get('shipping_label')
 
         if submission_token:
             existing_order = Order.objects.select_related('branch').filter(submission_token=submission_token).first()
@@ -2692,6 +2787,7 @@ def order_create_view(request):
                         shipping_province=shipping_province,
                         correos_service=correos_service,
                         tracking_number=correos_tracking,
+                        shipping_label=uploaded_shipping_label,
                         shipping_cost=ship_cost_val,
                         shipping_cost_paid_by=shipping_cost_paid_by,
                         include_shipping_in_total=include_shipping_in_total,
@@ -2727,6 +2823,12 @@ def order_create_view(request):
                         t_cost = decimal.Decimal(str(p.get('total_cost') or 0.00).replace(',', '.'))
                         u_price = decimal.Decimal(str(p.get('unit_price') or 0.00).replace(',', '.'))
                         t_price = decimal.Decimal(str(p.get('price') or 0.00).replace(',', '.'))
+                        notes_piece = p.get('notes', '').strip() if p.get('notes') else ''
+
+                        if not product and p.get('save_to_pending_catalog'):
+                            product = _create_pending_product_from_piece(
+                                desc, qty, weight, h, m, extra, u_price, t_price, notes_piece
+                            )
 
                         new_item = OrderItem.objects.create(
                             order=order,
@@ -2742,7 +2844,7 @@ def order_create_view(request):
                             unit_price=u_price,
                             price=t_price if t_price > 0 else (u_price * qty),
                             status=initial_status,
-                            notes=p.get('notes', '').strip() if p.get('notes') else ''
+                            notes=notes_piece
                         )
                         filament_ids = p.get('filament_ids', [])
                         if filament_ids:
@@ -2793,6 +2895,8 @@ def order_create_view(request):
             if client_contact:
                 order.client_contact = client_contact
             order.include_shipping_in_total = include_shipping_in_total
+            if uploaded_shipping_label:
+                order.shipping_label = uploaded_shipping_label
             order.submission_token = submission_token
             try:
                 with transaction.atomic():
@@ -2831,7 +2935,7 @@ def order_create_view(request):
     else:
         form = SmartOrderForm()
     
-    products_qs = Product.objects.filter(is_active=True).prefetch_related('categories')
+    products_qs = Product.objects.filter(Q(is_active=True) | Q(catalog_status='pending')).prefetch_related('categories').order_by('title')
     products_with_id = []
     for p in products_qs:
         products_with_id.append({
@@ -2840,12 +2944,13 @@ def order_create_view(request):
             'price': float(p.price),
             'sale_price': float(p.sale_price) if p.sale_price else None,
             'is_on_sale': p.is_on_sale,
+            'is_pending': (p.catalog_status == 'pending'),
             'weight_grams': p.weight_grams or 0.0,
             'print_time_hours': p.print_time_hours or 0.0,
             'print_time_minutes': p.print_time_minutes or 0,
             'extra_costs': float(p.extra_costs or 0.0),
             'image_url': p.main_image.url if p.main_image else None,
-            'category_name': p.category_names or 'Catálogo'
+            'category_name': p.category_names or ('Pendiente' if p.catalog_status == 'pending' else 'Catálogo')
         })
     products = [p['title'] for p in products_with_id]
     
@@ -3010,6 +3115,86 @@ def download_product_model_file(request, slug):
         as_attachment=True,
         filename=product.model_file_name
     )
+
+
+@staff_member_required
+def download_product_extra_file(request, slug, file_id):
+    """Descarga un archivo adjunto (3MF, STL, tipografía, etc.) de un producto."""
+    from django.http import Http404
+    product = get_object_or_404(Product, slug=slug)
+    pfile = get_object_or_404(ProductFile, id=file_id, product=product)
+    if not pfile.file:
+        raise Http404("Archivo no encontrado.")
+    return FileResponse(
+        pfile.file.open('rb'),
+        as_attachment=True,
+        filename=pfile.file_name or 'archivo'
+    )
+
+
+@staff_member_required
+@require_POST
+def product_file_delete_api(request, file_id):
+    """Elimina un archivo adjunto individual de un producto."""
+    pfile = get_object_or_404(ProductFile, id=file_id)
+    fname = pfile.file.name if pfile.file else ''
+    prod = pfile.product
+    if pfile.file:
+        pfile.file.delete(save=False)
+    pfile.delete()
+    if prod.model_file and prod.model_file.name == fname:
+        prod.model_file = None
+        prod.save(update_fields=['model_file'])
+    return JsonResponse({'success': True})
+
+
+@staff_member_required
+def order_shipping_label_view(request, order_id):
+    """Sirve la etiqueta de envío adjunta (Wallapop, Vinted, etc.) solo a administradores."""
+    import mimetypes
+    from django.http import Http404
+    order = get_object_or_404(Order, id=order_id)
+    if not order.shipping_label:
+        raise Http404("Este pedido no tiene etiqueta de envío adjunta.")
+    content_type, _ = mimetypes.guess_type(order.shipping_label.name)
+    as_att = request.GET.get('download') == '1'
+    return FileResponse(
+        order.shipping_label.open('rb'),
+        as_attachment=as_att,
+        filename=order.shipping_label_name or f'etiqueta_pedido_{order.id}',
+        content_type=content_type or 'application/octet-stream',
+    )
+
+
+@staff_member_required
+@require_POST
+def api_order_shipping_label(request, order_id):
+    """Sube, reemplaza o elimina la etiqueta de envío de Wallapop/Vinted de un pedido."""
+    order = get_object_or_404(Order, id=order_id)
+    action = (request.POST.get('action') or '').strip().lower()
+
+    if action == 'delete':
+        if order.shipping_label:
+            order.shipping_label.delete(save=False)
+            order.shipping_label = None
+            order.save(update_fields=['shipping_label'])
+        return JsonResponse({'success': True, 'shipping_label_url': '', 'shipping_label_name': '', 'is_pdf': False})
+
+    uploaded = request.FILES.get('shipping_label')
+    if not uploaded:
+        return JsonResponse({'success': False, 'error': 'No se recibió ningún archivo de etiqueta.'}, status=400)
+
+    if order.shipping_label:
+        order.shipping_label.delete(save=False)
+    order.shipping_label = uploaded
+    order.save(update_fields=['shipping_label'])
+
+    return JsonResponse({
+        'success': True,
+        'shipping_label_url': reverse('order_shipping_label', args=[order.id]),
+        'shipping_label_name': order.shipping_label_name,
+        'is_pdf': (order.shipping_label_extension == 'pdf'),
+    })
 
 
 # =====================================================================

@@ -185,8 +185,14 @@ class Product(models.Model):
     )
 
     # Estados y auditoría
+    CATALOG_STATUS_CHOICES = [
+        ('published', 'Publicado en catálogo'),
+        ('pending', 'Pendiente de catálogo'),
+        ('hidden', 'Oculto'),
+    ]
     is_pack = models.BooleanField(default=False, help_text="¿Es un pack compuesto de varias piezas o productos?")
     is_active = models.BooleanField(default=True, db_index=True, help_text="¿Visible en el catálogo?")
+    catalog_status = models.CharField(max_length=20, choices=CATALOG_STATUS_CHOICES, default='published', db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     @property
@@ -248,7 +254,13 @@ class Product(models.Model):
                     
         if do_compress:
             compress_image_field(self.main_image)
-            
+
+        # Mantener coherencia entre catalog_status e is_active
+        if self.is_active:
+            self.catalog_status = 'published'
+        elif self.catalog_status == 'published':
+            self.catalog_status = 'hidden'
+
         super().save(*args, **kwargs)
 
     def get_absolute_url(self):
@@ -341,6 +353,74 @@ class ProductPackItem(models.Model):
 
     def __str__(self):
         return f"{self.quantity}x {self.title} ({self.pack.title})"
+
+# =====================================================================
+# MODELO: ProductFile
+# Propósito: Permite adjuntar múltiples archivos de fabricación (3MF, STL,
+# STEP, tipografías TTF/OTF/WOFF, etc.) a un producto. Acceso solo admins.
+# =====================================================================
+class ProductFile(models.Model):
+    FILE_TYPE_CHOICES = [
+        ('3d', 'Modelo 3D'),
+        ('font', 'Tipografía'),
+        ('archive', 'Comprimido'),
+        ('other', 'Otro'),
+    ]
+    FONT_EXTENSIONS = {'ttf', 'otf', 'woff', 'woff2'}
+    MODEL_3D_EXTENSIONS = {'stl', '3mf', 'step', 'stp', 'obj'}
+    ARCHIVE_EXTENSIONS = {'zip', 'rar', '7z'}
+
+    product = models.ForeignKey(Product, related_name='files', on_delete=models.CASCADE)
+    file = models.FileField(upload_to='models_3d/')
+    original_name = models.CharField(max_length=255, blank=True, default='')
+    file_type = models.CharField(max_length=20, choices=FILE_TYPE_CHOICES, default='3d')
+    label = models.CharField(max_length=120, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['file_type', 'id']
+
+    @property
+    def file_name(self):
+        if self.original_name:
+            return self.original_name
+        if self.file:
+            import os
+            return os.path.basename(self.file.name)
+        return ''
+
+    @property
+    def extension(self):
+        name = self.file_name or (self.file.name if self.file else '')
+        if name:
+            import os
+            _, ext = os.path.splitext(name)
+            return ext.lower().replace('.', '')
+        return ''
+
+    @classmethod
+    def detect_file_type(cls, filename):
+        import os
+        _, ext = os.path.splitext(filename or '')
+        ext = ext.lower().replace('.', '')
+        if ext in cls.FONT_EXTENSIONS:
+            return 'font'
+        if ext in cls.MODEL_3D_EXTENSIONS:
+            return '3d'
+        if ext in cls.ARCHIVE_EXTENSIONS:
+            return 'archive'
+        return 'other'
+
+    def save(self, *args, **kwargs):
+        import os
+        if self.file and not self.original_name:
+            self.original_name = os.path.basename(self.file.name)
+        self.file_type = self.detect_file_type(self.original_name or (self.file.name if self.file else ''))
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.file_name} ({self.product.title})"
+
 
 # =====================================================================
 # MODELO: ProductImage
@@ -728,6 +808,7 @@ class Order(models.Model):
     # Integración y logística con Correos
     correos_service = models.CharField(max_length=50, blank=True, null=True, default='Carta Certificada', help_text="Servicio de Correos (Carta Certificada, Paq Ligero, Paq Estándar, etc.)")
     tracking_number = models.CharField(max_length=100, blank=True, null=True, default='', help_text="Número de seguimiento / Tracking de Correos")
+    shipping_label = models.FileField(upload_to='shipping_labels/', blank=True, null=True, help_text="Etiqueta de envío adjunta (Wallapop, Vinted, etc.)")
     shipping_package_weight = models.IntegerField(default=100, help_text="Peso total estimado en gramos con embalaje")
     shipping_cost = models.DecimalField(max_digits=10, decimal_places=2, default=0.00, help_text="Coste real del envío en Correos (€)")
     shipping_cost_paid_by = models.CharField(max_length=20, default='client', choices=[('client', 'Cliente'), ('seller', 'Vendedor (ProPrint3D)')], help_text="¿Quién asume el coste del envío?")
@@ -954,6 +1035,21 @@ class Order(models.Model):
         if not self.tracking_number:
             return None
         return f"https://www.correos.es/es/es/herramientas/localizador/envios/detalle?tracking-number={self.tracking_number.strip()}"
+
+    @property
+    def shipping_label_name(self):
+        if self.shipping_label:
+            import os
+            return os.path.basename(self.shipping_label.name)
+        return ''
+
+    @property
+    def shipping_label_extension(self):
+        if self.shipping_label:
+            import os
+            _, ext = os.path.splitext(self.shipping_label.name)
+            return ext.lower().replace('.', '')
+        return ''
 
     @property
     def correos_tracking_number(self):

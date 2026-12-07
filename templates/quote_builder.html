@@ -217,7 +217,7 @@
                             ? `<img src="${item.image_url}" alt="${String(item.title).replace(/"/g, '&quot;')}" loading="lazy" decoding="async" class="js-hover-zoom w-8 h-8 rounded-lg object-cover border border-gray-200 dark:border-gray-700 shrink-0">`
                             : `<div class="w-8 h-8 rounded-lg bg-gray-100 dark:bg-gray-700 flex items-center justify-center text-xs shrink-0">📦</div>`}
                         <div class="min-w-0 flex-1">
-                            <p class="text-xs font-bold text-gray-900 dark:text-white truncate">${titleHtml}</p>
+                            <p class="text-xs font-bold text-gray-900 dark:text-white truncate">${titleHtml}${item.is_pending ? ' <span class="ml-1 px-1.5 py-0.5 rounded text-[10px] font-black bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-300">⏳ Pendiente</span>' : ''}</p>
                             <p class="text-[11px] text-primary font-bold">€${Number(item.price || 0).toFixed(2)}</p>
                         </div>
                     </div>
