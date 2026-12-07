@@ -1728,6 +1728,103 @@ class CrmThemeAndOverlayRegressionTestCase(TestCase):
         self.assertEqual(quote_ctx['quote']['shipping_title'], "Envío ordinario (sin seguimiento)")
 
 
+class Phase1PerformanceSearchAndIdempotencyTestCase(TestCase):
+    def setUp(self):
+        self.staff = User.objects.create_user(
+            username='phase1_staff', password='password123', is_staff=True, is_superuser=True
+        )
+        self.branch, _ = Branch.objects.get_or_create(
+            slug='espana',
+            defaults={'name': 'España', 'is_main': True, 'is_active': True},
+        )
+        self.client.force_login(self.staff)
+
+    def test_order_create_idempotency_prevents_duplicate_on_double_submit(self):
+        import json
+        get_resp = self.client.get('/crm/order/new/')
+        self.assertEqual(get_resp.status_code, 200)
+        token = get_resp.context['submission_token']
+        self.assertTrue(token)
+        html = get_resp.content.decode('utf-8')
+        self.assertIn(f'name="submission_token" value="{token}"', html)
+        self.assertIn('ProPrintSearch', html)
+
+        post_data = {
+            'submission_token': token,
+            'client_name': 'Cliente Doble Clic',
+            'order_date': str(datetime.date.today()),
+            'status': 'Presupuestado',
+            'branch_slug': 'espana',
+            'pieces_json': json.dumps([{
+                'description': 'Soporte de mando de Playstation',
+                'quantity': 2,
+                'weight_grams': 50,
+                'print_time_hours': 2,
+                'print_time_minutes': 0,
+                'unit_price': 12.0,
+                'price': 24.0,
+            }]),
+        }
+        resp1 = self.client.post('/crm/order/new/', post_data)
+        resp2 = self.client.post('/crm/order/new/', post_data)
+        self.assertEqual(resp1.status_code, 302)
+        self.assertEqual(resp2.status_code, 302)
+        self.assertEqual(Order.objects.filter(client_name='Cliente Doble Clic').count(), 1)
+
+    def test_crm_multiword_search_and_bounded_queries(self):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        fil = Filament.objects.create(
+            branch=self.branch,
+            code=99,
+            brand='Bambu',
+            material='PLA',
+            color_name='Negro',
+            color_hex='#111111',
+            spools_closed=2,
+            spools_opened=1,
+        )
+        prod = Product.objects.create(
+            title='Soporte de mando de Playstation',
+            description='Soporte gamer',
+            price=Decimal('15.00'),
+            is_active=True,
+        )
+        for idx in range(10):
+            o = Order.objects.create(
+                branch=self.branch,
+                client_name=f'Cliente CRM {idx}',
+                order_date=datetime.date.today(),
+                status='En proceso',
+                price=Decimal('15.00'),
+            )
+            it = OrderItem.objects.create(
+                order=o,
+                product=prod,
+                description='Soporte de mando de Playstation',
+                quantity=1,
+                price=Decimal('15.00'),
+                status='En proceso',
+            )
+            it.filaments.add(fil)
+
+        with CaptureQueriesContext(connection) as ctx:
+            resp = self.client.get('/crm/')
+        self.assertEqual(resp.status_code, 200)
+        # Antes habría hecho ~40+ queries por N+1 en 10 pedidos; ahora debe mantenerse acotado (<25)
+        self.assertLess(len(ctx.captured_queries), 25)
+        html = resp.content.decode('utf-8')
+        self.assertIn('id="all-orders-data-json"', html)
+        self.assertNotIn('const ordersPaymentData =', html)
+
+        # Búsqueda multi-palabra no contigua en CRM ("soporte play")
+        search_resp = self.client.get('/crm/?q=soporte+play')
+        self.assertEqual(search_resp.status_code, 200)
+        self.assertContains(search_resp, 'Cliente CRM 0')
+
+
+
 
 
 

@@ -753,6 +753,112 @@
         }
     });
 
+    // Utilidad global de búsqueda multi-palabra (cualquier orden y sin tildes)
+    window.ProPrintSearch = (function() {
+        function normalize(str) {
+            if (!str) return '';
+            return String(str)
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '');
+        }
+
+        function tokenize(query) {
+            return normalize(query).trim().split(/\s+/).filter(Boolean);
+        }
+
+        function matchesTokens(text, query) {
+            const tokens = tokenize(query);
+            if (tokens.length === 0) return true;
+            const normText = normalize(text);
+            return tokens.every(t => normText.includes(t));
+        }
+
+        function rankProducts(list, query) {
+            if (!Array.isArray(list)) return [];
+            const normQuery = normalize(query).trim();
+            const tokens = tokenize(query);
+            if (tokens.length === 0) return list.slice();
+
+            const scored = [];
+            for (let i = 0; i < list.length; i++) {
+                const item = list[i];
+                const titleNorm = normalize(item.title || '');
+                if (!tokens.every(t => titleNorm.includes(t))) continue;
+
+                let score = 2;
+                if (titleNorm.startsWith(normQuery)) {
+                    score = 0;
+                } else if (titleNorm.includes(normQuery)) {
+                    score = 1;
+                }
+                scored.push({ item, score, titleLen: titleNorm.length });
+            }
+
+            scored.sort((a, b) => a.score - b.score || a.titleLen - b.titleLen);
+            return scored.map(s => s.item);
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function highlightTokens(text, query, cls = 'text-cyan-500 dark:text-cyan-400 font-extrabold underline') {
+            const src = String(text || '');
+            const tokens = tokenize(query);
+            if (tokens.length === 0 || !src) return escapeHtml(src);
+
+            // Construye mapa de caracteres originales -> texto normalizado para resaltar respetando tildes
+            const chars = Array.from(src);
+            const normChars = [];
+            const origIndexMap = [];
+            for (let i = 0; i < chars.length; i++) {
+                const normCh = chars[i].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                for (let j = 0; j < normCh.length; j++) {
+                    normChars.push(normCh[j]);
+                    origIndexMap.push(i);
+                }
+            }
+            const normStr = normChars.join('');
+            const mask = new Array(chars.length).fill(false);
+
+            for (const tok of tokens) {
+                let start = 0;
+                while (start <= normStr.length - tok.length) {
+                    const idx = normStr.indexOf(tok, start);
+                    if (idx === -1) break;
+                    const endIdx = idx + tok.length - 1;
+                    for (let k = origIndexMap[idx]; k <= origIndexMap[endIdx]; k++) {
+                        mask[k] = true;
+                    }
+                    start = idx + tok.length;
+                }
+            }
+
+            let out = '';
+            let inHighlight = false;
+            for (let i = 0; i < chars.length; i++) {
+                if (mask[i] && !inHighlight) {
+                    out += `<span class="${cls}">`;
+                    inHighlight = true;
+                } else if (!mask[i] && inHighlight) {
+                    out += '</span>';
+                    inHighlight = false;
+                }
+                out += escapeHtml(chars[i]);
+            }
+            if (inHighlight) out += '</span>';
+            return out;
+        }
+
+        return { normalize, tokenize, matchesTokens, rankProducts, highlightTokens };
+    })();
+
     // Interceptor AJAX global para formularios de añadir al carrito
     document.addEventListener('submit', function(e) {
         const form = e.target.closest('form');

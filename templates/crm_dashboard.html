@@ -1140,7 +1140,7 @@
     <div class="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 mb-4">
         <div>
             <h2 class="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                <span>📦</span> Desglose de Pedidos (<span id="visible-orders-count">{{ orders.count }}</span>)
+                <span>📦</span> Desglose de Pedidos (<span id="visible-orders-count">{{ orders|length }}</span>)
             </h2>
             <p class="text-sm text-gray-500 dark:text-gray-400 mt-0.5">Una fila por pedido con resumen global de
                 rentabilidad y acordeón desplegable de piezas.</p>
@@ -1303,7 +1303,7 @@
                 <button type="button" onclick="toggleMobileCardPieces({{ order.id }})"
                     class="w-full flex items-center justify-between text-xs py-2 px-3 rounded-xl bg-gray-50 dark:bg-gray-800/80 border border-gray-200 dark:border-gray-700/80 font-bold text-gray-700 dark:text-gray-200 hover:border-primary transition select-none active:scale-98">
                     <span class="flex items-center gap-1.5">
-                        <span>🧩</span> Piezas ({{ order.items.count }} ref · {{ order.total_items_count }} uds)
+                        <span>🧩</span> Piezas ({{ order.items.all|length }} ref · {{ order.total_items_count }} uds)
                     </span>
                     <span id="mobile-card-chevron-{{ order.id }}" class="text-primary font-black">▾ Ver piezas</span>
                 </button>
@@ -1455,7 +1455,7 @@
                                         <span>{{ order.client_name }}</span>
                                         <span
                                             class="text-xs px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 font-semibold">
-                                            {{ order.total_items_count }} uds · {{ order.items.count }} ref
+                                            {{ order.total_items_count }} uds · {{ order.items.all|length }} ref
                                         </span>
                                         {% if order.whatsapp_url %}
                                         <a href="{{ order.whatsapp_url }}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();"
@@ -1623,7 +1623,7 @@
                                     class="flex items-center justify-between mb-3 pb-2 border-b border-gray-200 dark:border-gray-800">
                                     <h4
                                         class="text-sm sm:text-base font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 flex items-center gap-2">
-                                        <span>🧩</span> Piezas incluidas en el Pedido #{{ order.id }} ({{ order.items.count }} referencias)
+                                        <span>🧩</span> Piezas incluidas en el Pedido #{{ order.id }} ({{ order.items.all|length }} referencias)
                                     </h4>
                                     <div class="flex items-center gap-3 flex-wrap">
                                         <button type="button"
@@ -1677,6 +1677,7 @@
                                                         {% if item.product and item.product.main_image %}
                                                         <img src="{{ item.product.main_image.url }}"
                                                             alt="{{ item.description }}"
+                                                            loading="lazy" decoding="async"
                                                             class="w-8 h-8 rounded-lg object-cover border border-gray-200 dark:border-gray-700 flex-shrink-0">
                                                         {% else %}
                                                         <div
@@ -2652,129 +2653,15 @@
     </div>
 </div>
 
+{{ all_orders_data|json_script:"all-orders-data-json" }}
 <script>
     // Catálogo de productos para el autocompletado en el modal de edición
     const catalogProducts = {{ products_json|safe }};
 
-    // Datos estructurados completos de todos los pedidos y sus piezas para el modal de edición y resumen
-    const allOrdersData = {
-        {% for order in orders %}
-    "{{ order.id }}": {
-        id: {{ order.id }},
-        branchSlug: "{{ order.branch.slug|default:'espana'|escapejs }}",
-        branchName: "{{ order.branch.name|default:'España'|escapejs }}",
-        clientName: "{{ order.client_name|escapejs }}",
-        clientPhone: "{{ order.client_phone|default:''|escapejs }}",
-        clientEmail: "{{ order.client_email|default:''|escapejs }}",
-        clientContact: "{{ order.client_contact|default:''|escapejs }}",
-        whatsappUrl: "{{ order.whatsapp_url|default:''|escapejs }}",
-        orderDate: "{{ order.order_date|date:'d/m/Y' }}",
-        deadline: "{{ order.deadline|date:'d/m/Y'|default:'' }}",
-        rawOrderDate: "{{ order.order_date|date:'Y-m-d' }}",
-        rawDeadline: "{{ order.deadline|date:'Y-m-d'|default:'' }}",
-        status: "{{ order.status|escapejs }}",
-        platform: "{{ order.platform|default:''|escapejs }}",
-        shipping: "{{ order.shipping|default:''|escapejs }}",
-        notes: "{{ order.notes|default:''|escapejs }}",
-        hasVat: {{ order.has_vat|yesno:"true,false" }},
-        hasIrpf: {{ order.has_irpf|yesno:"true,false" }},
-        price: {{ order.price|default:0|unlocalize }},
-        totalCost: {{ order.total_cost|default:0|unlocalize }},
-        profit: {{ order.profit|default:0|unlocalize }},
-        totalWeight: {{ order.total_weight_calc|default:0|unlocalize }},
-        totalPrintTimeStr: "{{ order.total_print_time_str|escapejs }}",
-        totalItemsCount: {{ order.total_items_count|default:1 }},
-        depositAmount: {{ order.deposit_amount|default:0|unlocalize }},
-        depositMethod: "{{ order.deposit_method|default:''|escapejs }}",
-        finalPaymentMethod: "{{ order.final_payment_method|default:''|escapejs }}",
-        customerId: {% if order.customer %}{{ order.customer.id }}{% else %}null{% endif %},
-        customerName: "{% if order.customer %}{{ order.customer.name|escapejs }}{% endif %}",
-        shippingAddress: "{{ order.shipping_address|default:''|escapejs }}",
-        shippingPostalCode: "{{ order.shipping_postal_code|default:''|escapejs }}",
-        shippingCity: "{{ order.shipping_city|default:''|escapejs }}",
-        shippingProvince: "{{ order.shipping_province|default:''|escapejs }}",
-        formattedShippingAddress: "{{ order.formatted_shipping_address|default:''|escapejs }}",
-        correosService: "{{ order.correos_service|default:'carta_certificada'|escapejs }}",
-        correosTrackingNumber: "{{ order.correos_tracking_number|default:''|escapejs }}",
-        correosTrackingUrl: "{{ order.correos_tracking_url|default:''|escapejs }}",
-        shippingWeightGrams: {{ order.shipping_weight_grams|default:0|unlocalize }},
-        totalShippingWeightGrams: {{ order.total_shipping_weight_grams|default:0|unlocalize }},
-        shippingPkgLength: {{ order.shipping_pkg_length|default:0|unlocalize }},
-        shippingPkgWidth: {{ order.shipping_pkg_width|default:0|unlocalize }},
-        shippingPkgHeight: {{ order.shipping_pkg_height|default:0|unlocalize }},
-        shippingCostEstimated: {{ order.shipping_cost_estimated|default:0|unlocalize }},
-        shippingCostPaidBy: "{{ order.shipping_cost_paid_by|default:'client'|escapejs }}",
-        includeShippingInTotal: {{ order.include_shipping_in_total|yesno:"true,false" }},
-        allFilaments: [
-            {% for f in order.all_filaments %}
-            {
-                id: {{ f.id }},
-                code: {{ f.code }},
-                brand: "{{ f.brand|escapejs }}",
-                material: "{{ f.material|escapejs }}",
-                colorName: "{{ f.color_name|escapejs }}",
-                colorHex: "{{ f.color_hex|escapejs }}",
-                displayName: "{{ f.display_name|escapejs }}"
-            }{% if not forloop.last %}, {% endif %}
-            {% endfor %}
-        ],
-        items: [
-            {% for item in order.items.all %}
-    {
-        id: {{ item.id }},
-        productId: {% if item.product %} {{ item.product.id }} {% else %} null{% endif %},
-        description: "{{ item.description|escapejs }}",
-        imageUrl: {% if item.product and item.product.main_image %} "{{ item.product.main_image.url }}"{% else %} null{% endif %},
-        quantity: {{ item.quantity|default:1 }},
-        weight: {{ item.weight_grams|default:0|unlocalize }},
-        hours: {{ item.print_time_hours|default:0|unlocalize }},
-        mins: {{ item.print_time_minutes|default:0 }},
-        extra: {{ item.extra_costs|default:0|unlocalize }},
-        unitCost: {{ item.unit_cost|default:0|unlocalize }},
-        totalCost: {{ item.total_cost|default:0|unlocalize }},
-        unitPrice: {{ item.unit_price|default:0|unlocalize }},
-        totalPrice: {{ item.price|default:0|unlocalize }},
-        status: "{{ item.status|default:order.status|escapejs }}",
-        notes: "{{ item.notes|default:''|escapejs }}",
-        filaments: [
-            {% for f in item.filaments.all %}
-            {
-                id: {{ f.id }},
-                code: {{ f.code }},
-                brand: "{{ f.brand|escapejs }}",
-                material: "{{ f.material|escapejs }}",
-                colorName: "{{ f.color_name|escapejs }}",
-                colorHex: "{{ f.color_hex|escapejs }}",
-                displayName: "{{ f.display_name|escapejs }}"
-            }{% if not forloop.last %}, {% endif %}
-            {% endfor %}
-        ]
-    } {% if not forloop.last %}, {% endif %}
-    {% endfor %}
-            ]
-        }{% if not forloop.last %}, {% endif %}
-    {% endfor %}
-    };
+    // Datos estructurados completos de todos los pedidos y sus piezas para los modales
+    const allOrdersData = JSON.parse(document.getElementById('all-orders-data-json').textContent || '{}');
 
     const branchFilaments = {{ filaments_json|default:"[]"|safe }};
-
-    // Diccionario con los datos de cobro de cada pedido
-    const ordersPaymentData = {
-        {% for order in orders %}
-    "{{ order.id }}": {
-        id: {{ order.id }},
-        branchSlug: "{{ order.branch.slug|default:'espana'|escapejs }}",
-        branchName: "{{ order.branch.name|default:'España'|escapejs }}",
-        clientName: "{{ order.client_name|escapejs }}",
-            totalPrice: {{ order.price|default:0|unlocalize }},
-        depositAmount: {{ order.deposit_amount|default:0|unlocalize }},
-        depositMethod: "{{ order.deposit_method|default:''|escapejs }}",
-            finalMethod: "{{ order.final_payment_method|default:''|escapejs }}",
-                paymentNotes: "{{ order.payment_notes|default:''|escapejs }}",
-                    status: "{{ order.status|escapejs }}"
-    },
-    {% endfor %}
-    };
 
     // Estado del modal de cobro
     let currentModalContext = {
@@ -2805,8 +2692,20 @@
     // MODAL DE COBRO
     // ==========================================
     function openPaymentModal(orderId, source = 'direct_btn', previousStatus = null, selectElement = null) {
-        let order = ordersPaymentData[orderId];
-        if (!order) {
+        const rawOrder = allOrdersData[orderId];
+        let order = null;
+        if (rawOrder) {
+            order = {
+                id: rawOrder.id,
+                clientName: rawOrder.clientName || '',
+                totalPrice: parseFloat(rawOrder.price) || 0,
+                depositAmount: parseFloat(rawOrder.depositAmount) || 0,
+                depositMethod: rawOrder.depositMethod || '',
+                finalMethod: rawOrder.finalPaymentMethod || '',
+                paymentNotes: rawOrder.paymentNotes || '',
+                status: rawOrder.status || 'Presupuestado'
+            };
+        } else {
             const cardEl = document.querySelector(`.kanban-card[data-order-id="${orderId}"]`);
             if (cardEl) {
                 order = {
@@ -3755,7 +3654,7 @@
 
             if (isUrgent) totalUrgentCount++;
 
-            const matchesSearch = !filter || searchText.includes(filter);
+            const matchesSearch = !filter || (window.ProPrintSearch ? window.ProPrintSearch.matchesTokens(searchText, filter) : searchText.includes(filter));
             const matchesPaidFilter = !hidePaidOrders || status !== 'Cobrado';
             const matchesUrgentFilter = !filterUrgentOnly || isUrgent;
 
@@ -3790,7 +3689,7 @@
             const searchText = (card.dataset.searchText || '').toLowerCase();
             const status = card.dataset.status || '';
             const isUrgent = (card.dataset.isUrgent === '1');
-            const matchesSearch = !filter || searchText.includes(filter);
+            const matchesSearch = !filter || (window.ProPrintSearch ? window.ProPrintSearch.matchesTokens(searchText, filter) : searchText.includes(filter));
             const matchesPaidFilter = !hidePaidOrders || status !== 'Cobrado';
             const matchesUrgentFilter = !filterUrgentOnly || isUrgent;
             card.style.display = (matchesSearch && matchesPaidFilter && matchesUrgentFilter) ? '' : 'none';
@@ -4145,10 +4044,9 @@
         // Información de Cobros / Señal
         const payInfoEl = document.getElementById('sm-modal-payment-info');
         if (payInfoEl) {
-            const payData = (typeof ordersPaymentData !== 'undefined' && ordersPaymentData[orderId]) ? ordersPaymentData[orderId] : {};
-            const depAmount = payData.depositAmount || order.depositAmount || 0;
-            const depMethod = payData.depositMethod || order.depositMethod || 'Señal';
-            const finalMethod = payData.finalMethod || order.finalPaymentMethod || 'Cobro';
+            const depAmount = order.depositAmount || 0;
+            const depMethod = order.depositMethod || 'Señal';
+            const finalMethod = order.finalPaymentMethod || 'Cobro';
 
             let payHtml = '';
             if (order.status === 'Cobrado') {
@@ -4970,18 +4868,23 @@
     function handleEditAutocomplete(inputEl, index) {
         const dropdown = document.getElementById(`edit-autocomplete-${index}`);
         if (!dropdown) return;
-        const query = inputEl.value.trim().toLowerCase();
+        const rawQuery = inputEl.value.trim();
         if (editModalPieces[index]) {
             editModalPieces[index].description = inputEl.value;
         }
 
-        if (!query) {
+        if (!rawQuery) {
             dropdown.innerHTML = '';
             dropdown.classList.add('hidden');
             return;
         }
 
-        const matches = (typeof catalogProducts !== 'undefined' ? catalogProducts : []).filter(p => p.title.toLowerCase().includes(query));
+        const catalog = (typeof catalogProducts !== 'undefined' ? catalogProducts : []);
+        const matches = (window.ProPrintSearch
+            ? window.ProPrintSearch.rankProducts(catalog, rawQuery)
+            : catalog.filter(p => p.title.toLowerCase().includes(rawQuery.toLowerCase()))
+        ).slice(0, 30);
+
         if (matches.length === 0) {
             dropdown.innerHTML = `
                 <div class="p-2.5 text-xs text-gray-500 dark:text-gray-400 italic flex items-center gap-1.5">
@@ -4994,15 +4897,16 @@
 
         let html = '';
         matches.forEach(item => {
-            const regex = new RegExp(`(${query})`, 'gi');
-            const highlightedTitle = item.title.replace(regex, '<span class="text-cyan-500 dark:text-cyan-400 font-extrabold underline">$1</span>');
+            const highlightedTitle = window.ProPrintSearch
+                ? window.ProPrintSearch.highlightTokens(item.title, rawQuery)
+                : escapeHtml(item.title);
             const effectivePrice = (item.sale_price !== null && item.is_on_sale) ? item.sale_price : item.price;
 
             html += `
                 <div class="p-2 hover:bg-cyan-50 dark:hover:bg-cyan-900/30 cursor-pointer flex items-center gap-2.5 transition edit-cat-opt"
                     onclick="selectEditCatalogProduct(${index}, ${item.id})">
                     ${item.image_url ? `
-                        <img src="${item.image_url}" alt="" class="w-8 h-8 rounded-lg object-cover border border-gray-200 dark:border-gray-700 flex-shrink-0">
+                        <img src="${item.image_url}" alt="" loading="lazy" decoding="async" class="w-8 h-8 rounded-lg object-cover border border-gray-200 dark:border-gray-700 flex-shrink-0">
                     ` : `
                         <div class="w-8 h-8 rounded-lg bg-gray-100 dark:bg-gray-700 flex items-center justify-center text-gray-400 text-sm flex-shrink-0">📦</div>
                     `}

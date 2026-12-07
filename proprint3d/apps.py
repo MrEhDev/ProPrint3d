@@ -3,11 +3,26 @@ from django.conf import settings
 import os
 
 
+def _configure_sqlite_pragma(sender, connection, **kwargs):
+    """Activa WAL mode y busy_timeout en SQLite para reducir bloqueos concurrentes."""
+    if connection.vendor == 'sqlite':
+        try:
+            with connection.cursor() as cursor:
+                cursor.execute('PRAGMA journal_mode=WAL;')
+                cursor.execute('PRAGMA synchronous=NORMAL;')
+                cursor.execute('PRAGMA busy_timeout=5000;')
+        except Exception:
+            pass
+
+
 class Proprint3DConfig(AppConfig):
     name = 'proprint3d'
 
     def ready(self):
-        """Crea index.html con redirección segura en carpetas de media para evitar errores 403 de Nginx."""
+        """Configura SQLite WAL y crea index.html de redirección en carpetas de media."""
+        from django.db.backends.signals import connection_created
+        connection_created.connect(_configure_sqlite_pragma, dispatch_uid='proprint3d_sqlite_wal')
+
         redirect_html = '<!DOCTYPE html><html><head><meta http-equiv="refresh" content="0; url=/"><meta name="robots" content="noindex, follow"></head><body><script>window.location.replace("/");</script></body></html>'
         media_root = getattr(settings, 'MEDIA_ROOT', None)
         if media_root and os.path.exists(media_root):

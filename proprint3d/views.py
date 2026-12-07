@@ -1,6 +1,8 @@
 import os
 import io
 import csv
+import json
+import uuid
 import decimal
 import unicodedata
 import re
@@ -8,6 +10,7 @@ import datetime
 from django.shortcuts import render, get_object_or_404, redirect
 from django.http import HttpResponse, JsonResponse, FileResponse
 from django.urls import reverse
+from django.db import IntegrityError, transaction
 from django.db.models import Q, Max, Sum, F, Count, Case, When, IntegerField
 from django.template.loader import render_to_string
 from urllib.parse import urlencode
@@ -619,7 +622,6 @@ def quote_builder_view(request):
             quote.save()
             
             # Procesar Items dinámicos
-            import json
             items_json = request.POST.get('items_json', '[]')
             try:
                 items_data = json.loads(items_json)
@@ -644,9 +646,16 @@ def quote_builder_view(request):
     else:
         quote_form = QuoteForm()
         
+    active_products = list(Product.objects.filter(is_active=True).order_by('title'))
     context = {
         'quote_form': quote_form,
-        'products': Product.objects.filter(is_active=True)
+        'products': active_products,
+        'products_json': json.dumps([{
+            'id': p.id,
+            'title': p.title,
+            'price': float(p.effective_price or p.price or 0),
+            'image_url': p.main_image.url if p.main_image else None,
+        } for p in active_products], default=str),
     }
     return render(request, 'quote_builder.html', context)
 
@@ -1515,15 +1524,18 @@ def crm_dashboard_view(request):
         orders = orders.exclude(status__in=['Cobrado', 'Cancelado'])
         
     if search_query:
-        orders = orders.filter(
-            Q(id__icontains=search_query) |
-            Q(description__icontains=search_query) |
-            Q(client_name__icontains=search_query) |
-            Q(notes__icontains=search_query) |
-            Q(platform__icontains=search_query) |
-            Q(shipping__icontains=search_query) |
-            Q(items__description__icontains=search_query)
-        ).distinct()
+        terms = [t for t in search_query.split() if t]
+        for term in terms:
+            orders = orders.filter(
+                Q(id__icontains=term) |
+                Q(description__icontains=term) |
+                Q(client_name__icontains=term) |
+                Q(notes__icontains=term) |
+                Q(platform__icontains=term) |
+                Q(shipping__icontains=term) |
+                Q(items__description__icontains=term)
+            )
+        orders = orders.distinct()
             
     # Autocorrección transparente: si hay pedidos antiguos o creados sin piezas,
     # se genera automáticamente su OrderItem para que se muestren de inmediato en el Kanban.
@@ -1547,7 +1559,12 @@ def crm_dashboard_view(request):
         )
 
     # Kanban: Pasos solicitados -> Presupuestado - En proceso - Realizado - Enviado - Entregado - Cobrado
-    active_order_items = OrderItem.objects.select_related('order', 'product').exclude(order__status='Cancelado')
+    active_order_items = (
+        OrderItem.objects
+        .select_related('order', 'order__branch', 'product')
+        .prefetch_related('filaments', 'order__items')
+        .exclude(order__status='Cancelado')
+    )
     if selected_branch:
         if selected_branch.is_main:
             active_order_items = active_order_items.filter(Q(order__branch=selected_branch) | Q(order__branch__isnull=True))
@@ -1560,30 +1577,36 @@ def crm_dashboard_view(request):
     if active_only:
         active_order_items = active_order_items.exclude(order__status='Cobrado').exclude(status='Cobrado')
     if search_query:
-        active_order_items = active_order_items.filter(
-            Q(description__icontains=search_query) |
-            Q(order__client_name__icontains=search_query) |
-            Q(order__notes__icontains=search_query) |
-            Q(order__platform__icontains=search_query) |
-            Q(order__shipping__icontains=search_query) |
-            Q(order__id__icontains=search_query)
-        )
+        for term in search_query.split():
+            if not term:
+                continue
+            active_order_items = active_order_items.filter(
+                Q(description__icontains=term) |
+                Q(order__client_name__icontains=term) |
+                Q(order__notes__icontains=term) |
+                Q(order__platform__icontains=term) |
+                Q(order__shipping__icontains=term) |
+                Q(order__id__icontains=term)
+            )
 
+    active_items_list = list(active_order_items)
     kanban_statuses = ['Presupuestado', 'En proceso', 'Realizado', 'Enviado', 'Entregado']
     if not active_only:
         kanban_statuses.append('Cobrado')
 
     kanban_columns = {}
     for col_status in kanban_statuses:
-        col_items = active_order_items.filter(status=col_status)
         orders_map = {}
-        for item in col_items:
+        for item in active_items_list:
+            if item.status != col_status:
+                continue
             oid = item.order_id
             if oid not in orders_map:
+                order_items_cached = list(item.order.items.all())
                 orders_map[oid] = {
                     'order': item.order,
                     'items': [],
-                    'total_items_in_order': item.order.items.count(),
+                    'total_items_in_order': len(order_items_cached),
                     'are_all_items_realizado': item.order.are_all_items_realizado,
                     'is_all_completed': item.order.is_all_completed,
                     'group_price': 0,
@@ -1629,37 +1652,125 @@ def crm_dashboard_view(request):
         kanban_columns[col_status] = card_groups
 
     # Tabla Desglose: Una fila por cada Pedido con acordeón desplegable de sus piezas
-    orders = orders.prefetch_related('items', 'items__product').order_by('-order_date', '-id')
-
-    # Cálculos globales sobre pedidos activos
-    orders_for_stats = orders.exclude(status='Cancelado')
-    totals = orders_for_stats.aggregate(
-        total_sales=Sum('price'),
-        total_costs=Sum('total_cost')
+    orders = list(
+        orders
+        .select_related('branch', 'customer', 'product')
+        .prefetch_related('items__product', 'items__filaments')
+        .order_by('-order_date', '-id')
     )
-    
-    total_sales = totals['total_sales'] or 0
-    total_costs = totals['total_costs'] or 0
+
+    # Cálculos globales sobre pedidos activos en memoria (evita consultas SQL repetidas)
+    orders_for_stats = [o for o in orders if o.status != 'Cancelado']
+    total_sales = sum((o.price or decimal.Decimal('0.00')) for o in orders_for_stats)
+    total_costs = sum((o.total_cost or decimal.Decimal('0.00')) for o in orders_for_stats)
     total_profit = total_sales - total_costs
-    
-    avg_profit = 0
-    if orders_for_stats.count() > 0:
-        avg_profit = total_profit / orders_for_stats.count()
+    avg_profit = (total_profit / len(orders_for_stats)) if orders_for_stats else 0
 
     # Métricas de tiempo de taller y eficiencia horaria
     total_stats_hours = sum(o.total_print_time_hours for o in orders_for_stats)
     avg_hourly_rate = (float(total_profit) / total_stats_hours) if total_stats_hours > 0 else 0.0
 
     # Pedidos en cola activa (Presupuestado y En proceso)
-    # Sumar únicamente las piezas que siguen pendientes en estas columnas
-    queue_items = active_order_items.filter(status__in=['Presupuestado', 'En proceso'])
-    queue_mins = sum(((i.print_time_hours or 0.0) * 60 + (i.print_time_minutes or 0)) * (i.quantity or 1) for i in queue_items)
+    queue_mins = sum(
+        ((i.print_time_hours or 0.0) * 60 + (i.print_time_minutes or 0)) * (i.quantity or 1)
+        for i in active_items_list
+        if i.status in ('Presupuestado', 'En proceso')
+    )
     queue_hours = round(queue_mins / 60.0, 2)
 
     # Recuento inicial de pedidos urgentes / con fecha límite próxima
     urgent_orders_count = sum(1 for o in orders if o.deadline_info and o.deadline_info.get('is_urgent'))
-        
-    products_qs = Product.objects.filter(is_active=True).prefetch_related('categories')
+
+    # Serialización directa en Python para los modales (evita bucles lentos en el template)
+    all_orders_data = {}
+    for o in orders:
+        o_items = list(o.items.all())
+        all_fils = o.all_filaments
+        all_orders_data[str(o.id)] = {
+            'id': o.id,
+            'branchSlug': o.branch.slug if o.branch else 'espana',
+            'branchName': o.branch.name if o.branch else 'España',
+            'clientName': o.client_name,
+            'clientPhone': o.client_phone or '',
+            'clientEmail': o.client_email or '',
+            'clientContact': o.client_contact or '',
+            'whatsappUrl': o.whatsapp_url or '',
+            'orderDate': o.order_date.strftime('%d/%m/%Y') if o.order_date else '',
+            'deadline': o.deadline.strftime('%d/%m/%Y') if o.deadline else '',
+            'rawOrderDate': o.order_date.strftime('%Y-%m-%d') if o.order_date else '',
+            'rawDeadline': o.deadline.strftime('%Y-%m-%d') if o.deadline else '',
+            'status': o.status,
+            'platform': o.platform or '',
+            'shipping': o.shipping or '',
+            'notes': o.notes or '',
+            'hasVat': bool(o.has_vat),
+            'hasIrpf': bool(o.has_irpf),
+            'price': float(o.price or 0),
+            'totalCost': float(o.total_cost or 0),
+            'profit': float(o.profit or 0),
+            'totalWeight': float(o.total_weight_calc or 0),
+            'totalPrintTimeStr': o.total_print_time_str,
+            'totalItemsCount': int(o.total_items_count or 1),
+            'depositAmount': float(o.deposit_amount or 0),
+            'depositMethod': o.deposit_method or '',
+            'finalPaymentMethod': o.final_payment_method or '',
+            'paymentNotes': o.payment_notes or '',
+            'customerId': o.customer_id,
+            'customerName': o.customer.name if o.customer else '',
+            'shippingAddress': o.shipping_address or '',
+            'shippingPostalCode': o.shipping_postal_code or '',
+            'shippingCity': o.shipping_city or '',
+            'shippingProvince': o.shipping_province or '',
+            'formattedShippingAddress': o.formatted_shipping_address or '',
+            'correosService': o.correos_service or 'carta_certificada',
+            'correosTrackingNumber': o.correos_tracking_number or '',
+            'correosTrackingUrl': o.correos_tracking_url or '',
+            'shippingWeightGrams': float(o.shipping_weight_grams or 0),
+            'totalShippingWeightGrams': float(o.total_shipping_weight_grams or 0),
+            'shippingPkgLength': float(getattr(o, 'shipping_pkg_length', 0) or 0),
+            'shippingPkgWidth': float(getattr(o, 'shipping_pkg_width', 0) or 0),
+            'shippingPkgHeight': float(getattr(o, 'shipping_pkg_height', 0) or 0),
+            'shippingCostEstimated': float(o.shipping_cost_estimated or 0),
+            'shippingCostPaidBy': o.shipping_cost_paid_by or 'client',
+            'includeShippingInTotal': bool(o.include_shipping_in_total),
+            'allFilaments': [{
+                'id': f.id,
+                'code': f.code,
+                'brand': f.brand,
+                'material': f.material,
+                'colorName': f.color_name,
+                'colorHex': f.color_hex,
+                'displayName': f.display_name,
+            } for f in all_fils],
+            'items': [{
+                'id': it.id,
+                'productId': it.product_id,
+                'description': it.description,
+                'imageUrl': it.product.main_image.url if (it.product and it.product.main_image) else None,
+                'quantity': int(it.quantity or 1),
+                'weight': float(it.weight_grams or 0),
+                'hours': float(it.print_time_hours or 0),
+                'mins': int(it.print_time_minutes or 0),
+                'extra': float(it.extra_costs or 0),
+                'unitCost': float(it.unit_cost or 0),
+                'totalCost': float(it.total_cost or 0),
+                'unitPrice': float(it.unit_price or 0),
+                'totalPrice': float(it.price or 0),
+                'status': it.status or o.status,
+                'notes': it.notes or '',
+                'filaments': [{
+                    'id': f.id,
+                    'code': f.code,
+                    'brand': f.brand,
+                    'material': f.material,
+                    'colorName': f.color_name,
+                    'colorHex': f.color_hex,
+                    'displayName': f.display_name,
+                } for f in it.filaments.all()],
+            } for it in o_items],
+        }
+
+    products_qs = Product.objects.filter(is_active=True).prefetch_related('categories').order_by('title')
     products_with_id = []
     for p in products_qs:
         products_with_id.append({
@@ -1676,8 +1787,15 @@ def crm_dashboard_view(request):
             'category_name': p.category_names or 'Catálogo'
         })
 
+    branch_filaments = list(
+        Filament.objects.filter(branch=selected_branch, is_active=True).order_by('code')
+        if selected_branch
+        else Filament.objects.filter(is_active=True).order_by('code')
+    )
+
     context = {
         'orders': orders,
+        'all_orders_data': all_orders_data,
         'kanban_columns': kanban_columns,
         'search_query': search_query,
         'active_only': active_only,
@@ -1707,7 +1825,7 @@ def crm_dashboard_view(request):
         'crm_branches': crm_branches,
         'is_all_branches_view': bool(is_superuser and selected_branch_slug == 'all'),
         'is_superuser': is_superuser,
-        'branch_filaments': list(Filament.objects.filter(branch=selected_branch, is_active=True).order_by('code')) if selected_branch else list(Filament.objects.filter(is_active=True).order_by('code')),
+        'branch_filaments': branch_filaments,
         'filaments_json': json.dumps([{
             'id': f.id,
             'code': f.code,
@@ -1719,7 +1837,7 @@ def crm_dashboard_view(request):
             'spools_closed': f.spools_closed,
             'spools_opened': f.spools_opened,
             'is_low_stock': f.is_low_stock
-        } for f in (Filament.objects.filter(branch=selected_branch, is_active=True).order_by('code') if selected_branch else Filament.objects.filter(is_active=True).order_by('code'))]),
+        } for f in branch_filaments]),
     }
     
     return render(request, 'crm_dashboard.html', context)
@@ -2475,6 +2593,16 @@ def order_create_view(request):
             ship_cost_val = decimal.Decimal('0.00')
 
         save_as_cust = request.POST.get('save_as_customer') in ['true', 'on', '1', True]
+        submission_token = request.POST.get('submission_token', '').strip() or None
+
+        if submission_token:
+            existing_order = Order.objects.select_related('branch').filter(submission_token=submission_token).first()
+            if existing_order:
+                if existing_order.branch:
+                    request.session['crm_branch_slug'] = existing_order.branch.slug
+                    request.session['branch_slug'] = existing_order.branch.slug
+                    return redirect(f"{reverse('crm_dashboard')}?branch={existing_order.branch.slug}")
+                return redirect('crm_dashboard')
         
         # Determinar la sucursal del nuevo pedido
         assigned_branch = None
@@ -2529,79 +2657,92 @@ def order_create_view(request):
             customer.save()
 
         if client_name and order_date and parsed_pieces:
-            order = Order.objects.create(
-                branch=assigned_branch,
-                client_name=client_name,
-                client_contact=client_contact,
-                client_phone=client_phone,
-                client_email=client_email,
-                customer=customer,
-                order_date=order_date,
-                deadline=deadline,
-                platform=platform,
-                shipping=shipping,
-                shipping_address=shipping_address,
-                shipping_postal_code=shipping_postal_code,
-                shipping_city=shipping_city,
-                shipping_province=shipping_province,
-                correos_service=correos_service,
-                tracking_number=correos_tracking,
-                shipping_cost=ship_cost_val,
-                shipping_cost_paid_by=shipping_cost_paid_by,
-                include_shipping_in_total=include_shipping_in_total,
-                notes=notes,
-                status=initial_status,
-                has_vat=has_vat,
-                has_irpf=has_irpf,
-                deposit_amount=deposit_val,
-                deposit_method=deposit_method_val,
-                final_payment_method=final_payment_method_val,
-                payment_notes=payment_notes_val
-            )
-            
-            for p in parsed_pieces:
-                prod_id = p.get('product_id')
-                product = None
-                if prod_id:
-                    try:
-                        product = Product.objects.filter(id=int(prod_id)).first()
-                    except (ValueError, TypeError):
+            try:
+                with transaction.atomic():
+                    order = Order.objects.create(
+                        branch=assigned_branch,
+                        client_name=client_name,
+                        client_contact=client_contact,
+                        client_phone=client_phone,
+                        client_email=client_email,
+                        customer=customer,
+                        order_date=order_date,
+                        deadline=deadline,
+                        platform=platform,
+                        shipping=shipping,
+                        shipping_address=shipping_address,
+                        shipping_postal_code=shipping_postal_code,
+                        shipping_city=shipping_city,
+                        shipping_province=shipping_province,
+                        correos_service=correos_service,
+                        tracking_number=correos_tracking,
+                        shipping_cost=ship_cost_val,
+                        shipping_cost_paid_by=shipping_cost_paid_by,
+                        include_shipping_in_total=include_shipping_in_total,
+                        notes=notes,
+                        status=initial_status,
+                        has_vat=has_vat,
+                        has_irpf=has_irpf,
+                        deposit_amount=deposit_val,
+                        deposit_method=deposit_method_val,
+                        final_payment_method=final_payment_method_val,
+                        payment_notes=payment_notes_val,
+                        submission_token=submission_token,
+                    )
+
+                    for p in parsed_pieces:
+                        prod_id = p.get('product_id')
                         product = None
-                desc = p.get('description') or (product.title if product else 'Pieza a medida')
-                if not product and desc:
-                    product = Product.objects.filter(title__iexact=desc).first()
-                
-                qty = int(p.get('quantity') or 1)
-                weight = float(p.get('weight_grams') or 0.0)
-                h = float(p.get('print_time_hours') or 0.0)
-                m = int(p.get('print_time_minutes') or 0)
-                extra = decimal.Decimal(str(p.get('extra_costs') or 0.00).replace(',', '.'))
-                u_cost = decimal.Decimal(str(p.get('unit_cost') or 0.00).replace(',', '.'))
-                t_cost = decimal.Decimal(str(p.get('total_cost') or 0.00).replace(',', '.'))
-                u_price = decimal.Decimal(str(p.get('unit_price') or 0.00).replace(',', '.'))
-                t_price = decimal.Decimal(str(p.get('price') or 0.00).replace(',', '.'))
-                
-                new_item = OrderItem.objects.create(
-                    order=order,
-                    product=product,
-                    description=desc,
-                    quantity=qty,
-                    weight_grams=weight,
-                    print_time_hours=h,
-                    print_time_minutes=m,
-                    extra_costs=extra,
-                    unit_cost=u_cost,
-                    total_cost=t_cost if t_cost > 0 else (u_cost * qty),
-                    unit_price=u_price,
-                    price=t_price if t_price > 0 else (u_price * qty),
-                    status=initial_status,
-                    notes=p.get('notes', '').strip() if p.get('notes') else ''
-                )
-                filament_ids = p.get('filament_ids', [])
-                if filament_ids:
-                    new_item.filaments.set(filament_ids)
-                
-            order.update_totals_from_items()
+                        if prod_id:
+                            try:
+                                product = Product.objects.filter(id=int(prod_id)).first()
+                            except (ValueError, TypeError):
+                                product = None
+                        desc = p.get('description') or (product.title if product else 'Pieza a medida')
+                        if not product and desc:
+                            product = Product.objects.filter(title__iexact=desc).first()
+
+                        qty = int(p.get('quantity') or 1)
+                        weight = float(p.get('weight_grams') or 0.0)
+                        h = float(p.get('print_time_hours') or 0.0)
+                        m = int(p.get('print_time_minutes') or 0)
+                        extra = decimal.Decimal(str(p.get('extra_costs') or 0.00).replace(',', '.'))
+                        u_cost = decimal.Decimal(str(p.get('unit_cost') or 0.00).replace(',', '.'))
+                        t_cost = decimal.Decimal(str(p.get('total_cost') or 0.00).replace(',', '.'))
+                        u_price = decimal.Decimal(str(p.get('unit_price') or 0.00).replace(',', '.'))
+                        t_price = decimal.Decimal(str(p.get('price') or 0.00).replace(',', '.'))
+
+                        new_item = OrderItem.objects.create(
+                            order=order,
+                            product=product,
+                            description=desc,
+                            quantity=qty,
+                            weight_grams=weight,
+                            print_time_hours=h,
+                            print_time_minutes=m,
+                            extra_costs=extra,
+                            unit_cost=u_cost,
+                            total_cost=t_cost if t_cost > 0 else (u_cost * qty),
+                            unit_price=u_price,
+                            price=t_price if t_price > 0 else (u_price * qty),
+                            status=initial_status,
+                            notes=p.get('notes', '').strip() if p.get('notes') else ''
+                        )
+                        filament_ids = p.get('filament_ids', [])
+                        if filament_ids:
+                            new_item.filaments.set(filament_ids)
+
+                    order.update_totals_from_items()
+            except IntegrityError:
+                if submission_token:
+                    existing_order = Order.objects.select_related('branch').filter(submission_token=submission_token).first()
+                    if existing_order:
+                        if existing_order.branch:
+                            request.session['crm_branch_slug'] = existing_order.branch.slug
+                            request.session['branch_slug'] = existing_order.branch.slug
+                            return redirect(f"{reverse('crm_dashboard')}?branch={existing_order.branch.slug}")
+                        return redirect('crm_dashboard')
+                raise
             if assigned_branch:
                 request.session['crm_branch_slug'] = assigned_branch.slug
                 request.session['branch_slug'] = assigned_branch.slug
@@ -2636,23 +2777,36 @@ def order_create_view(request):
             if client_contact:
                 order.client_contact = client_contact
             order.include_shipping_in_total = include_shipping_in_total
-            order.save()
-            OrderItem.objects.create(
-                order=order,
-                product=order.product,
-                description=order.description,
-                quantity=order.quantity or 1,
-                weight_grams=order.weight_grams or 0.0,
-                print_time_hours=order.print_time_hours or 0.0,
-                print_time_minutes=order.print_time_minutes or 0,
-                extra_costs=order.extra_costs or 0.00,
-                unit_cost=order.unit_cost or 0.00,
-                total_cost=order.total_cost or 0.00,
-                unit_price=order.unit_price or 0.00,
-                price=order.price or 0.00,
-                status=order.status or 'Presupuestado',
-                notes=order.notes or ''
-            )
+            order.submission_token = submission_token
+            try:
+                with transaction.atomic():
+                    order.save()
+                    OrderItem.objects.create(
+                        order=order,
+                        product=order.product,
+                        description=order.description,
+                        quantity=order.quantity or 1,
+                        weight_grams=order.weight_grams or 0.0,
+                        print_time_hours=order.print_time_hours or 0.0,
+                        print_time_minutes=order.print_time_minutes or 0,
+                        extra_costs=order.extra_costs or 0.00,
+                        unit_cost=order.unit_cost or 0.00,
+                        total_cost=order.total_cost or 0.00,
+                        unit_price=order.unit_price or 0.00,
+                        price=order.price or 0.00,
+                        status=order.status or 'Presupuestado',
+                        notes=order.notes or ''
+                    )
+            except IntegrityError:
+                if submission_token:
+                    existing_order = Order.objects.select_related('branch').filter(submission_token=submission_token).first()
+                    if existing_order:
+                        if existing_order.branch:
+                            request.session['crm_branch_slug'] = existing_order.branch.slug
+                            request.session['branch_slug'] = existing_order.branch.slug
+                            return redirect(f"{reverse('crm_dashboard')}?branch={existing_order.branch.slug}")
+                        return redirect('crm_dashboard')
+                raise
             if assigned_branch:
                 request.session['crm_branch_slug'] = assigned_branch.slug
                 request.session['branch_slug'] = assigned_branch.slug
@@ -2696,6 +2850,7 @@ def order_create_view(request):
 
     return render(request, 'order_form.html', {
         'form': form, 
+        'submission_token': uuid.uuid4().hex,
         'products': products, 
         'products_with_id': products_with_id,
         'products_json': json.dumps(products_with_id, default=str),

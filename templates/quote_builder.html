@@ -61,14 +61,10 @@
             <div class="bg-white dark:bg-dark border border-gray-200 dark:border-gray-800 shadow-xl rounded-2xl p-6">
                 <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-4">Añadir al Presupuesto</h2>
                 <div class="space-y-4">
-                    <div>
+                    <div class="relative">
                         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Concepto / Producto</label>
-                        <input type="text" id="product-name" list="products-datalist" placeholder="Escribe un concepto o elige del catálogo..." class="form-input w-full rounded-xl px-3 py-2 text-sm bg-white dark:bg-gray-800 text-slate-900 dark:text-white border border-slate-300 dark:border-gray-600 placeholder-slate-400 shadow-xs focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 mb-2">
-                        <datalist id="products-datalist">
-                            {% for product in products %}
-                            <option value="{{ product.title }}"></option>
-                            {% endfor %}
-                        </datalist>
+                        <input type="text" id="product-name" autocomplete="off" placeholder="Escribe para buscar o añade un concepto libre..." class="form-input w-full rounded-xl px-3 py-2 text-sm bg-white dark:bg-gray-800 text-slate-900 dark:text-white border border-slate-300 dark:border-gray-600 placeholder-slate-400 shadow-xs focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 mb-2">
+                        <div id="quote-product-dropdown" class="hidden absolute left-0 right-0 top-full -mt-1 z-40 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-2xl max-h-60 overflow-y-auto divide-y divide-gray-100 dark:divide-gray-700/60"></div>
                     </div>
                     <div class="flex gap-4">
                         <div class="flex-1">
@@ -184,11 +180,63 @@
         taxPercentInput.addEventListener('input', renderTable);
         taxNameInput.addEventListener('input', renderTable);
         
-        // Autocompletar precio si existe en el catálogo
+        const quoteCatalogProducts = {{ products_json|default:"[]"|safe }};
+        const quoteDropdown = document.getElementById('quote-product-dropdown');
+
+        // Autocompletar precio y sugerencias multi-palabra
         nameInput.addEventListener('input', function() {
             const val = this.value.trim();
             if (productMap[val] !== undefined) {
                 priceInput.value = productMap[val];
+            }
+            if (!quoteDropdown) return;
+            if (!val) {
+                quoteDropdown.innerHTML = '';
+                quoteDropdown.classList.add('hidden');
+                return;
+            }
+            const matches = (window.ProPrintSearch
+                ? window.ProPrintSearch.rankProducts(quoteCatalogProducts, val)
+                : quoteCatalogProducts.filter(p => p.title.toLowerCase().includes(val.toLowerCase()))
+            ).slice(0, 20);
+
+            if (matches.length === 0) {
+                quoteDropdown.innerHTML = '';
+                quoteDropdown.classList.add('hidden');
+                return;
+            }
+
+            quoteDropdown.innerHTML = matches.map(item => {
+                const titleHtml = window.ProPrintSearch
+                    ? window.ProPrintSearch.highlightTokens(item.title, val)
+                    : item.title;
+                return `
+                    <div class="p-2 hover:bg-cyan-50 dark:hover:bg-cyan-900/30 cursor-pointer flex items-center gap-2.5 transition"
+                        data-title="${String(item.title).replace(/"/g, '&quot;')}" data-price="${Number(item.price || 0).toFixed(2)}">
+                        ${item.image_url
+                            ? `<img src="${item.image_url}" alt="" loading="lazy" decoding="async" class="w-8 h-8 rounded-lg object-cover border border-gray-200 dark:border-gray-700 shrink-0">`
+                            : `<div class="w-8 h-8 rounded-lg bg-gray-100 dark:bg-gray-700 flex items-center justify-center text-xs shrink-0">📦</div>`}
+                        <div class="min-w-0 flex-1">
+                            <p class="text-xs font-bold text-gray-900 dark:text-white truncate">${titleHtml}</p>
+                            <p class="text-[11px] text-primary font-bold">€${Number(item.price || 0).toFixed(2)}</p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            quoteDropdown.classList.remove('hidden');
+
+            quoteDropdown.querySelectorAll('[data-title]').forEach(opt => {
+                opt.addEventListener('click', function() {
+                    nameInput.value = this.dataset.title;
+                    priceInput.value = this.dataset.price;
+                    quoteDropdown.classList.add('hidden');
+                });
+            });
+        });
+
+        document.addEventListener('click', function(ev) {
+            if (quoteDropdown && ev.target !== nameInput && !quoteDropdown.contains(ev.target)) {
+                quoteDropdown.classList.add('hidden');
             }
         });
 

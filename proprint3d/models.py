@@ -186,7 +186,7 @@ class Product(models.Model):
 
     # Estados y auditoría
     is_pack = models.BooleanField(default=False, help_text="¿Es un pack compuesto de varias piezas o productos?")
-    is_active = models.BooleanField(default=True, help_text="¿Visible en el catálogo?")
+    is_active = models.BooleanField(default=True, db_index=True, help_text="¿Visible en el catálogo?")
     created_at = models.DateTimeField(auto_now_add=True)
 
     @property
@@ -703,7 +703,7 @@ class Order(models.Model):
         ('Otro', 'Otro')
     ]
 
-    order_date = models.DateField(help_text="Fecha de Pedido")
+    order_date = models.DateField(db_index=True, help_text="Fecha de Pedido")
     quantity = models.IntegerField(default=1, help_text="Cantidad")
     
     # Puede estar linkado a un producto, pero permitimos nombre libre si es un custom
@@ -746,7 +746,7 @@ class Order(models.Model):
     unit_price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True, help_text="Precio Unitario Cobrado (€)")
     price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True, help_text="Precio Final Cobrado (€)")
     
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='Presupuestado')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='Presupuestado', db_index=True)
     deadline = models.DateField(null=True, blank=True, help_text="Fecha límite")
     
     # Fechas de seguimiento de estado
@@ -766,6 +766,7 @@ class Order(models.Model):
     deposit_method = models.CharField(max_length=50, choices=PAYMENT_METHOD_CHOICES, blank=True, null=True, default='', help_text="Método del adelanto")
     final_payment_method = models.CharField(max_length=50, choices=PAYMENT_METHOD_CHOICES, blank=True, null=True, default='', help_text="Método de cobro restante/final")
     payment_notes = models.CharField(max_length=255, blank=True, null=True, default='', help_text="Detalles o notas sobre los pagos")
+    submission_token = models.CharField(max_length=64, unique=True, null=True, blank=True, editable=False)
 
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -977,6 +978,15 @@ class Order(models.Model):
     @property
     def all_filaments(self):
         """Devuelve los filamentos únicos utilizados en las piezas de este pedido ordenados por código."""
+        prefetched = getattr(self, '_prefetched_objects_cache', {})
+        if 'items' in prefetched:
+            items = prefetched['items']
+            if all('filaments' in getattr(it, '_prefetched_objects_cache', {}) for it in items):
+                filaments_by_id = {}
+                for it in items:
+                    for fil in it._prefetched_objects_cache['filaments']:
+                        filaments_by_id[fil.id] = fil
+                return sorted(filaments_by_id.values(), key=lambda f: f.code)
         return Filament.objects.filter(order_items__order=self).distinct().order_by('code')
 
     @property
@@ -1393,7 +1403,7 @@ class OrderItem(models.Model):
     unit_price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True, default=0.00, help_text="Precio unitario (€)")
     price = models.DecimalField(max_digits=10, decimal_places=2, default=0.00, help_text="Precio total cobrado (€)")
     
-    status = models.CharField(max_length=20, choices=Order.STATUS_CHOICES, default='Presupuestado')
+    status = models.CharField(max_length=20, choices=Order.STATUS_CHOICES, default='Presupuestado', db_index=True)
     notes = models.TextField(blank=True, null=True, default='', help_text="Notas o especificaciones de la pieza")
     created_at = models.DateTimeField(auto_now_add=True)
 
