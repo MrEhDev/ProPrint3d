@@ -2350,6 +2350,44 @@ class InPostTrackingAndKanbanCleanupTestCase(TestCase):
         self.assertIn('sm-modal-thermal-label-btn', crm_html)
         self.assertIn('sm-modal-copy-addr-btn', crm_html)
 
+    def test_crm_active_only_session_and_bookmark_persistence(self):
+        """Verifica persistencia de active_only en sesión y prioridad sobre URLs de fechas antiguas."""
+        self.client.force_login(self.staff)
+
+        # 1. Usuario filtra por fechas explícitamente desde el panel (date_apply=1)
+        resp_dates = self.client.get('/crm/?month_from=9&year_from=2026&month_to=11&year_to=2026&date_apply=1')
+        self.assertEqual(resp_dates.status_code, 200)
+        self.assertEqual(self.client.session.get('crm_filter_mode'), 'dates')
+        html_dates = resp_dates.content.decode('utf-8')
+        self.assertIn('Solo pedidos activos (sin cobrar)', html_dates)
+
+        # 2. Usuario activa "Solo activos (Todas las fechas)"
+        resp_active = self.client.get('/crm/?active_only=1')
+        self.assertEqual(resp_active.status_code, 200)
+        self.assertEqual(self.client.session.get('crm_filter_mode'), 'active_only')
+        html_active = resp_active.content.decode('utf-8')
+        self.assertIn('Solo activos (Todas las fechas)', html_active)
+
+        # 3. Al volver a entrar a /crm/ sin parámetros, la sesión mantiene active_only=True inmediatamente
+        resp_reenter = self.client.get('/crm/')
+        self.assertEqual(resp_reenter.status_code, 200)
+        reenter_html = resp_reenter.content.decode('utf-8')
+        self.assertIn('Solo activos (Todas las fechas)', reenter_html)
+        self.assertIn('const SERVER_ACTIVE_ONLY = true;', reenter_html)
+        self.assertIn('syncCrmFilterState', reenter_html)
+        self.assertIn('pageshow', reenter_html)
+
+        # 4. Un marcador antiguo sin date_apply no pisa crm_filter_mode='active_only'
+        self.client.get('/crm/?month_from=9&year_from=2026&month_to=11&year_to=2026')
+        self.assertEqual(self.client.session.get('crm_filter_mode'), 'active_only')
+
+        # 5. Restablecer limpia la sesión correctamente
+        resp_reset = self.client.get('/crm/?reset_filters=1')
+        self.assertEqual(resp_reset.status_code, 200)
+        self.assertEqual(self.client.session.get('crm_filter_mode'), 'all')
+        self.assertIn('Solo pedidos activos (sin cobrar)', resp_reset.content.decode('utf-8'))
+
+
 
 
 

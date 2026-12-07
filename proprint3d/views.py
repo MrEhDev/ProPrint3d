@@ -1523,17 +1523,65 @@ def crm_dashboard_view(request):
     search_query = request.GET.get('q', '').strip()
     
     # Filtros de rango y modo solo activos (no cobrados de todas las fechas)
-    active_only = request.GET.get('active_only', '').strip().lower() in ('1', 'true', 'on', 'yes')
-    year_from = '' if active_only else request.GET.get('year_from', '').strip()
-    month_from = '' if active_only else request.GET.get('month_from', '').strip()
-    year_to = '' if active_only else request.GET.get('year_to', '').strip()
-    month_to = '' if active_only else request.GET.get('month_to', '').strip()
-    
-    # Compatibilidad con parámetros simples antiguos
-    if not active_only and not year_from and request.GET.get('year'):
-        year_from = request.GET.get('year').strip()
-    if not active_only and not month_from and request.GET.get('month'):
-        month_from = request.GET.get('month').strip()
+    reset_filters = request.GET.get('reset_filters', '').strip().lower() in ('1', 'true', 'yes')
+    raw_active_only = request.GET.get('active_only', '').strip().lower()
+    explicit_active_only = raw_active_only in ('1', 'true', 'on', 'yes')
+    explicit_date_apply = request.GET.get('date_apply', '').strip().lower() in ('1', 'true', 'yes')
+
+    raw_year_from = request.GET.get('year_from', '').strip()
+    raw_month_from = request.GET.get('month_from', '').strip()
+    raw_year_to = request.GET.get('year_to', '').strip()
+    raw_month_to = request.GET.get('month_to', '').strip()
+    if not raw_year_from and request.GET.get('year'):
+        raw_year_from = request.GET.get('year').strip()
+    if not raw_month_from and request.GET.get('month'):
+        raw_month_from = request.GET.get('month').strip()
+
+    has_url_dates = any([raw_year_from, raw_month_from, raw_year_to, raw_month_to])
+
+    if reset_filters:
+        active_only = False
+        year_from = month_from = year_to = month_to = ''
+        request.session['crm_filter_mode'] = 'all'
+        request.session.pop('crm_filter_dates', None)
+    elif explicit_active_only:
+        active_only = True
+        year_from = month_from = year_to = month_to = ''
+        request.session['crm_filter_mode'] = 'active_only'
+        request.session.pop('crm_filter_dates', None)
+    elif explicit_date_apply or has_url_dates:
+        active_only = False
+        year_from = raw_year_from
+        month_from = raw_month_from
+        year_to = raw_year_to
+        month_to = raw_month_to
+        if explicit_date_apply or request.session.get('crm_filter_mode') != 'active_only':
+            if has_url_dates:
+                request.session['crm_filter_mode'] = 'dates'
+                request.session['crm_filter_dates'] = {
+                    'year_from': year_from,
+                    'month_from': month_from,
+                    'year_to': year_to,
+                    'month_to': month_to,
+                }
+            else:
+                request.session['crm_filter_mode'] = 'all'
+                request.session.pop('crm_filter_dates', None)
+    else:
+        saved_mode = request.session.get('crm_filter_mode', '')
+        if saved_mode == 'active_only':
+            active_only = True
+            year_from = month_from = year_to = month_to = ''
+        elif saved_mode == 'dates':
+            active_only = False
+            saved_dates = request.session.get('crm_filter_dates') or {}
+            year_from = str(saved_dates.get('year_from', '') or '').strip()
+            month_from = str(saved_dates.get('month_from', '') or '').strip()
+            year_to = str(saved_dates.get('year_to', '') or '').strip()
+            month_to = str(saved_dates.get('month_to', '') or '').strip()
+        else:
+            active_only = False
+            year_from = month_from = year_to = month_to = ''
         
     # -------------------------------------------------------------
     # CONTROL DE SEDE (MULTI-SUCURSAL)
