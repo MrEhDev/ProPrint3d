@@ -2485,6 +2485,68 @@ class PerformanceAndDropzoneTestCase(TestCase):
         Category.objects.create(name='Categoría Nueva Cache')
         self.assertIsNone(cache.get('proprint3d:all_categories'))
 
+    def test_kanban_buttons_per_status_and_no_auto_shipped_checkbox(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        statuses = ['Presupuestado', 'En proceso', 'Realizado', 'Enviado', 'Entregado']
+        for st in statuses:
+            kwargs = {
+                'client_name': f'Cliente {st}',
+                'client_phone': '612345678',
+                'order_date': datetime.date.today(),
+                'status': st,
+                'price': Decimal('20.00'),
+                'branch': self.branch,
+            }
+            if st == 'Realizado':
+                kwargs['shipping_label'] = SimpleUploadedFile('etiqueta_qr.png', b'png-bytes', content_type='image/png')
+            if st == 'Enviado':
+                kwargs['shipping'] = 'Inpost'
+                kwargs['platform'] = 'Wallapop'
+                kwargs['tracking_number'] = '77594481'
+            o = Order.objects.create(**kwargs)
+            OrderItem.objects.create(order=o, description=f'Pieza {st}', quantity=1, price=Decimal('20.00'), status=st)
+
+        self.client.force_login(self.staff)
+        resp = self.client.get('/crm/?active_only=1')
+        self.assertEqual(resp.status_code, 200)
+        html = resp.content.decode('utf-8')
+
+        # 1. El modal de tracking ya no tiene checkbox de marcar como enviado
+        self.assertNotIn('quick-ship-mark-as-shipped', html)
+        self.assertIn('mark_as_shipped: false', html)
+
+        # 2. Botones exactos por cada columna Kanban
+        kanban_html = html.split('class="flex overflow-x-auto gap-4 pb-4 kanban-board"')[1].split('id="metrics-computed-count-label"')[0]
+        col_pres = kanban_html.split('<!-- Columna Kanban: Presupuestado -->')[1].split('<!-- Columna Kanban: En proceso -->')[0]
+        self.assertIn('Fabricar', col_pres)
+        self.assertIn('Mover', col_pres)
+        self.assertIn('PDF', col_pres)
+
+        col_proc = kanban_html.split('<!-- Columna Kanban: En proceso -->')[1].split('<!-- Columna Kanban: Realizado -->')[0]
+        self.assertIn('Realizado', col_proc)
+        self.assertIn('Mover', col_proc)
+        self.assertNotIn('PDF', col_proc)
+
+        col_real = kanban_html.split('<!-- Columna Kanban: Realizado -->')[1].split('<!-- Columna Kanban: Enviado -->')[0]
+        self.assertIn('Enviar', col_real)
+        self.assertIn('Mover', col_real)
+        self.assertIn('Etiqueta', col_real)
+        self.assertNotIn('PDF', col_real)
+
+        col_env = kanban_html.split('<!-- Columna Kanban: Enviado -->')[1].split('<!-- Columna Kanban: Entregado -->')[0]
+        self.assertIn('Cobrado', col_env)
+        self.assertIn('Mover', col_env)
+        self.assertIn('Detalles', col_env)
+        self.assertIn('Seguimiento', col_env)
+
+        col_ent = kanban_html.split('<!-- Columna Kanban: Entregado -->')[1]
+        self.assertIn('Cobrado', col_ent)
+        self.assertIn('Mover', col_ent)
+        self.assertIn('Detalles', col_ent)
+        self.assertNotIn('Seguimiento', col_ent)
+
+
 
 
 

@@ -743,13 +743,38 @@
                                     </span>
                                     {% endif %}
                                 </div>
-                                <div class="flex items-center gap-1.5">
-                                    {% if group.order.shipping_label %}
-                                    <a href="{% url 'order_shipping_label' group.order.id %}" target="_blank" onclick="event.stopPropagation()"
-                                        class="h-8 px-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 border border-emerald-300/80 font-bold text-xs flex items-center justify-center gap-1 transition active:scale-95 shadow-2xs"
-                                        title="Ver/Imprimir etiqueta de envío Wallapop/Vinted">
-                                        🏷️
-                                    </a>
+                                <div class="flex items-center gap-1.5 flex-wrap justify-end">
+                                    {% if status_name == 'Enviado' or status_name == 'Entregado' %}
+                                    <button type="button"
+                                        onclick="event.stopPropagation(); openPaymentModal({{ group.order.id }}, 'order_drag')"
+                                        class="h-8 px-2.5 rounded-lg text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-600 hover:text-white border border-emerald-300/80 dark:border-emerald-800 transition flex items-center gap-1 active:scale-95 shadow-2xs"
+                                        title="Marcar pedido como Cobrado">
+                                        <span>💰</span> Cobrado
+                                    </button>
+                                    {% endif %}
+                                    {% if status_name == 'Enviado' %}
+                                        {% if group.order.correos_tracking_number %}
+                                        <a href="{{ group.order.correos_tracking_url }}" target="_blank" onclick="event.stopPropagation()"
+                                            class="h-8 px-2 rounded-lg bg-blue-50 dark:bg-blue-950/50 hover:bg-blue-100 text-blue-700 dark:text-blue-300 border border-blue-300/80 dark:border-blue-800 font-bold text-xs flex items-center gap-1 transition active:scale-95 shadow-2xs max-w-[120px] truncate"
+                                            title="Seguimiento {{ group.order.tracking_carrier_label|default:'Correos' }}: {{ group.order.correos_tracking_number }}">
+                                            <span>📦</span> <span class="truncate">Seguimiento</span>
+                                        </a>
+                                        {% if group.order.client_phone or group.order.client_contact %}
+                                        <button type="button"
+                                            onclick="event.stopPropagation(); sendTrackingWhatsApp({{ group.order.id }})"
+                                            class="h-8 w-8 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs flex items-center justify-center transition active:scale-95 shadow-2xs flex-shrink-0"
+                                            title="Enviar seguimiento por WhatsApp al cliente">
+                                            💬
+                                        </button>
+                                        {% endif %}
+                                        {% else %}
+                                        <button type="button"
+                                            onclick="event.stopPropagation(); openQuickShippingModal({{ group.order.id }})"
+                                            class="h-8 px-2 rounded-lg bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 text-blue-700 dark:text-blue-300 border border-dashed border-blue-300 dark:border-blue-700 font-bold text-xs flex items-center gap-1 transition active:scale-95 shadow-2xs"
+                                            title="Añadir número de seguimiento">
+                                            <span>📦</span> Seguimiento
+                                        </button>
+                                        {% endif %}
                                     {% endif %}
                                     <button type="button"
                                         onclick="event.stopPropagation(); openMobileMoveModal('order', {{ group.order.id }}, '{{ status_name|escapejs }}', '{{ group.order.client_name|escapejs }}')"
@@ -1032,73 +1057,89 @@
                             </div>
                         </div>
 
-                        <!-- Barra Táctil Móvil de Acciones Cómodas del Pedido -->
+                        <!-- Barra Táctil Móvil de Acciones por Fase en Kanban -->
                         <div class="pt-3 border-t border-gray-100 dark:border-gray-800 mt-3 space-y-2 select-none">
-                            <!-- Fila 1: Botones Principales de Flujo (Retroceder / Avanzar / Mover) -->
+                            {% if status_name == 'Presupuestado' %}
                             <div class="flex items-center gap-1.5 sm:gap-2">
-                                {% if status_name != 'Presupuestado' %}
                                 <button type="button"
-                                    onclick="event.stopPropagation(); quickStepOrder({{ group.order.id }}, '{{ status_name|escapejs }}', -1)"
-                                    class="h-10 w-10 flex-shrink-0 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 font-black text-base flex items-center justify-center transition active:scale-95 border border-gray-200 dark:border-gray-700 shadow-2xs"
-                                    title="Retroceder a fase anterior">
-                                    ◀
-                                </button>
-                                {% endif %}
-
-                                {% if status_name != 'Cobrado' %}
-                                <button type="button"
-                                    onclick="event.stopPropagation(); quickStepOrder({{ group.order.id }}, '{{ status_name|escapejs }}', 1)"
+                                    onclick="event.stopPropagation(); quickStepOrder({{ group.order.id }}, 'Presupuestado', 1)"
                                     class="flex-1 h-10 px-3 rounded-xl bg-primary hover:bg-secondary text-white font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 transition active:scale-95 shadow-sm"
-                                    title="Avanzar a siguiente fase">
-                                    <span>
-                                        {% if status_name == 'Presupuestado' %}⚙️ Fabricar
-                                        {% elif status_name == 'En proceso' %}✅ Realizado
-                                        {% elif status_name == 'Realizado' %}🚚 Enviar
-                                        {% elif status_name == 'Enviado' %}📦 Entregado
-                                        {% elif status_name == 'Entregado' %}💰 Cobrar
-                                        {% endif %}
-                                    </span>
+                                    title="Pasar a En proceso (Fabricar)">
+                                    <span>⚙️ Fabricar</span>
                                     <span class="font-black text-sm leading-none">➔</span>
                                 </button>
-                                {% endif %}
-
                                 <button type="button"
                                     onclick="event.stopPropagation(); openMobileMoveModal('order', {{ group.order.id }}, '{{ status_name|escapejs }}', '{{ group.order.client_name|escapejs }}')"
-                                    class="{% if status_name == 'Cobrado' %}w-full{% endif %} h-10 px-3 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 font-bold text-xs sm:text-sm flex items-center justify-center gap-1 transition active:scale-95 border border-gray-200 dark:border-gray-700 shadow-2xs"
+                                    class="h-10 px-3 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 font-bold text-xs sm:text-sm flex items-center justify-center gap-1 transition active:scale-95 border border-gray-200 dark:border-gray-700 shadow-2xs"
                                     title="Mover a cualquier fase">
                                     <span>🔄</span> Mover
                                 </button>
-                            </div>
-
-                            <!-- Fila 2: Accesos Directos Secundarios (Cobro / Editar / PDF) -->
-                            <div class="flex items-center justify-between gap-1.5">
-                                <button type="button"
-                                    onclick="event.stopPropagation(); openPaymentModal({{ group.order.id }})"
-                                    class="flex-1 h-9 px-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800/80 font-bold text-xs flex items-center justify-center gap-1 transition active:scale-95 shadow-2xs"
-                                    title="Gestionar Cobro o Paga y Señal">
-                                    <span>💳</span> Cobro
-                                </button>
-                                <button type="button"
-                                    onclick="event.stopPropagation(); openEditOrderModal({{ group.order.id }})"
-                                    class="h-9 px-3 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 text-gray-700 dark:text-gray-300 font-bold text-xs flex items-center justify-center gap-1 transition active:scale-95 border border-gray-200 dark:border-gray-700"
-                                    title="Editar pedido y piezas">
-                                    <span>✏️</span> Editar
-                                </button>
                                 <a href="{% url 'generate_order_quote_pdf' group.order.id %}{% if selected_branch_slug and selected_branch_slug != 'all' %}?branch={{ selected_branch_slug }}{% endif %}" target="_blank" onclick="event.stopPropagation()"
-                                    class="h-9 px-3 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 text-gray-700 dark:text-gray-300 font-bold text-xs flex items-center justify-center gap-1 transition active:scale-95 border border-gray-200 dark:border-gray-700 flex-shrink-0"
+                                    class="h-10 px-3 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 text-gray-700 dark:text-gray-300 font-bold text-xs sm:text-sm flex items-center justify-center gap-1 transition active:scale-95 border border-gray-200 dark:border-gray-700 flex-shrink-0"
                                     title="Descargar Presupuesto en PDF">
                                     <span>📄</span> PDF
                                 </a>
                             </div>
-
-                            <!-- Fila 3: Seguimiento activo / Etiqueta adjunta -->
-                            {% if group.order.correos_tracking_number or group.order.shipping_label %}
-                            <div class="flex items-center justify-between gap-1.5 pt-1 border-t border-gray-100/80 dark:border-gray-800/80">
+                            {% elif status_name == 'En proceso' %}
+                            <div class="flex items-center gap-1.5 sm:gap-2">
+                                <button type="button"
+                                    onclick="event.stopPropagation(); quickStepOrder({{ group.order.id }}, 'En proceso', 1)"
+                                    class="flex-1 h-10 px-3 rounded-xl bg-primary hover:bg-secondary text-white font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 transition active:scale-95 shadow-sm"
+                                    title="Marcar como Realizado">
+                                    <span>✅ Realizado</span>
+                                    <span class="font-black text-sm leading-none">➔</span>
+                                </button>
+                                <button type="button"
+                                    onclick="event.stopPropagation(); openMobileMoveModal('order', {{ group.order.id }}, '{{ status_name|escapejs }}', '{{ group.order.client_name|escapejs }}')"
+                                    class="h-10 px-3 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 font-bold text-xs sm:text-sm flex items-center justify-center gap-1 transition active:scale-95 border border-gray-200 dark:border-gray-700 shadow-2xs"
+                                    title="Mover a cualquier fase">
+                                    <span>🔄</span> Mover
+                                </button>
+                            </div>
+                            {% elif status_name == 'Realizado' %}
+                            <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                                <button type="button"
+                                    onclick="event.stopPropagation(); quickStepOrder({{ group.order.id }}, 'Realizado', 1)"
+                                    class="flex-1 h-10 px-3 rounded-xl bg-primary hover:bg-secondary text-white font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 transition active:scale-95 shadow-sm"
+                                    title="Pasar a Enviado">
+                                    <span>🚚 Enviar</span>
+                                    <span class="font-black text-sm leading-none">➔</span>
+                                </button>
+                                <button type="button"
+                                    onclick="event.stopPropagation(); openMobileMoveModal('order', {{ group.order.id }}, '{{ status_name|escapejs }}', '{{ group.order.client_name|escapejs }}')"
+                                    class="h-10 px-3 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 font-bold text-xs sm:text-sm flex items-center justify-center gap-1 transition active:scale-95 border border-gray-200 dark:border-gray-700 shadow-2xs"
+                                    title="Mover a cualquier fase">
+                                    <span>🔄</span> Mover
+                                </button>
+                                {% if group.order.shipping_label %}
+                                <a href="{% url 'order_shipping_label' group.order.id %}" target="_blank" onclick="event.stopPropagation()"
+                                    class="h-10 px-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800/80 font-bold text-xs sm:text-sm flex items-center justify-center gap-1 transition active:scale-95 shadow-2xs flex-shrink-0"
+                                    title="Abrir etiqueta de envío Wallapop/Vinted">
+                                    <span>🏷️</span> Etiqueta
+                                </a>
+                                {% endif %}
+                            </div>
+                            {% elif status_name == 'Enviado' %}
+                            <div class="flex items-center gap-1.5 sm:gap-2">
+                                <button type="button"
+                                    onclick="event.stopPropagation(); openPaymentModal({{ group.order.id }}, 'order_drag')"
+                                    class="flex-1 h-10 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 transition active:scale-95 shadow-sm"
+                                    title="Registrar cobro y marcar como Cobrado">
+                                    <span>💰 Cobrado</span>
+                                </button>
+                                <button type="button"
+                                    onclick="event.stopPropagation(); openMobileMoveModal('order', {{ group.order.id }}, '{{ status_name|escapejs }}', '{{ group.order.client_name|escapejs }}')"
+                                    class="h-10 px-3 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 font-bold text-xs sm:text-sm flex items-center justify-center gap-1 transition active:scale-95 border border-gray-200 dark:border-gray-700 shadow-2xs"
+                                    title="Mover a cualquier fase">
+                                    <span>🔄</span> Mover
+                                </button>
+                            </div>
+                            <div class="flex items-center gap-1.5">
                                 {% if group.order.correos_tracking_number %}
                                 <a href="{{ group.order.correos_tracking_url }}" target="_blank" onclick="event.stopPropagation()"
-                                    class="flex-1 h-9 px-2 rounded-xl bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 text-blue-800 dark:text-blue-300 border border-blue-300 dark:border-blue-800/80 font-bold text-xs flex items-center justify-center gap-1 transition active:scale-95 truncate shadow-2xs"
+                                    class="flex-1 h-9 px-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 text-blue-800 dark:text-blue-300 border border-blue-300 dark:border-blue-800/80 font-bold text-xs flex items-center justify-center gap-1 transition active:scale-95 truncate shadow-2xs"
                                     title="Localizador oficial de {{ group.order.tracking_carrier_label|default:'Correos' }}: {{ group.order.correos_tracking_number }}">
-                                    <span>📦</span> <span class="truncate">{{ group.order.correos_tracking_number }}</span>
+                                    <span>📦</span> <span class="truncate">Seguimiento ({{ group.order.correos_tracking_number }})</span>
                                 </a>
                                 {% if group.order.client_phone or group.order.client_contact %}
                                 <button type="button"
@@ -1108,14 +1149,38 @@
                                     💬
                                 </button>
                                 {% endif %}
+                                {% else %}
+                                <button type="button"
+                                    onclick="event.stopPropagation(); openQuickShippingModal({{ group.order.id }})"
+                                    class="flex-1 h-9 px-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 text-blue-700 dark:text-blue-300 border border-dashed border-blue-300 dark:border-blue-700 font-bold text-xs flex items-center justify-center gap-1 transition active:scale-95"
+                                    title="Añadir o ver seguimiento">
+                                    <span>📦</span> Seguimiento
+                                </button>
                                 {% endif %}
-                                {% if group.order.shipping_label %}
-                                <a href="{% url 'order_shipping_label' group.order.id %}" target="_blank" onclick="event.stopPropagation()"
-                                    class="h-9 px-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800/80 font-bold text-xs flex items-center justify-center gap-1 transition active:scale-95 shadow-2xs flex-shrink-0"
-                                    title="Abrir etiqueta de envío Wallapop/Vinted">
-                                    <span>🏷️</span> Etiqueta
-                                </a>
-                                {% endif %}
+                            </div>
+                            {% elif status_name == 'Entregado' %}
+                            <div class="flex items-center gap-1.5 sm:gap-2">
+                                <button type="button"
+                                    onclick="event.stopPropagation(); openPaymentModal({{ group.order.id }}, 'order_drag')"
+                                    class="flex-1 h-10 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 transition active:scale-95 shadow-sm"
+                                    title="Registrar cobro y marcar como Cobrado">
+                                    <span>💰 Cobrado</span>
+                                </button>
+                                <button type="button"
+                                    onclick="event.stopPropagation(); openMobileMoveModal('order', {{ group.order.id }}, '{{ status_name|escapejs }}', '{{ group.order.client_name|escapejs }}')"
+                                    class="h-10 px-3 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 font-bold text-xs sm:text-sm flex items-center justify-center gap-1 transition active:scale-95 border border-gray-200 dark:border-gray-700 shadow-2xs"
+                                    title="Mover a cualquier fase">
+                                    <span>🔄</span> Mover
+                                </button>
+                            </div>
+                            {% else %}
+                            <div class="flex items-center gap-1.5 sm:gap-2">
+                                <button type="button"
+                                    onclick="event.stopPropagation(); openMobileMoveModal('order', {{ group.order.id }}, '{{ status_name|escapejs }}', '{{ group.order.client_name|escapejs }}')"
+                                    class="w-full h-10 px-3 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 font-bold text-xs sm:text-sm flex items-center justify-center gap-1 transition active:scale-95 border border-gray-200 dark:border-gray-700 shadow-2xs"
+                                    title="Mover a cualquier fase">
+                                    <span>🔄</span> Mover
+                                </button>
                             </div>
                             {% endif %}
                         </div>
@@ -2430,17 +2495,6 @@
                 <input type="file" id="quick-ship-label-file" accept=".pdf,.png,.jpg,.jpeg,.webp"
                     onchange="uploadOrderShippingLabel('quick', this)"
                     class="w-full text-xs file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-emerald-600 file:text-white hover:file:bg-emerald-700 cursor-pointer">
-            </div>
-
-            <!-- Checkbox Marcar como Enviado -->
-            <div class="p-3 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800/50">
-                <label class="inline-flex items-center gap-2 cursor-pointer select-none">
-                    <input type="checkbox" id="quick-ship-mark-as-shipped" checked
-                        class="w-4 h-4 rounded text-primary focus:ring-primary transition cursor-pointer">
-                    <span class="text-xs sm:text-sm font-bold text-blue-900 dark:text-blue-300">
-                        🚚 Marcar pedido y piezas como "Enviado" en el Kanban
-                    </span>
-                </label>
             </div>
 
             <!-- Botones de Acción -->
@@ -6389,7 +6443,6 @@
         const shippingMethod = document.getElementById('quick-ship-method') ? document.getElementById('quick-ship-method').value : '';
         const trackingNumber = document.getElementById('quick-ship-tracking-input').value.trim();
         const correosService = document.getElementById('quick-ship-service').value;
-        const markAsShipped = document.getElementById('quick-ship-mark-as-shipped').checked;
 
         fetch(`/crm/api/order/${orderId}/shipping/`, {
             method: 'POST',
@@ -6401,7 +6454,7 @@
                 shipping: shippingMethod,
                 correos_tracking_number: trackingNumber,
                 correos_service: correosService,
-                mark_as_shipped: markAsShipped
+                mark_as_shipped: false
             })
         })
         .then(res => res.json())
