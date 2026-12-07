@@ -5,6 +5,8 @@ from django.dispatch import receiver
 from django.utils.text import slugify
 from django.core.files.base import ContentFile
 import io
+import re
+from urllib.parse import quote
 from PIL import Image
 
 def compress_image_field(image_field, max_width=1200, quality=80):
@@ -1039,11 +1041,56 @@ class Order(models.Model):
         return decimal.Decimal('0.00')
 
     @property
-    def correos_tracking_url(self):
-        """Genera el enlace directo al localizador web oficial de Correos."""
-        if not self.tracking_number:
+    def tracking_carrier(self):
+        """Identifica el transportista de seguimiento ('inpost', 'correos' o 'other')."""
+        code = (self.tracking_number or '').strip()
+        if not code:
+            return ''
+        lower_code = code.lower()
+        if lower_code.startswith(('http://', 'https://')):
+            if 'inpost.' in lower_code or 'mondialrelay' in lower_code:
+                return 'inpost'
+            if 'correos.' in lower_code:
+                return 'correos'
+            return 'other'
+        ship_lower = (self.shipping or '').strip().lower()
+        if 'inpost' in ship_lower:
+            return 'inpost'
+        if 'correos' not in ship_lower and re.fullmatch(r'\d{6,15}', code):
+            return 'inpost'
+        return 'correos'
+
+    @property
+    def tracking_carrier_label(self):
+        carrier = self.tracking_carrier
+        if carrier == 'inpost':
+            return 'InPost'
+        if carrier == 'correos':
+            return 'Correos'
+        if carrier == 'other':
+            return 'Envío'
+        return ''
+
+    @property
+    def tracking_url(self):
+        """Genera el enlace directo al localizador oficial de Correos o InPost."""
+        code = (self.tracking_number or '').strip()
+        if not code:
             return None
-        return f"https://www.correos.es/es/es/herramientas/localizador/envios/detalle?tracking-number={self.tracking_number.strip()}"
+        if code.lower().startswith(('http://', 'https://')):
+            return code
+        if self.tracking_carrier == 'inpost':
+            plat_lower = (self.platform or '').strip().lower()
+            encoded = quote(code, safe='')
+            if 'wallapop' in plat_lower:
+                return f"https://www.inpost.es/segimiento-de-paquete/?ens=M1WALLAP34&exp={encoded}&language=ES"
+            return f"https://www.inpost.es/segimiento-de-paquete/?exp={encoded}&language=ES"
+        return f"https://www.correos.es/es/es/herramientas/localizador/envios/detalle?tracking-number={quote(code, safe='')}"
+
+    @property
+    def correos_tracking_url(self):
+        """Alias compatible hacia atrás que devuelve el enlace oficial según transportista (Correos o InPost)."""
+        return self.tracking_url
 
     @property
     def shipping_label_name(self):

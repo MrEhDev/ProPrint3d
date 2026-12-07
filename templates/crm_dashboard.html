@@ -652,11 +652,6 @@
                                     {% endif %}
                                 </div>
                                 <div class="flex items-center gap-1.5">
-                                    <a href="{% url 'order_thermal_label' group.order.id %}" target="_blank" onclick="event.stopPropagation()"
-                                        class="h-8 w-8 rounded-lg bg-cyan-50 dark:bg-cyan-950/50 hover:bg-cyan-100 text-cyan-700 dark:text-cyan-300 border border-cyan-300/80 font-bold text-xs flex items-center justify-center transition active:scale-95 shadow-2xs"
-                                        title="Imprimir etiqueta térmica 58mm">
-                                        🖨️
-                                    </a>
                                     {% if group.order.shipping_label %}
                                     <a href="{% url 'order_shipping_label' group.order.id %}" target="_blank" onclick="event.stopPropagation()"
                                         class="h-8 px-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 border border-emerald-300/80 font-bold text-xs flex items-center justify-center gap-1 transition active:scale-95 shadow-2xs"
@@ -664,12 +659,6 @@
                                         🏷️
                                     </a>
                                     {% endif %}
-                                    <button type="button"
-                                        onclick="event.stopPropagation(); copyOrderShippingAddress({{ group.order.id }}, this, event)"
-                                        class="h-8 w-8 rounded-lg bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 text-gray-700 dark:text-gray-300 font-bold text-xs flex items-center justify-center transition active:scale-95 border border-gray-200 dark:border-gray-700"
-                                        title="Copiar dirección para Correos">
-                                        📋
-                                    </button>
                                     <button type="button"
                                         onclick="event.stopPropagation(); openMobileMoveModal('order', {{ group.order.id }}, '{{ status_name|escapejs }}', '{{ group.order.client_name|escapejs }}')"
                                         class="h-8 px-2.5 rounded-lg text-xs font-bold text-primary bg-primary/10 hover:bg-primary hover:text-white transition flex items-center gap-1 active:scale-95 shadow-2xs"
@@ -1010,40 +999,23 @@
                                 </a>
                             </div>
 
-                            <!-- Fila 3: Logística Correos (Etiqueta Térmica 58mm / Copiar Dirección / Tracking) -->
+                            <!-- Fila 3: Seguimiento activo / Etiqueta adjunta -->
+                            {% if group.order.correos_tracking_number or group.order.shipping_label %}
                             <div class="flex items-center justify-between gap-1.5 pt-1 border-t border-gray-100/80 dark:border-gray-800/80">
-                                <a href="{% url 'order_thermal_label' group.order.id %}" target="_blank" onclick="event.stopPropagation()"
-                                    class="h-9 px-2.5 rounded-xl bg-cyan-50 dark:bg-cyan-950/40 hover:bg-cyan-100 text-cyan-800 dark:text-cyan-300 border border-cyan-300 dark:border-cyan-800/80 font-bold text-xs flex items-center justify-center gap-1 transition active:scale-95 shadow-2xs"
-                                    title="Imprimir etiqueta en rollo continuo térmico de 58mm con QR a proprint3d.shop y datos de remitente y destinatario">
-                                    <span>🖨️</span> 58mm
-                                </a>
-                                <button type="button"
-                                    onclick="event.stopPropagation(); copyOrderShippingAddress({{ group.order.id }}, this, event)"
-                                    class="h-9 px-2.5 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 text-gray-700 dark:text-gray-300 font-bold text-xs flex items-center justify-center gap-1 transition active:scale-95 border border-gray-200 dark:border-gray-700"
-                                    title="Copiar nombre y dirección formateados en 1 clic para pegar en Correos">
-                                    <span>📋</span> Copiar Dir.
-                                </button>
                                 {% if group.order.correos_tracking_number %}
                                 <a href="{{ group.order.correos_tracking_url }}" target="_blank" onclick="event.stopPropagation()"
                                     class="flex-1 h-9 px-2 rounded-xl bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 text-blue-800 dark:text-blue-300 border border-blue-300 dark:border-blue-800/80 font-bold text-xs flex items-center justify-center gap-1 transition active:scale-95 truncate shadow-2xs"
-                                    title="Localizador oficial de Correos: {{ group.order.correos_tracking_number }}">
+                                    title="Localizador oficial de {{ group.order.tracking_carrier_label|default:'Correos' }}: {{ group.order.correos_tracking_number }}">
                                     <span>📦</span> <span class="truncate">{{ group.order.correos_tracking_number }}</span>
                                 </a>
-                                {% if group.order.client_contact %}
+                                {% if group.order.client_phone or group.order.client_contact %}
                                 <button type="button"
                                     onclick="event.stopPropagation(); sendTrackingWhatsApp({{ group.order.id }})"
                                     class="h-9 w-9 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs flex items-center justify-center transition active:scale-95 shadow-2xs flex-shrink-0"
-                                    title="Enviar seguimiento de Correos por WhatsApp al cliente">
+                                    title="Enviar seguimiento de {{ group.order.tracking_carrier_label|default:'envío' }} por WhatsApp al cliente">
                                     💬
                                 </button>
                                 {% endif %}
-                                {% else %}
-                                <button type="button"
-                                    onclick="event.stopPropagation(); openQuickShippingModal({{ group.order.id }})"
-                                    class="flex-1 h-9 px-2.5 rounded-xl bg-gray-50 dark:bg-gray-800/80 hover:bg-gray-100 text-gray-600 dark:text-gray-300 border border-dashed border-gray-300 dark:border-gray-700 font-medium text-xs flex items-center justify-center gap-1 transition active:scale-95"
-                                    title="Añadir número de seguimiento de Correos">
-                                    <span>🚚</span> + Tracking
-                                </button>
                                 {% endif %}
                                 {% if group.order.shipping_label %}
                                 <a href="{% url 'order_shipping_label' group.order.id %}" target="_blank" onclick="event.stopPropagation()"
@@ -1053,6 +1025,7 @@
                                 </a>
                                 {% endif %}
                             </div>
+                            {% endif %}
                         </div>
                     
                             {% if status_name == 'Enviado' or status_name == 'Entregado' or status_name == 'Cobrado' %}
@@ -1627,7 +1600,7 @@
                                 {% if order.correos_tracking_number %}
                                 <a href="{{ order.correos_tracking_url }}" target="_blank"
                                     class="px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-900/40 text-blue-800 dark:text-blue-300 text-[11px] font-bold hover:bg-blue-200 transition"
-                                    title="Localizador Correos: {{ order.correos_tracking_number }}">
+                                    title="Localizador {{ order.tracking_carrier_label|default:'Correos' }}: {{ order.correos_tracking_number }}">
                                     📦 {{ order.correos_tracking_number }}
                                 </a>
                                 {% endif %}
@@ -1921,6 +1894,37 @@
 
         <!-- Contenido Desplazable del Modal -->
         <div class="p-5 sm:p-6 overflow-y-auto space-y-6">
+
+            <!-- BARRA RÁPIDA DE LOGÍSTICA Y TRACKING -->
+            <div class="flex items-center justify-between gap-2 flex-wrap p-3 rounded-xl bg-cyan-50/60 dark:bg-cyan-950/20 border border-cyan-200/80 dark:border-cyan-800/50">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <a id="sm-modal-tracking-link" href="#" target="_blank" rel="noopener noreferrer"
+                        class="hidden h-9 px-3 rounded-xl bg-blue-100 dark:bg-blue-900/50 hover:bg-blue-200 text-blue-800 dark:text-blue-200 border border-blue-300 dark:border-blue-700 font-bold text-xs inline-flex items-center gap-1.5 transition shadow-2xs">
+                        <span>📦</span> <span id="sm-modal-tracking-link-text">Ver seguimiento</span>
+                    </a>
+                    <button type="button" id="sm-modal-tracking-wa-btn" onclick="if (currentSummaryOrderId) sendTrackingWhatsApp(currentSummaryOrderId)"
+                        class="hidden h-9 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs inline-flex items-center gap-1.5 transition shadow-2xs cursor-pointer"
+                        title="Enviar enlace de seguimiento por WhatsApp al cliente">
+                        <span>💬</span> Enviar Seguimiento WA
+                    </button>
+                    <button type="button" id="sm-modal-quick-tracking-btn" onclick="openQuickShippingFromSummary()"
+                        class="h-9 px-3 rounded-xl bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-700 font-bold text-xs inline-flex items-center gap-1.5 transition shadow-2xs cursor-pointer">
+                        <span>🚚</span> + Tracking
+                    </button>
+                </div>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <a id="sm-modal-thermal-label-btn" href="#" target="_blank"
+                        class="h-9 px-3 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-bold text-xs inline-flex items-center gap-1.5 transition shadow-2xs"
+                        title="Imprimir etiqueta térmica 58mm">
+                        <span>🖨️</span> 58mm
+                    </a>
+                    <button type="button" id="sm-modal-copy-addr-btn" onclick="if (currentSummaryOrderId) copyOrderShippingAddress(currentSummaryOrderId, this, event)"
+                        class="h-9 px-3 rounded-xl bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-700 font-bold text-xs inline-flex items-center gap-1.5 transition shadow-2xs cursor-pointer"
+                        title="Copiar nombre y dirección formateados">
+                        <span>📋</span> Copiar Dir.
+                    </button>
+                </div>
+            </div>
             
             <!-- SECCIÓN: RESUMEN GLOBAL Y RENTABILIDAD (7 KPIS) -->
             <div>
@@ -2247,17 +2251,17 @@
 </div>
 
 <!-- ========================================== -->
-<!-- MODAL RÁPIDO: LOGÍSTICA & TRACKING CORREOS -->
+<!-- MODAL RÁPIDO: LOGÍSTICA & TRACKING CORREOS / INPOST -->
 <!-- ========================================== -->
 <div id="quick-shipping-modal"
-    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm hidden">
+    class="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm hidden">
     <div class="bg-white dark:bg-dark border border-gray-200 dark:border-gray-800 rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl relative my-8">
         <div class="flex items-center justify-between pb-3 border-b border-gray-200 dark:border-gray-800">
             <div class="flex items-center gap-2">
                 <span class="text-xl">🚚</span>
                 <div>
                     <h3 class="text-lg font-black text-gray-900 dark:text-white flex items-center gap-2">
-                        Envío Correos <span id="quick-ship-order-id" class="text-primary font-black">#0</span>
+                        Logística y Tracking <span id="quick-ship-order-id" class="text-primary font-black">#0</span>
                     </h3>
                     <p id="quick-ship-client-name" class="text-xs text-gray-500 dark:text-gray-400 font-semibold truncate max-w-[260px]">Cliente</p>
                 </div>
@@ -2271,8 +2275,20 @@
         <form id="quick-shipping-form" onsubmit="submitQuickShipping(event)" class="mt-4 space-y-4">
             <input type="hidden" id="quick-ship-order-id-input" value="">
 
-            <!-- Servicio Correos -->
+            <!-- Método de Envío / Transportista -->
             <div>
+                <label class="block text-xs font-black text-gray-700 dark:text-gray-300 mb-1">Método de Envío / Transportista</label>
+                <select id="quick-ship-method" onchange="onQuickShipMethodChange()"
+                    class="w-full text-sm p-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white font-bold">
+                    <option value="">Automático / Sin especificar</option>
+                    {% for code, label in shipping_choices %}
+                    <option value="{{ code }}">{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Servicio Correos -->
+            <div id="quick-ship-correos-service-group">
                 <label class="block text-xs font-black text-gray-700 dark:text-gray-300 mb-1">Servicio de Correos</label>
                 <select id="quick-ship-service" onchange="onQuickShipServiceChange()"
                     class="w-full text-sm p-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white font-bold">
@@ -2286,10 +2302,17 @@
 
             <!-- Número de Seguimiento -->
             <div>
-                <label class="block text-xs font-black text-gray-700 dark:text-gray-300 mb-1">Número de Seguimiento / Localizador</label>
-                <input type="text" id="quick-ship-tracking-input" placeholder="Ej. PK012345678ES" autofocus
+                <div class="flex items-center justify-between gap-2 mb-1">
+                    <label class="block text-xs font-black text-gray-700 dark:text-gray-300">Número de Seguimiento / Localizador</label>
+                    <a id="quick-ship-tracking-preview-link" href="#" target="_blank" rel="noopener noreferrer"
+                        class="hidden text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:underline">
+                        🔗 Probar localizador
+                    </a>
+                </div>
+                <input type="text" id="quick-ship-tracking-input" placeholder="Ej. PK012345678ES o 77594481" autofocus
+                    oninput="updateQuickShipTrackingPreview()"
                     class="w-full text-base sm:text-sm p-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white font-mono font-bold uppercase focus:ring-2 focus:ring-primary/20 focus:border-primary">
-                <p id="quick-ship-tracking-hint" class="text-[11px] text-gray-500 dark:text-gray-400 mt-1">Se generará enlace oficial directo al localizador de Correos.</p>
+                <p id="quick-ship-tracking-hint" class="text-[11px] text-gray-500 dark:text-gray-400 mt-1">Se generará enlace oficial directo al localizador de Correos o InPost.</p>
             </div>
 
             <!-- Etiqueta de Envío Wallapop / Vinted -->
@@ -2467,6 +2490,7 @@
                         <label
                             class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Plataforma</label>
                         <select id="edit-order-platform"
+                            onchange="onEditOrderTrackingParamsChange()"
                             class="w-full text-sm p-2.5 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white font-medium focus:ring-2 focus:ring-primary/20 focus:border-primary">
                             <option value="">Selecciona plataforma...</option>
                             {% for code, label in platform_choices %}
@@ -2478,6 +2502,8 @@
                         <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Método de
                             Envío</label>
                         <select id="edit-order-shipping"
+                            onchange="onEditOrderTrackingParamsChange()"
+                            class="w-full text-sm p-2.5 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white font-medium focus:ring-2 focus:ring-primary/20 focus:border-primary">
                             class="w-full text-sm p-2.5 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white font-medium focus:ring-2 focus:ring-primary/20 focus:border-primary">
                             <option value="">Selecciona envío...</option>
                             {% for code, label in shipping_choices %}
@@ -2616,15 +2642,15 @@
                         <!-- Tracking y Enlaces directos -->
                         <div class="pt-2 border-t border-cyan-200/60 dark:border-cyan-800/60 grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-end">
                             <div>
-                                <label class="block text-[11px] font-bold text-gray-600 dark:text-gray-300 mb-1">Nº Seguimiento Correos (Tracking)</label>
-                                <input type="text" id="edit-order-correos-tracking" placeholder="Ej. PK012345678ES"
+                                <label class="block text-[11px] font-bold text-gray-600 dark:text-gray-300 mb-1">Nº Seguimiento (Correos / InPost)</label>
+                                <input type="text" id="edit-order-correos-tracking" placeholder="Ej. PK012345678ES o 77594481"
                                     class="w-full text-xs sm:text-sm p-2 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white font-mono uppercase font-bold"
                                     oninput="updateEditTrackingLink(this.value)">
                             </div>
                             <div class="flex items-center gap-2">
                                 <a id="edit-order-tracking-link" href="#" target="_blank"
                                     class="flex-1 h-9 px-3 rounded-lg bg-blue-100 hover:bg-blue-200 dark:bg-blue-900/40 text-blue-800 dark:text-blue-300 text-xs font-bold flex items-center justify-center gap-1 transition opacity-50 pointer-events-none">
-                                    <span>📦</span> Localizador Correos
+                                    <span>📦</span> Localizador
                                 </a>
                                 <a id="edit-order-label-link" href="#" target="_blank"
                                     class="h-9 px-3.5 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-black flex items-center justify-center gap-1 transition shadow-sm flex-shrink-0"
@@ -4104,6 +4130,36 @@
             }
         }
 
+        const trackInfo = resolveOrderTrackingInfo(order.correosTrackingNumber, order.shipping, order.platform);
+        const smTrackLink = document.getElementById('sm-modal-tracking-link');
+        const smTrackLinkText = document.getElementById('sm-modal-tracking-link-text');
+        const smTrackWaBtn = document.getElementById('sm-modal-tracking-wa-btn');
+        const smQuickTrackBtn = document.getElementById('sm-modal-quick-tracking-btn');
+        const smThermalBtn = document.getElementById('sm-modal-thermal-label-btn');
+
+        if (smThermalBtn) {
+            smThermalBtn.href = `/crm/order/${order.id}/thermal-label/`;
+        }
+        if (smTrackLink && smTrackLinkText) {
+            if (trackInfo.url) {
+                smTrackLink.href = trackInfo.url;
+                smTrackLinkText.textContent = `${trackInfo.label}: ${(order.correosTrackingNumber || '').trim()}`;
+                smTrackLink.classList.remove('hidden');
+            } else {
+                smTrackLink.href = '#';
+                smTrackLink.classList.add('hidden');
+            }
+        }
+        if (smTrackWaBtn) {
+            const hasPhoneOrContact = Boolean(order.whatsappPhone || order.clientPhone || order.clientContact);
+            smTrackWaBtn.classList.toggle('hidden', !(trackInfo.url && hasPhoneOrContact));
+        }
+        if (smQuickTrackBtn) {
+            smQuickTrackBtn.innerHTML = trackInfo.url
+                ? '<span>✏️</span> Editar Tracking'
+                : '<span>🚚</span> + Tracking';
+        }
+
         const isShippedOrDone = ['Enviado', 'Entregado', 'Cobrado'].includes(order.status);
         if (order.deadline && !isShippedOrDone) {
             if (elDeadline) elDeadline.textContent = order.deadline;
@@ -4370,8 +4426,10 @@
             const trackingNum = (order.correosTrackingNumber || '').trim();
             const shippingMethod = (order.shipping || '').trim();
             if (trackingNum) {
-                const trackingUrl = order.correosTrackingUrl || `https://www.correos.es/es/es/herramientas/localizador/envios/detalle?tracking-number=${encodeURIComponent(trackingNum)}`;
-                return `${greeting}\nTu pedido de ProPrint3D ya ha sido enviado${shippingMethod ? ` mediante ${shippingMethod}` : ''}.\n\n📦 *Número de Seguimiento:* ${trackingNum}\n🌐 *Localizador:* ${trackingUrl}\n\n¡Muchas gracias por confiar en nosotros! 🚀`;
+                const trackInfo = resolveOrderTrackingInfo(trackingNum, shippingMethod, order.platform);
+                const trackingUrl = order.correosTrackingUrl || trackInfo.url;
+                const carrierLabel = trackInfo.label || shippingMethod || 'Correos';
+                return `${greeting}\nTu pedido de ProPrint3D ya ha sido enviado mediante ${carrierLabel}.\n\n📦 *Número de Seguimiento:* ${trackingNum}\n🌐 *Localizador:* ${trackingUrl}\n\n¡Muchas gracias por confiar en nosotros! 🚀`;
             }
             return `${greeting}\nTe confirmamos que tu pedido ya ha salido enviado${shippingMethod ? ` por ${shippingMethod}` : ''}. 📦🚀\n\n¡Esperamos que te llegue muy pronto!`;
         }
@@ -5926,38 +5984,58 @@
         });
     }
 
-    // Enviar tracking oficial de Correos al cliente por WhatsApp
+    function resolveOrderTrackingInfo(trackingNumber, shippingMethod, platform) {
+        const code = (trackingNumber || '').trim();
+        if (!code) {
+            return { carrier: '', label: '', url: '' };
+        }
+        const lowerCode = code.toLowerCase();
+        if (lowerCode.startsWith('http://') || lowerCode.startsWith('https://')) {
+            if (lowerCode.includes('inpost.') || lowerCode.includes('mondialrelay')) {
+                return { carrier: 'inpost', label: 'InPost', url: code };
+            }
+            if (lowerCode.includes('correos.')) {
+                return { carrier: 'correos', label: 'Correos', url: code };
+            }
+            return { carrier: 'other', label: 'Seguimiento', url: code };
+        }
+        const shipLower = (shippingMethod || '').trim().toLowerCase();
+        const platLower = (platform || '').trim().toLowerCase();
+        const isAllDigits = /^\d{6,15}$/.test(code);
+        const isInpost = shipLower.includes('inpost') || (!shipLower.includes('correos') && isAllDigits);
+
+        if (isInpost) {
+            const encoded = encodeURIComponent(code);
+            const url = platLower.includes('wallapop')
+                ? `https://www.inpost.es/segimiento-de-paquete/?ens=M1WALLAP34&exp=${encoded}&language=ES`
+                : `https://www.inpost.es/segimiento-de-paquete/?exp=${encoded}&language=ES`;
+            return { carrier: 'inpost', label: 'InPost', url };
+        }
+
+        return {
+            carrier: 'correos',
+            label: 'Correos',
+            url: `https://www.correos.es/es/es/herramientas/localizador/envios/detalle?tracking-number=${encodeURIComponent(code)}`
+        };
+    }
+
+    function openQuickShippingFromSummary() {
+        if (currentSummaryOrderId) {
+            openQuickShippingModal(currentSummaryOrderId);
+        }
+    }
+
+    // Enviar tracking oficial (Correos o InPost) al cliente por WhatsApp
     function sendTrackingWhatsApp(orderId) {
         const order = allOrdersData[orderId];
         if (!order) return;
 
-        let phoneClean = order.whatsappPhone || '';
-        if (!phoneClean && order.clientContact) {
-            phoneClean = order.clientContact.replace(/[^\d+]/g, '');
-            if (phoneClean && !phoneClean.startsWith('+') && !phoneClean.startsWith('34') && phoneClean.length === 9) {
-                phoneClean = '34' + phoneClean;
-            }
-        }
+        let phoneClean = order.whatsappPhone || normalizeClientWaPhone(order.clientPhone || order.clientContact);
         if (!phoneClean) return;
 
         const trackingNum = (order.correosTrackingNumber || '').trim();
-        const trackingUrl = `https://www.correos.es/es/es/herramientas/localizador/envios/detalle?tracking-number=${encodeURIComponent(trackingNum)}`;
-        
-        let serviceDisplay = 'certificado';
-        const s = (order.correosService || '').toLowerCase();
-        if (s.includes('ordinar') || s.includes('sin_seguimiento') || s.includes('no_certificad')) {
-            serviceDisplay = 'carta ordinaria sin seguimiento';
-        } else if (s.includes('carta') || s.includes('certificad')) {
-            serviceDisplay = 'certificado';
-        } else if (s.includes('ligero')) {
-            serviceDisplay = 'paquete ligero';
-        } else if (s.includes('premium')) {
-            serviceDisplay = 'paquete premium';
-        } else if (s.includes('estandar') || s.includes('estándar')) {
-            serviceDisplay = 'paquete estándar';
-        } else if (order.correosService) {
-            serviceDisplay = order.correosService.replace(/_/g, ' ').toLowerCase();
-        }
+        const trackInfo = resolveOrderTrackingInfo(trackingNum, order.shipping, order.platform);
+        const trackingUrl = trackInfo.url || order.correosTrackingUrl || '';
 
         const firstName = getClientFirstName(order.clientName);
         const greeting = firstName ? `¡Hola ${firstName}! 👋` : '¡Hola! 👋';
@@ -5965,7 +6043,27 @@
         const globe = '🌐';
         const rocket = '🚀';
 
-        const msg = `${greeting}\nTe confirmamos que tu pedido de ProPrint3D ya ha sido enviado mediante Correos España (${serviceDisplay}).\n\n${pkg} *Número de Seguimiento:* ${trackingNum}\n${globe} *Localizador directo:* ${trackingUrl}\n\n¡Muchas gracias por confiar en nosotros! ${rocket}`;
+        let viaText = 'InPost';
+        if (trackInfo.carrier !== 'inpost') {
+            let serviceDisplay = 'certificado';
+            const s = (order.correosService || '').toLowerCase();
+            if (s.includes('ordinar') || s.includes('sin_seguimiento') || s.includes('no_certificad')) {
+                serviceDisplay = 'carta ordinaria sin seguimiento';
+            } else if (s.includes('carta') || s.includes('certificad')) {
+                serviceDisplay = 'certificado';
+            } else if (s.includes('ligero')) {
+                serviceDisplay = 'paquete ligero';
+            } else if (s.includes('premium')) {
+                serviceDisplay = 'paquete premium';
+            } else if (s.includes('estandar') || s.includes('estándar')) {
+                serviceDisplay = 'paquete estándar';
+            } else if (order.correosService) {
+                serviceDisplay = order.correosService.replace(/_/g, ' ').toLowerCase();
+            }
+            viaText = `Correos España (${serviceDisplay})`;
+        }
+
+        const msg = `${greeting}\nTe confirmamos que tu pedido de ProPrint3D ya ha sido enviado mediante ${viaText}.\n\n${pkg} *Número de Seguimiento:* ${trackingNum}\n${globe} *Localizador directo:* ${trackingUrl}\n\n¡Muchas gracias por confiar en nosotros! ${rocket}`;
 
         const waUrl = `https://api.whatsapp.com/send?phone=${phoneClean}&text=${encodeURIComponent(msg)}`;
         window.open(waUrl, '_blank');
@@ -5979,9 +6077,11 @@
         document.getElementById('quick-ship-order-id-input').value = orderId;
         document.getElementById('quick-ship-order-id').textContent = `#${orderId}`;
         document.getElementById('quick-ship-client-name').textContent = order.clientName;
+        const methodEl = document.getElementById('quick-ship-method');
+        if (methodEl) methodEl.value = order.shipping || '';
         document.getElementById('quick-ship-service').value = order.correosService || 'carta_certificada';
         document.getElementById('quick-ship-tracking-input').value = order.correosTrackingNumber || '';
-        onQuickShipServiceChange();
+        onQuickShipMethodChange();
 
         const labelBtn = document.getElementById('quick-ship-thermal-label-btn');
         if (labelBtn) labelBtn.href = `/crm/order/${orderId}/thermal-label/?autoprint=1`;
@@ -6079,18 +6179,59 @@
         }
     }
 
+    function updateQuickShipTrackingPreview() {
+        const orderId = document.getElementById('quick-ship-order-id-input')?.value;
+        const order = orderId ? allOrdersData[orderId] : null;
+        const methodVal = document.getElementById('quick-ship-method')?.value || '';
+        const trackingVal = document.getElementById('quick-ship-tracking-input')?.value.trim() || '';
+        const previewLink = document.getElementById('quick-ship-tracking-preview-link');
+        if (!previewLink) return;
+
+        const info = resolveOrderTrackingInfo(trackingVal, methodVal || order?.shipping || '', order?.platform || '');
+        if (info.url) {
+            previewLink.href = info.url;
+            previewLink.textContent = `🔗 Abrir en ${info.label}`;
+            previewLink.classList.remove('hidden');
+        } else {
+            previewLink.href = '#';
+            previewLink.classList.add('hidden');
+        }
+    }
+
+    function onQuickShipMethodChange() {
+        const methodEl = document.getElementById('quick-ship-method');
+        const servGroup = document.getElementById('quick-ship-correos-service-group');
+        const methodVal = (methodEl ? methodEl.value : '').trim().toLowerCase();
+        const isCorreosOrEmpty = (!methodVal || methodVal === 'correos');
+        if (servGroup) {
+            servGroup.classList.toggle('hidden', !isCorreosOrEmpty);
+        }
+        onQuickShipServiceChange();
+    }
+
     function onQuickShipServiceChange() {
+        const methodVal = (document.getElementById('quick-ship-method')?.value || '').trim().toLowerCase();
         const servEl = document.getElementById('quick-ship-service');
         const hintEl = document.getElementById('quick-ship-tracking-hint');
         const inputEl = document.getElementById('quick-ship-tracking-input');
-        if (!servEl || !hintEl) return;
-        if (servEl.value === 'carta_ordinaria') {
+        const orderId = document.getElementById('quick-ship-order-id-input')?.value;
+        const order = orderId ? allOrdersData[orderId] : null;
+        const isWallapop = (order?.platform || '').toLowerCase().includes('wallapop');
+
+        if (!hintEl) return;
+        if (methodVal === 'inpost') {
+            hintEl.textContent = isWallapop
+                ? 'Se generará enlace oficial directo de InPost (Wallapop).'
+                : 'Se generará enlace oficial directo al localizador de InPost.';
+            if (inputEl) inputEl.placeholder = 'Ej. 77594481';
+        } else if (servEl && servEl.value === 'carta_ordinaria' && (!methodVal || methodVal === 'correos')) {
             hintEl.textContent = 'Envío por carta ordinaria sin seguimiento (no requiere localizador).';
             if (inputEl) inputEl.placeholder = 'Opcional (carta ordinaria sin seguimiento)';
         } else {
-            hintEl.textContent = 'Se generará enlace oficial directo al localizador de Correos.';
-            if (inputEl) inputEl.placeholder = 'Ej. PK012345678ES';
+            hintEl.textContent = 'Se generará enlace oficial directo al localizador de Correos o InPost según el envío.';
+            if (inputEl) inputEl.placeholder = 'Ej. PK012345678ES o 77594481';
         }
+        updateQuickShipTrackingPreview();
     }
 
     function closeQuickShippingModal() {
@@ -6103,6 +6244,7 @@
         const orderId = document.getElementById('quick-ship-order-id-input').value;
         if (!orderId) return;
 
+        const shippingMethod = document.getElementById('quick-ship-method') ? document.getElementById('quick-ship-method').value : '';
         const trackingNumber = document.getElementById('quick-ship-tracking-input').value.trim();
         const correosService = document.getElementById('quick-ship-service').value;
         const markAsShipped = document.getElementById('quick-ship-mark-as-shipped').checked;
@@ -6114,6 +6256,7 @@
                 'X-CSRFToken': '{{ csrf_token }}'
             },
             body: JSON.stringify({
+                shipping: shippingMethod,
                 correos_tracking_number: trackingNumber,
                 correos_service: correosService,
                 mark_as_shipped: markAsShipped
@@ -6238,15 +6381,27 @@
         if (dropdown) dropdown.classList.add('hidden');
     }
 
+    function onEditOrderTrackingParamsChange() {
+        const trackingInput = document.getElementById('edit-order-correos-tracking');
+        updateEditTrackingLink(trackingInput ? trackingInput.value : '');
+    }
+
     function updateEditTrackingLink(tracking) {
         const link = document.getElementById('edit-order-tracking-link');
         if (!link) return;
         const clean = (tracking || '').trim();
-        if (clean) {
-            link.href = `https://www.correos.es/es/es/herramientas/localizador/envios/detalle?tracking-number=${encodeURIComponent(clean)}`;
+        const shippingVal = document.getElementById('edit-order-shipping')?.value || '';
+        const platformVal = document.getElementById('edit-order-platform')?.value || '';
+        const info = resolveOrderTrackingInfo(clean, shippingVal, platformVal);
+        if (info.url) {
+            link.href = info.url;
+            link.innerHTML = info.carrier === 'inpost'
+                ? '<span>📦</span> Localizador InPost'
+                : '<span>📦</span> Localizador Correos';
             link.classList.remove('opacity-50', 'pointer-events-none');
         } else {
             link.href = '#';
+            link.innerHTML = '<span>📦</span> Localizador';
             link.classList.add('opacity-50', 'pointer-events-none');
         }
     }

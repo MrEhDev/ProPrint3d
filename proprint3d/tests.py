@@ -2216,6 +2216,142 @@ class PhoneFormattingWhatsAppAndCrmActiveFilterTestCase(TestCase):
         self.assertIn("localStorage.setItem('crm_filter_active_only', '1')", crm_html)
 
 
+class InPostTrackingAndKanbanCleanupTestCase(TestCase):
+    """Tests para seguimiento InPost (Wallapop/general) y eliminación de botones extra en Kanban."""
+
+    def setUp(self):
+        self.staff = User.objects.create_user(
+            username='staff_inpost', password='secret', is_staff=True, is_superuser=True
+        )
+        self.branch, _ = Branch.objects.get_or_create(
+            slug='espana',
+            defaults={'name': 'España', 'is_main': True, 'is_active': True},
+        )
+
+    def test_inpost_and_correos_tracking_urls_on_order_model(self):
+        # 1. Wallapop + Inpost con código de 8 dígitos
+        wallapop_inpost = Order.objects.create(
+            client_name='Cliente Wallapop InPost',
+            client_phone='612345678',
+            order_date=datetime.date.today(),
+            platform='Wallapop',
+            shipping='Inpost',
+            tracking_number='77594481',
+            branch=self.branch,
+        )
+        self.assertEqual(wallapop_inpost.tracking_carrier, 'inpost')
+        self.assertEqual(wallapop_inpost.tracking_carrier_label, 'InPost')
+        expected_wallapop_url = 'https://www.inpost.es/segimiento-de-paquete/?ens=M1WALLAP34&exp=77594481&language=ES'
+        self.assertEqual(wallapop_inpost.tracking_url, expected_wallapop_url)
+        self.assertEqual(wallapop_inpost.correos_tracking_url, expected_wallapop_url)
+
+        # 2. Directo/Vinted + Inpost (sin ens=M1WALLAP34)
+        direct_inpost = Order.objects.create(
+            client_name='Cliente Directo InPost',
+            order_date=datetime.date.today(),
+            platform='Directo',
+            shipping='Inpost',
+            tracking_number='88112233',
+            branch=self.branch,
+        )
+        self.assertEqual(direct_inpost.tracking_carrier, 'inpost')
+        self.assertEqual(
+            direct_inpost.tracking_url,
+            'https://www.inpost.es/segimiento-de-paquete/?exp=88112233&language=ES',
+        )
+
+        # 3. Wallapop con envío sin especificar pero código numérico puro -> autodetecta InPost
+        auto_inpost = Order.objects.create(
+            client_name='Cliente Auto InPost',
+            order_date=datetime.date.today(),
+            platform='Wallapop Elyest',
+            shipping='',
+            tracking_number='77594481',
+            branch=self.branch,
+        )
+        self.assertEqual(auto_inpost.tracking_carrier, 'inpost')
+        self.assertEqual(auto_inpost.tracking_url, expected_wallapop_url)
+
+        # 4. Wallapop enviado por Correos -> sigue usando localizador de Correos
+        wallapop_correos = Order.objects.create(
+            client_name='Cliente Wallapop Correos',
+            order_date=datetime.date.today(),
+            platform='Wallapop',
+            shipping='Correos',
+            tracking_number='PK8MRM982118319R',
+            branch=self.branch,
+        )
+        self.assertEqual(wallapop_correos.tracking_carrier, 'correos')
+        self.assertEqual(wallapop_correos.tracking_carrier_label, 'Correos')
+        self.assertEqual(
+            wallapop_correos.tracking_url,
+            'https://www.correos.es/es/es/herramientas/localizador/envios/detalle?tracking-number=PK8MRM982118319R',
+        )
+
+    def test_api_update_order_shipping_supports_inpost_and_kanban_removes_buttons(self):
+        import json
+
+        order = Order.objects.create(
+            client_name='Comprador InPost CRM',
+            client_phone='655443322',
+            order_date=datetime.date.today(),
+            platform='Wallapop',
+            shipping='Correos',
+            status='Realizado',
+            branch=self.branch,
+        )
+        OrderItem.objects.create(order=order, description='Soporte Mando', quantity=1, price=Decimal('15.00'))
+
+        self.client.force_login(self.staff)
+        resp = self.client.post(
+            f'/crm/api/order/{order.id}/shipping/',
+            data=json.dumps({
+                'shipping': 'Inpost',
+                'correos_tracking_number': '77594481',
+                'mark_as_shipped': True,
+            }),
+            content_type='application/json',
+        )
+        self.assertEqual(resp.status_code, 200)
+        payload = resp.json()
+        self.assertTrue(payload['success'])
+        self.assertEqual(payload['shipping'], 'Inpost')
+        self.assertEqual(payload['tracking_carrier'], 'inpost')
+        self.assertEqual(
+            payload['correos_tracking_url'],
+            'https://www.inpost.es/segimiento-de-paquete/?ens=M1WALLAP34&exp=77594481&language=ES',
+        )
+
+        # Pedido sin tracking para confirmar que + Tracking / 58mm / Copiar Dir. ya no están en las tarjetas Kanban
+        order_no_track = Order.objects.create(
+            client_name='Sin Tracking Kanban',
+            client_phone='611223344',
+            order_date=datetime.date.today(),
+            platform='Directo',
+            shipping='Inpost',
+            status='Realizado',
+            branch=self.branch,
+        )
+        OrderItem.objects.create(order=order_no_track, description='Llavero', quantity=1, price=Decimal('5.00'))
+
+        crm_resp = self.client.get('/crm/?active_only=1')
+        self.assertEqual(crm_resp.status_code, 200)
+        crm_html = crm_resp.content.decode('utf-8')
+
+        kanban_section = crm_html.split('class="flex overflow-x-auto gap-4 pb-4 kanban-board"')[1].split('id="metrics-computed-count-label"')[0]
+        self.assertIn('https://www.inpost.es/segimiento-de-paquete/?ens=M1WALLAP34&amp;exp=77594481&amp;language=ES', kanban_section)
+        self.assertNotIn('+ Tracking', kanban_section)
+        self.assertNotIn('Copiar Dir.', kanban_section)
+        self.assertNotIn('58mm', kanban_section)
+
+        # Resumen modal y helper JS siguen presentes con soporte InPost
+        self.assertIn('resolveOrderTrackingInfo', crm_html)
+        self.assertIn('sm-modal-quick-tracking-btn', crm_html)
+        self.assertIn('sm-modal-thermal-label-btn', crm_html)
+        self.assertIn('sm-modal-copy-addr-btn', crm_html)
+
+
+
 
 
 

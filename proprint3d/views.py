@@ -1823,6 +1823,9 @@ def crm_dashboard_view(request):
             'correosService': o.correos_service or 'carta_certificada',
             'correosTrackingNumber': o.correos_tracking_number or '',
             'correosTrackingUrl': o.correos_tracking_url or '',
+            'trackingCarrier': o.tracking_carrier,
+            'trackingCarrierLabel': o.tracking_carrier_label,
+            'trackingUrl': o.tracking_url or '',
             'shippingLabelUrl': reverse('order_shipping_label', args=[o.id]) if o.shipping_label else '',
             'shippingLabelName': o.shipping_label_name,
             'shippingLabelIsPdf': (o.shipping_label_extension == 'pdf'),
@@ -2550,7 +2553,7 @@ class SmartOrderForm(forms.ModelForm):
             'shipping_postal_code': forms.TextInput(attrs={'placeholder': 'Ej. 08186'}),
             'shipping_city': forms.TextInput(attrs={'placeholder': 'Ej. Lliçà d\'Amunt'}),
             'shipping_province': forms.TextInput(attrs={'placeholder': 'Ej. Barcelona'}),
-            'tracking_number': forms.TextInput(attrs={'placeholder': 'Ej. PK012345678ES'}),
+            'tracking_number': forms.TextInput(attrs={'placeholder': 'Ej. PK012345678ES o 77594481'}),
             'shipping_cost': forms.NumberInput(attrs={'step': '0.01', 'placeholder': '0.00'}),
             'shipping_package_weight': forms.NumberInput(attrs={'placeholder': '100'}),
             'order_date': forms.DateInput(attrs={'type': 'date'}),
@@ -3422,6 +3425,9 @@ def api_update_order_shipping(request, order_id):
         data = json.loads(request.body)
         order = get_object_or_404(Order, id=order_id)
         
+        if 'shipping' in data and data['shipping'] is not None:
+            order.shipping = str(data['shipping']).strip()
+
         if 'correos_tracking_number' in data:
             order.correos_tracking_number = data['correos_tracking_number'].strip() if data['correos_tracking_number'] else ''
             
@@ -3458,9 +3464,12 @@ def api_update_order_shipping(request, order_id):
         return JsonResponse({
             'success': True,
             'order_id': order.id,
+            'shipping': order.shipping or '',
             'correos_service': order.correos_service,
             'correos_tracking_number': order.correos_tracking_number,
             'correos_tracking_url': order.correos_tracking_url,
+            'tracking_carrier': order.tracking_carrier,
+            'tracking_carrier_label': order.tracking_carrier_label,
             'status': order.status,
             'formatted_shipping_address': order.formatted_shipping_address,
         })
