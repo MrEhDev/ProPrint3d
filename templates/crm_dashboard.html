@@ -3894,8 +3894,15 @@
     }
 
     // ==========================================
-    // FILTROS DE FECHAS
+    // FILTROS DE FECHAS Y SOLO ACTIVOS
     // ==========================================
+    function navigateCrmWithFilterParams(mutatorFn) {
+        const params = new URLSearchParams(window.location.search);
+        mutatorFn(params);
+        const qs = params.toString();
+        window.location.href = window.location.pathname + (qs ? '?' + qs : '');
+    }
+
     function toggleActiveOnlyMode() {
         const activeInput = document.getElementById('filter-active-only-input');
         const nextActive = !(activeInput && activeInput.value === '1');
@@ -3905,16 +3912,27 @@
             localStorage.removeItem('crm_filter_month_from');
             localStorage.removeItem('crm_filter_year_to');
             localStorage.removeItem('crm_filter_month_to');
-            document.getElementById('year_from').value = '';
-            document.getElementById('month_from').value = '';
-            document.getElementById('year_to').value = '';
-            document.getElementById('month_to').value = '';
+            const yFromEl = document.getElementById('year_from');
+            const mFromEl = document.getElementById('month_from');
+            const yToEl = document.getElementById('year_to');
+            const mToEl = document.getElementById('month_to');
+            if (yFromEl) yFromEl.value = '';
+            if (mFromEl) mFromEl.value = '';
+            if (yToEl) yToEl.value = '';
+            if (mToEl) mToEl.value = '';
             if (activeInput) activeInput.value = '1';
         } else {
             localStorage.removeItem('crm_filter_active_only');
             if (activeInput) activeInput.value = '';
         }
-        document.getElementById('filter-form').submit();
+        navigateCrmWithFilterParams(params => {
+            ['year_from', 'month_from', 'year_to', 'month_to', 'year', 'month'].forEach(k => params.delete(k));
+            if (nextActive) {
+                params.set('active_only', '1');
+            } else {
+                params.delete('active_only');
+            }
+        });
     }
 
     function onDateFilterChange() {
@@ -3927,12 +3945,20 @@
         if (activeInput) activeInput.value = '';
         localStorage.removeItem('crm_filter_active_only');
 
-        localStorage.setItem('crm_filter_year_from', yFrom);
-        localStorage.setItem('crm_filter_month_from', mFrom);
-        localStorage.setItem('crm_filter_year_to', yTo);
-        localStorage.setItem('crm_filter_month_to', mTo);
+        if (yFrom) localStorage.setItem('crm_filter_year_from', yFrom); else localStorage.removeItem('crm_filter_year_from');
+        if (mFrom) localStorage.setItem('crm_filter_month_from', mFrom); else localStorage.removeItem('crm_filter_month_from');
+        if (yTo) localStorage.setItem('crm_filter_year_to', yTo); else localStorage.removeItem('crm_filter_year_to');
+        if (mTo) localStorage.setItem('crm_filter_month_to', mTo); else localStorage.removeItem('crm_filter_month_to');
 
-        document.getElementById('filter-form').submit();
+        navigateCrmWithFilterParams(params => {
+            params.delete('active_only');
+            params.delete('year');
+            params.delete('month');
+            if (yFrom) params.set('year_from', yFrom); else params.delete('year_from');
+            if (mFrom) params.set('month_from', mFrom); else params.delete('month_from');
+            if (yTo) params.set('year_to', yTo); else params.delete('year_to');
+            if (mTo) params.set('month_to', mTo); else params.delete('month_to');
+        });
     }
 
     function clearDateFilters() {
@@ -3941,7 +3967,9 @@
         localStorage.removeItem('crm_filter_month_from');
         localStorage.removeItem('crm_filter_year_to');
         localStorage.removeItem('crm_filter_month_to');
-        window.location.href = window.location.pathname;
+        navigateCrmWithFilterParams(params => {
+            ['active_only', 'year_from', 'month_from', 'year_to', 'month_to', 'year', 'month'].forEach(k => params.delete(k));
+        });
     }
 
     // ==========================================
@@ -4348,7 +4376,7 @@
             return `${greeting}\nTe confirmamos que tu pedido ya ha salido enviado${shippingMethod ? ` por ${shippingMethod}` : ''}. 📦🚀\n\n¡Esperamos que te llegue muy pronto!`;
         }
         // Entregado / Cobrado / Reseña
-        return `${greeting}\nEsperamos que ya estés disfrutando de tu pedido de ProPrint3D. 🙌✨\n\nSi quedaste contento con el resultado, nos ayudarías muchísimo dejándonos una breve reseña aquí: ⭐\n${reviewUrl}\n\n¡Muchas gracias por tu confianza!`;
+        return `${greeting}\nEsperamos que hayas quedado contento con tu pedido de ProPrint3D. 🙌✨\n\nNos ayudarías muchísimo dejándonos una breve reseña aquí: ⭐\n${reviewUrl}\n\n¡Muchas gracias por tu confianza!`;
     }
 
     function initSummaryWhatsAppPanel(order) {
@@ -4552,7 +4580,7 @@
         // Formulario
         document.getElementById('edit-order-client-name').value = order.clientName || '';
         const phoneInput = document.getElementById('edit-order-client-phone');
-        if (phoneInput) phoneInput.value = order.clientPhone || '';
+        if (phoneInput) phoneInput.value = (order.clientPhone || '').replace(/\s+/g, '');
         const emailInput = document.getElementById('edit-order-client-email');
         if (emailInput) emailInput.value = order.clientEmail || '';
         const contactInput = document.getElementById('edit-order-client-contact');
@@ -5442,7 +5470,7 @@
         const hasVat = document.getElementById('edit-order-has-vat') ? document.getElementById('edit-order-has-vat').checked : false;
         const hasIrpf = document.getElementById('edit-order-has-irpf') ? document.getElementById('edit-order-has-irpf').checked : false;
 
-        const clientPhone = document.getElementById('edit-order-client-phone') ? document.getElementById('edit-order-client-phone').value.trim() : '';
+        const clientPhone = document.getElementById('edit-order-client-phone') ? document.getElementById('edit-order-client-phone').value.replace(/\s+/g, '') : '';
         const clientEmail = document.getElementById('edit-order-client-email') ? document.getElementById('edit-order-client-email').value.trim() : '';
         const clientContact = document.getElementById('edit-order-client-contact') ? document.getElementById('edit-order-client-contact').value.trim() : '';
         const includeShippingInTotal = document.getElementById('edit-order-include-shipping-in-total') ? document.getElementById('edit-order-include-shipping-in-total').checked : false;
@@ -6165,14 +6193,15 @@
         if (nameField) nameField.value = cust.name;
 
         const phoneField = document.getElementById(`${mode}-order-client-phone`);
-        if (phoneField && cust.phone) phoneField.value = cust.phone;
+        const cleanCustPhone = cust.phone ? String(cust.phone).replace(/\s+/g, '') : '';
+        if (phoneField && cleanCustPhone) phoneField.value = cleanCustPhone;
 
         const emailField = document.getElementById(`${mode}-order-client-email`);
         if (emailField && cust.email) emailField.value = cust.email;
 
         const contactField = document.getElementById(`${mode}-order-client-contact`);
         if (contactField) {
-            contactField.value = [cust.phone, cust.email].filter(Boolean).join(' · ');
+            contactField.value = [cleanCustPhone, cust.email].filter(Boolean).join(' · ');
         }
 
         const addrField = document.getElementById(`${mode}-order-shipping-address`);
@@ -6407,19 +6436,51 @@
         cpInput.addEventListener('blur', doLookup);
     }
 
+    function bindStripSpacesOnPhoneInput(el) {
+        if (!el) return;
+        const cleanFn = function () {
+            const clean = this.value.replace(/\s+/g, '');
+            if (this.value !== clean) {
+                this.value = clean;
+            }
+        };
+        el.addEventListener('input', cleanFn);
+        el.addEventListener('blur', cleanFn);
+        el.addEventListener('paste', function () {
+            setTimeout(() => cleanFn.call(this), 0);
+        });
+    }
+
     document.addEventListener('DOMContentLoaded', function () {
         setupPostalCodeAutocomplete('edit-order-shipping-postal-code', 'edit-order-shipping-province', 'edit-order-shipping-city');
+        bindStripSpacesOnPhoneInput(document.getElementById('edit-order-client-phone'));
+        bindStripSpacesOnPhoneInput(document.getElementById('sm-wa-phone'));
         const editPlatEl = document.getElementById('edit-order-platform');
         if (editPlatEl) {
             editPlatEl.addEventListener('change', () => updateEditModalSummary());
         }
         const urlParams = new URLSearchParams(window.location.search);
-        const hasDateOrActiveParams = urlParams.has('year_from') || urlParams.has('month_from') || urlParams.has('year_to') || urlParams.has('month_to') || urlParams.has('active_only');
+        const hasActiveParam = (urlParams.get('active_only') === '1');
+        const hasDateParams = Boolean(
+            urlParams.get('year_from') ||
+            urlParams.get('month_from') ||
+            urlParams.get('year_to') ||
+            urlParams.get('month_to') ||
+            urlParams.get('year') ||
+            urlParams.get('month')
+        );
 
-        if (!hasDateOrActiveParams) {
+        if (hasActiveParam) {
+            localStorage.setItem('crm_filter_active_only', '1');
+            localStorage.removeItem('crm_filter_year_from');
+            localStorage.removeItem('crm_filter_month_from');
+            localStorage.removeItem('crm_filter_year_to');
+            localStorage.removeItem('crm_filter_month_to');
+        } else if (!hasDateParams) {
             const savedActiveOnly = localStorage.getItem('crm_filter_active_only') === '1';
             if (savedActiveOnly) {
                 const params = new URLSearchParams(window.location.search);
+                ['year_from', 'month_from', 'year_to', 'month_to', 'year', 'month'].forEach(k => params.delete(k));
                 params.set('active_only', '1');
                 window.location.replace(window.location.pathname + '?' + params.toString());
                 return;
@@ -6430,12 +6491,14 @@
             const savedMT = localStorage.getItem('crm_filter_month_to') || '';
 
             if (savedYF || savedMF || savedYT || savedMT) {
-                const params = new URLSearchParams();
+                const params = new URLSearchParams(window.location.search);
+                params.delete('active_only');
                 if (savedYF) params.set('year_from', savedYF);
                 if (savedMF) params.set('month_from', savedMF);
                 if (savedYT) params.set('year_to', savedYT);
                 if (savedMT) params.set('month_to', savedMT);
                 window.location.replace(window.location.pathname + '?' + params.toString());
+                return;
             }
         }
 

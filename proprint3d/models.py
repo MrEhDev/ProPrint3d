@@ -551,6 +551,9 @@ class Quote(models.Model):
         self.save()
 
     def save(self, *args, **kwargs):
+        import re
+        if self.phone:
+            self.phone = re.sub(r'\s+', '', str(self.phone))
         if not self.branch_id:
             main_b = Branch.objects.filter(is_main=True).first()
             if main_b:
@@ -631,6 +634,9 @@ class Customer(models.Model):
         verbose_name_plural = 'Clientes'
 
     def save(self, *args, **kwargs):
+        import re
+        if self.phone:
+            self.phone = re.sub(r'\s+', '', str(self.phone))
         if not self.branch_id:
             main_b = Branch.objects.filter(is_main=True).first()
             if main_b:
@@ -923,7 +929,10 @@ class Order(models.Model):
         # Auto-asignar fechas según estado
         self.update_status_dates()
 
-        # Sincronizar contacto, teléfono y email
+        # Limpiar espacios en teléfono y sincronizar contacto, teléfono y email
+        import re
+        if self.client_phone:
+            self.client_phone = re.sub(r'\s+', '', str(self.client_phone))
         if not self.client_contact:
             parts = [p for p in [self.client_phone, self.client_email] if p]
             if parts:

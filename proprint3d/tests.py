@@ -2104,6 +2104,119 @@ class Phase3FilesPendingCatalogAndShippingLabelsTestCase(TestCase):
         self.assertFalse(bool(order.shipping_label))
 
 
+class PhoneFormattingWhatsAppAndCrmActiveFilterTestCase(TestCase):
+    """Tests para limpieza de espacios en teléfonos, plantilla finalizada y filtro activo CRM."""
+
+    def setUp(self):
+        self.staff = User.objects.create_user(
+            username='staff_phone', password='secret', is_staff=True, is_superuser=True
+        )
+        self.branch, _ = Branch.objects.get_or_create(
+            slug='espana',
+            defaults={'name': 'España', 'is_main': True, 'is_active': True},
+        )
+
+    def test_phone_whitespace_stripped_on_models_and_endpoints(self):
+        import json
+        from .models import Customer
+
+        # Model save strips spaces and tabs
+        customer = Customer.objects.create(name='Cliente Espacios', phone=' +34 612\t34 56 78 ')
+        self.assertEqual(customer.phone, '+34612345678')
+
+        direct_order = Order.objects.create(
+            client_name='Orden Directa',
+            client_phone='654 11 22 33',
+            order_date=datetime.date.today(),
+            branch=self.branch,
+        )
+        self.assertEqual(direct_order.client_phone, '654112233')
+
+        self.client.force_login(self.staff)
+
+        # order_create_view strips spaces in client_phone
+        resp_create = self.client.post(
+            '/crm/order/new/',
+            data={
+                'client_name': 'Cliente Nuevo Espacios',
+                'client_phone': '+34 699 88 77 66',
+                'order_date': str(datetime.date.today()),
+                'platform': 'WhatsApp',
+                'shipping': 'En mano',
+                'branch_slug': 'espana',
+                'pieces_json': json.dumps([{
+                    'description': 'Pieza prueba',
+                    'quantity': 1,
+                    'unit_price': 10.0,
+                    'price': 10.0,
+                }]),
+            },
+        )
+        self.assertEqual(resp_create.status_code, 302)
+        created_order = Order.objects.get(client_name='Cliente Nuevo Espacios')
+        self.assertEqual(created_order.client_phone, '+34699887766')
+
+        # update_order_full_api strips spaces in client_phone
+        existing_item = created_order.items.first()
+        resp_edit = self.client.post(
+            f'/crm/api/order/{created_order.id}/edit/',
+            data=json.dumps({
+                'client_name': 'Cliente Nuevo Espacios',
+                'client_phone': ' 600  111  222 ',
+                'client_contact': '',
+                'status': 'Presupuestado',
+                'pieces': [{
+                    'id': existing_item.id if existing_item else None,
+                    'description': 'Pieza prueba',
+                    'quantity': 1,
+                    'unit_price': 10.0,
+                    'total_price': 10.0,
+                }],
+            }),
+            content_type='application/json',
+        )
+        self.assertEqual(resp_edit.status_code, 200)
+        created_order.refresh_from_db()
+        self.assertEqual(created_order.client_phone, '600111222')
+
+        # api_customer_save strips spaces in phone
+        resp_cust = self.client.post(
+            '/crm/api/customers/save/',
+            data=json.dumps({
+                'name': 'Cliente API',
+                'phone': '677 88 99 00',
+            }),
+            content_type='application/json',
+        )
+        self.assertEqual(resp_cust.status_code, 200)
+        self.assertTrue(resp_cust.json()['success'])
+        self.assertEqual(Customer.objects.get(name='Cliente API').phone, '677889900')
+
+    def test_frontend_phone_strip_whatsapp_finalized_and_active_only_storage_hooks(self):
+        self.client.force_login(self.staff)
+
+        order_form_resp = self.client.get('/crm/order/new/')
+        self.assertEqual(order_form_resp.status_code, 200)
+        order_html = order_form_resp.content.decode('utf-8')
+        self.assertIn("newPhoneInput", order_html)
+        self.assertIn("this.value.replace(/\\s+/g, '')", order_html)
+
+        crm_resp = self.client.get('/crm/')
+        self.assertEqual(crm_resp.status_code, 200)
+        crm_html = crm_resp.content.decode('utf-8')
+        # Finalized WhatsApp message template
+        self.assertIn('Esperamos que hayas quedado contento con tu pedido de ProPrint3D.', crm_html)
+        self.assertIn('Nos ayudarías muchísimo dejándonos una breve reseña aquí:', crm_html)
+        self.assertIn('https://g.page/r/CXSzfuDIA4BvEBM/review', crm_html)
+        self.assertIn('¡Muchas gracias por tu confianza!', crm_html)
+        # Phone input space stripping in CRM modal
+        self.assertIn('bindStripSpacesOnPhoneInput', crm_html)
+        # Active-only localStorage persistence replacing date filters
+        self.assertIn('navigateCrmWithFilterParams', crm_html)
+        self.assertIn("localStorage.setItem('crm_filter_active_only', '1')", crm_html)
+
+
+
 
 
 

@@ -2184,7 +2184,7 @@ def update_order_full_api(request, order_id):
             if 'client_name' in data and data['client_name'].strip():
                 order.client_name = data['client_name'].strip()
             if 'client_phone' in data:
-                order.client_phone = data['client_phone'].strip() if data['client_phone'] else ''
+                order.client_phone = re.sub(r'\s+', '', str(data['client_phone'] or ''))
             if 'client_email' in data:
                 order.client_email = data['client_email'].strip() if data['client_email'] else ''
             if 'client_contact' in data:
@@ -2648,7 +2648,7 @@ def order_create_view(request):
     if request.method == 'POST':
         pieces_json = request.POST.get('pieces_json', '').strip()
         client_name = request.POST.get('client_name', '').strip()
-        client_phone = request.POST.get('client_phone', '').strip()
+        client_phone = re.sub(r'\s+', '', request.POST.get('client_phone', ''))
         client_email = request.POST.get('client_email', '').strip()
         client_contact = request.POST.get('client_contact', '').strip()
         if not client_contact:
@@ -3348,7 +3348,7 @@ def api_customer_save(request):
             customer = Customer(branch=target_branch)
             
         customer.name = name
-        customer.phone = data.get('phone', '').strip()
+        customer.phone = re.sub(r'\s+', '', str(data.get('phone') or ''))
         customer.email = data.get('email', '').strip()
         customer.address = data.get('address', '').strip()
         customer.postal_code = data.get('postal_code', '').strip()

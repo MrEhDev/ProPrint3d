@@ -1696,6 +1696,21 @@
     if (btnAdd) btnAdd.addEventListener('click', addPiece);
     if (btnAddBottom) btnAddBottom.addEventListener('click', addPiece);
 
+    const newPhoneInput = document.getElementById('id_client_phone');
+    if (newPhoneInput) {
+      const stripPhoneSpaces = function () {
+        const clean = this.value.replace(/\s+/g, '');
+        if (this.value !== clean) {
+          this.value = clean;
+        }
+      };
+      newPhoneInput.addEventListener('input', stripPhoneSpaces);
+      newPhoneInput.addEventListener('blur', stripPhoneSpaces);
+      newPhoneInput.addEventListener('paste', function () {
+        setTimeout(() => stripPhoneSpaces.call(this), 0);
+      });
+    }
+
     const form = document.getElementById('order-form');
     const btnSubmit = document.getElementById('btn-submit');
     const btnSubmitText = document.getElementById('btn-submit-text');
@@ -1814,14 +1829,15 @@
     if (nameField) nameField.value = cust.name;
 
     const phoneField = document.getElementById('id_client_phone');
-    if (phoneField && cust.phone) phoneField.value = cust.phone;
+    const cleanCustPhone = cust.phone ? String(cust.phone).replace(/\s+/g, '') : '';
+    if (phoneField && cleanCustPhone) phoneField.value = cleanCustPhone;
 
     const emailField = document.getElementById('id_client_email');
     if (emailField && cust.email) emailField.value = cust.email;
 
     const contactField = document.getElementById('id_client_contact');
     if (contactField) {
-      contactField.value = [cust.phone, cust.email].filter(Boolean).join(' · ');
+      contactField.value = [cleanCustPhone, cust.email].filter(Boolean).join(' · ');
     }
 
     const addrField = document.getElementById('id_shipping_address');
