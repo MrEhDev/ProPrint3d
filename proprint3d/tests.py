@@ -2700,6 +2700,25 @@ class PrivateCategoryTestCase(TestCase):
         finally:
             pub.pdf_file.delete(save=False)
 
+    def test_crm_gestion_menu_shows_admin_taller_only_to_superuser(self):
+        from django.urls import reverse
+        # Staff normal no ve /gestion-taller/
+        self.client.login(username='admin_priv', password='password123')
+        resp_staff = self.client.get(reverse('crm_dashboard'))
+        self.assertEqual(resp_staff.status_code, 200)
+        self.assertNotContains(resp_staff, reverse('admin:index'))
+
+        # Superuser sí ve /gestion-taller/
+        superuser = User.objects.create_superuser(
+            username='super_admin',
+            email='super@example.com',
+            password='password123',
+        )
+        self.client.force_login(superuser)
+        resp_super = self.client.get(reverse('crm_dashboard'))
+        self.assertEqual(resp_super.status_code, 200)
+        self.assertContains(resp_super, reverse('admin:index'))
+
 
 
 
