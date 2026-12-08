@@ -107,6 +107,10 @@ class UserProfile(models.Model):
         related_name='users',
         help_text="Sede asignada. Si es nula o superusuario, puede acceder según permisos."
     )
+    auto_whatsapp_popup = models.BooleanField(
+        default=True,
+        help_text="Mostrar pop-up automático de WhatsApp al cambiar el estado de un pedido."
+    )
 
     class Meta:
         verbose_name = 'Perfil de Usuario'
@@ -776,6 +780,7 @@ class Order(models.Model):
     
     SHIPPING_CHOICES = [
         ('Inpost', 'Inpost'),
+        ('Vinted Go', 'Vinted Go'),
         ('Correos', 'Correos'),
         ('GLS', 'GLS'),
         ('En mano', 'En mano'),
@@ -838,6 +843,7 @@ class Order(models.Model):
     price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True, help_text="Precio Final Cobrado (€)")
     
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='Presupuestado', db_index=True)
+    hide_until_approved = models.BooleanField(default=False, help_text="Ocultar en el Kanban mientras esté en Presupuestado")
     deadline = models.DateField(null=True, blank=True, help_text="Fecha límite")
     
     # Fechas de seguimiento de estado

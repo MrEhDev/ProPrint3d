@@ -39,7 +39,7 @@ def staff_member_required(view_func):
 # Utilidades PDF
 import io
 
-from .models import Category, Product, ProductFile, Quote, QuoteItem, Order, OrderItem, ProductImage, ProductPackItem, Review, Cart, CartItem, Customer, Branch, Filament, TrophyGalleryItem, PublishedCatalog
+from .models import Category, Product, ProductFile, Quote, QuoteItem, Order, OrderItem, ProductImage, ProductPackItem, Review, Cart, CartItem, Customer, Branch, Filament, TrophyGalleryItem, PublishedCatalog, UserProfile
 from .forms import CalculatorForm, ProductFromCalcForm, ScraperForm, QuoteForm
 from .utils.calculator import calculate_print_costs
 from .utils.scraper import scrape_makerworld
@@ -1858,6 +1858,7 @@ def crm_dashboard_view(request):
             'rawOrderDate': o.order_date.strftime('%Y-%m-%d') if o.order_date else '',
             'rawDeadline': o.deadline.strftime('%Y-%m-%d') if o.deadline else '',
             'status': o.status,
+            'hideUntilApproved': bool(o.hide_until_approved),
             'platform': o.platform or '',
             'shipping': o.shipping or '',
             'notes': o.notes or '',
@@ -1909,9 +1910,12 @@ def crm_dashboard_view(request):
             'items': [{
                 'id': it.id,
                 'productId': it.product_id,
+                'productName': it.product.title if it.product else '',
                 'description': it.description,
                 'imageUrl': it.product.main_image.url if (it.product and it.product.main_image) else None,
                 'quantity': int(it.quantity or 1),
+                'completedQuantity': int(it.completed_quantity or 0),
+                'remainingQuantity': int(it.remaining_quantity),
                 'weight': float(it.weight_grams or 0),
                 'hours': float(it.print_time_hours or 0),
                 'mins': int(it.print_time_minutes or 0),
@@ -1978,6 +1982,7 @@ def crm_dashboard_view(request):
         'crm_branches': crm_branches,
         'is_all_branches_view': bool(is_superuser and selected_branch_slug == 'all'),
         'is_superuser': is_superuser,
+        'auto_whatsapp_popup': bool(getattr(getattr(request.user, 'profile', None), 'auto_whatsapp_popup', True)),
         'branch_filaments': branch_filaments,
         'filaments_json': json.dumps([{
             'id': f.id,
@@ -2023,6 +2028,47 @@ def crm_catalog_products_api(request):
 
 
 @staff_member_required
+def toggle_order_hide_until_approved_api(request, order_id):
+    """Marca o desmarca un pedido presupuestado como oculto hasta que sea aprobado."""
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'error': 'Método no permitido'}, status=405)
+    try:
+        data = json.loads(request.body or '{}')
+        order = Order.objects.get(id=order_id)
+        if not request.user.is_superuser and hasattr(request.user, 'profile') and request.user.profile.branch:
+            if order.branch and order.branch != request.user.profile.branch:
+                return JsonResponse({'success': False, 'error': 'No tienes permisos para modificar este pedido de otra sede.'}, status=403)
+        if 'hide' in data:
+            order.hide_until_approved = bool(data['hide'])
+        else:
+            order.hide_until_approved = not order.hide_until_approved
+        order.save(update_fields=['hide_until_approved'])
+        return JsonResponse({'success': True, 'order_id': order.id, 'hide_until_approved': order.hide_until_approved})
+    except Order.DoesNotExist:
+        return JsonResponse({'success': False, 'error': 'Pedido no encontrado'}, status=404)
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)}, status=400)
+
+
+@staff_member_required
+def toggle_user_auto_whatsapp_api(request):
+    """Guarda la preferencia de usuario para mostrar o no el pop-up de WhatsApp al cambiar de estado."""
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'error': 'Método no permitido'}, status=405)
+    try:
+        data = json.loads(request.body or '{}')
+        profile, _ = UserProfile.objects.get_or_create(user=request.user)
+        if 'enabled' in data:
+            profile.auto_whatsapp_popup = bool(data['enabled'])
+        else:
+            profile.auto_whatsapp_popup = not profile.auto_whatsapp_popup
+        profile.save(update_fields=['auto_whatsapp_popup'])
+        return JsonResponse({'success': True, 'auto_whatsapp_popup': profile.auto_whatsapp_popup})
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)}, status=400)
+
+
+@staff_member_required
 def update_order_status_api(request, order_id):
     if request.method == 'POST':
         try:
@@ -2034,6 +2080,8 @@ def update_order_status_api(request, order_id):
                     return JsonResponse({'success': False, 'error': 'No tienes permisos para modificar este pedido de otra sede.'}, status=403)
             if new_status in [s[0] for s in Order.STATUS_CHOICES]:
                 order.status = new_status
+                if new_status != 'Presupuestado' and order.hide_until_approved:
+                    order.hide_until_approved = False
                 order.update_status_dates(new_status)
                 order.save()
                 # Sincronizar todas las piezas del pedido a este nuevo estado
@@ -2068,16 +2116,19 @@ def update_item_status_api(request, item_id):
                 # Si se mueve a fases globales de envío/entrega/cobro
                 if new_status in ['Enviado', 'Entregado', 'Cobrado']:
                     order.status = new_status
+                    order.hide_until_approved = False
                     order.update_status_dates(new_status)
                     order.save()
                     order.items.all().update(status=new_status)
                 elif all_realizado:
                     order.status = 'Realizado'
+                    order.hide_until_approved = False
                     order.update_status_dates('Realizado')
                     order.save()
                 elif any(i.status == 'En proceso' for i in order_items):
                     if order.status == 'Presupuestado':
                         order.status = 'En proceso'
+                        order.hide_until_approved = False
                         order.save()
                 elif all(i.status == 'Presupuestado' for i in order_items):
                     order.status = 'Presupuestado'

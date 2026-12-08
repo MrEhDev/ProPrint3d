@@ -290,6 +290,14 @@
                 <span>Catálogo Pendiente ({{ pending_catalog_count }})</span>
             </a>
             {% endif %}
+            <!-- Botón Listado de Producción -->
+            <button type="button" onclick="openProductionListModal()"
+                class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-xl font-bold transition-all shadow-md inline-flex items-center gap-2 transform hover:-translate-y-0.5 text-sm sm:text-base cursor-pointer"
+                title="Listado acumulado de piezas pendientes y notas (En proceso y Presupuestados visibles)">
+                <span>📋</span>
+                <span>Listado Producción</span>
+            </button>
+
             <!-- Botón Gestión de Filamentos -->
             <a href="{% url 'filament_inventory' %}{% if selected_branch_slug %}?branch={{ selected_branch_slug }}{% endif %}"
                 class="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2.5 rounded-xl font-bold transition-all shadow-md inline-flex items-center gap-2 transform hover:-translate-y-0.5 text-sm sm:text-base cursor-pointer"
@@ -365,6 +373,17 @@
             Vista global: Pedidos con distintivo por sede
         </span>
         {% endif %}
+
+        <!-- Toggle Pop-up Automático de WhatsApp por Usuario -->
+        <button type="button" id="btn-toggle-auto-whatsapp" onclick="toggleAutoWhatsAppPreference()"
+            class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer active:scale-95 {% if auto_whatsapp_popup %}bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700/70{% else %}bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 border-gray-200 dark:border-gray-700{% endif %}"
+            title="Activar o desactivar el pop-up automático de WhatsApp al cambiar el estado de un pedido">
+            <span>💬</span>
+            <span>Auto-WhatsApp:</span>
+            <span id="auto-whatsapp-status-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-black uppercase {% if auto_whatsapp_popup %}bg-emerald-500 text-white{% else %}bg-gray-300 dark:bg-gray-700 text-gray-700 dark:text-gray-300{% endif %}">
+                {% if auto_whatsapp_popup %}ON{% else %}OFF{% endif %}
+            </span>
+        </button>
     </div>
 
     <!-- Barra de Filtros de Período Desde - Hasta (Optimizada Móvil) -->
@@ -466,6 +485,36 @@
             </div>
         </form>
     </div>
+
+    <!-- Barra de 3 Subpestañas del CRM -->
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-dark p-2 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-sm">
+        <div class="flex items-center gap-1.5 flex-wrap w-full sm:w-auto" role="tablist" aria-label="Secciones del CRM">
+            <button type="button" id="btn-crm-tab-kanban" onclick="switchCrmTab('kanban')" role="tab"
+                class="crm-subtab-btn flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs sm:text-sm font-black transition-all flex items-center justify-center gap-2 cursor-pointer bg-primary text-white shadow-sm">
+                <span>📌</span>
+                <span>Kanban</span>
+            </button>
+            <button type="button" id="btn-crm-tab-desglose" onclick="switchCrmTab('desglose')" role="tab"
+                class="crm-subtab-btn flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-2 cursor-pointer text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800">
+                <span>📋</span>
+                <span>Desglose de Pedidos</span>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-black bg-black/10 dark:bg-white/10">{{ orders|length }}</span>
+            </button>
+            <button type="button" id="btn-crm-tab-analisis" onclick="switchCrmTab('analisis')" role="tab"
+                class="crm-subtab-btn flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-2 cursor-pointer text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800">
+                <span>📊</span>
+                <span>Análisis (Top 10)</span>
+            </button>
+        </div>
+        <div class="hidden md:flex items-center gap-2 pr-2 text-xs text-gray-500 dark:text-gray-400 font-medium">
+            <span>📍 {{ selected_branch.name|default:'Todas las sedes' }}</span>
+            <span>·</span>
+            <span>{{ orders|length }} pedido{{ orders|length|pluralize }} en rango</span>
+        </div>
+    </div>
+
+    <!-- SUBPESTAÑA 1: KANBAN -->
+    <div id="crm-tab-kanban" class="crm-tab-panel">
 
     <!-- Tablero Kanban: Flujo de 6 Pasos -->
     {% if kanban_columns %}
@@ -589,8 +638,16 @@
                         </h3>
                     </div>
                     <div class="flex items-center gap-1.5 flex-shrink-0">
+                        {% if status_name == 'Presupuestado' %}
+                        <button type="button" id="btn-toggle-hidden-presupuestados" onclick="toggleShowHiddenPresupuestados()"
+                            class="hidden text-[11px] font-bold px-2 py-0.5 rounded-lg border border-indigo-200 dark:border-indigo-700/70 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 transition cursor-pointer items-center gap-1"
+                            title="Mostrar u ocultar presupuestos marcados como ocultos hasta aprobación">
+                            <span>👁️</span>
+                            <span id="hidden-presupuestados-label">Ocultos (0)</span>
+                        </button>
+                        {% endif %}
                         <span class="kanban-col-hours text-[11px] font-bold text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-800/80 px-1.5 py-0.5 rounded-md border border-gray-200/60 dark:border-gray-700/60 hidden" title="Horas totales de impresión en esta columna"></span>
-                        <span class="text-sm px-2.5 py-0.5 rounded-full font-bold
+                        <span id="kanban-col-count-{{ status_name|slugify }}" class="kanban-col-count text-sm px-2.5 py-0.5 rounded-full font-bold
                             {% if status_name == 'Presupuestado' %}bg-indigo-100 text-indigo-800 dark:bg-indigo-900/50 dark:text-indigo-300
                             {% elif status_name == 'En proceso' %}bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300
                             {% elif status_name == 'Realizado' %}bg-teal-100 text-teal-800 dark:bg-teal-900/50 dark:text-teal-300
@@ -642,6 +699,8 @@
                         data-deposit-method="{{ group.order.deposit_method|default:''|escapejs }}"
                         data-final-method="{{ group.order.final_payment_method|default:''|escapejs }}"
                         data-payment-notes="{{ group.order.payment_notes|default:''|escapejs }}"
+                        data-hide-until-approved="{% if group.order.hide_until_approved %}1{% else %}0{% endif %}"
+                        data-col-status="{{ status_name }}"
                         data-current-status="{{ group.order.status }}" {% if status_name == 'Realizado' and group.are_all_items_realizado or status_name == 'Enviado' or status_name == 'Entregado' or status_name == 'Cobrado' %} draggable="true" ondragstart="dragOrder(event)"
                         title="Arrastrar pedido completo" {% endif %}>
                         {% if status_name == 'Enviado' or status_name == 'Entregado' or status_name == 'Cobrado' %}
@@ -830,6 +889,17 @@
                                         title="Abrir WhatsApp con mensaje según estado del pedido">
                                         <span class="text-sm">💬</span> WhatsApp
                                     </a>
+                                    {% endif %}
+                                    {% if status_name == 'Presupuestado' %}
+                                    <label class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300 cursor-pointer select-none border border-gray-200 dark:border-gray-700 transition flex-shrink-0"
+                                        onclick="event.stopPropagation();"
+                                        title="Ocultar este presupuesto del Kanban hasta que sea aprobado">
+                                        <input type="checkbox"
+                                            class="w-3.5 h-3.5 rounded text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 cursor-pointer"
+                                            {% if group.order.hide_until_approved %}checked{% endif %}
+                                            onchange="toggleOrderHideUntilApproved({{ group.order.id }}, this.checked)">
+                                        <span>Ocultar</span>
+                                    </label>
                                     {% endif %}
                                     {% if group.order.notes %}
                                     <span class="relative group/note inline-flex items-center text-sm text-amber-500 hover:text-amber-600 cursor-help select-none flex-shrink-0" onclick="event.stopPropagation();">
@@ -1228,6 +1298,10 @@
         </script>
     </div>
     {% endif %}
+    </div> <!-- Fin SUBPESTAÑA 1: KANBAN -->
+
+    <!-- SUBPESTAÑA 2: DESGLOSE DE PEDIDOS -->
+    <div id="crm-tab-desglose" class="crm-tab-panel hidden">
 
     <!-- Barra informativa y selector de columnas computadas en métricas -->
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-dark p-3.5 sm:px-5 sm:py-3 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-sm">
@@ -1939,9 +2013,217 @@
             </table>
         </div>
     </div>
+    </div> <!-- Fin SUBPESTAÑA 2: DESGLOSE DE PEDIDOS -->
+
+    <!-- SUBPESTAÑA 3: ANÁLISIS Y TOP 10 PRODUCTOS -->
+    <div id="crm-tab-analisis" class="crm-tab-panel hidden mb-12">
+        <div class="bg-white dark:bg-dark rounded-2xl border border-gray-200 dark:border-gray-800 shadow-sm p-5 sm:p-6 mb-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-gray-100 dark:border-gray-800">
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-black text-gray-900 dark:text-white flex items-center gap-2">
+                        <span>📊</span> Análisis de Ventas y Top 10 Productos
+                    </h2>
+                    <p class="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-0.5">
+                        Calculado sobre los pedidos del rango de fechas y filtros actuales (excluyendo cancelados).
+                    </p>
+                </div>
+                <div class="flex items-center gap-2 flex-wrap">
+                    {% if is_all_branches_view %}
+                    <div class="flex items-center gap-1.5 bg-gray-50 dark:bg-gray-800/80 px-3 py-1.5 rounded-xl border border-gray-200 dark:border-gray-700">
+                        <span class="text-xs font-bold text-gray-500 dark:text-gray-400">📍 Sede Análisis:</span>
+                        <select id="analysis-branch-filter" onchange="renderCrmAnalysisPanel()"
+                            class="text-xs font-bold bg-transparent text-gray-900 dark:text-white focus:outline-none cursor-pointer">
+                            <option value="all">Todas (Global)</option>
+                            {% for b in crm_branches %}
+                            <option value="{{ b.slug }}">{{ b.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% else %}
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-primary/10 text-primary border border-primary/20">
+                        <span>📍</span> Sede: {{ selected_branch.name|default:'Asignada' }}
+                    </span>
+                    {% endif %}
+                    <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-gray-50 dark:bg-gray-800/80 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 cursor-pointer select-none">
+                        <input type="checkbox" id="analysis-exclude-presupuestado" onchange="renderCrmAnalysisPanel()"
+                            class="w-3.5 h-3.5 rounded text-primary focus:ring-primary border-gray-300 dark:border-gray-600 cursor-pointer">
+                        <span>Excluir Presupuestados</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- KPIs del Análisis -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 my-5" id="analysis-kpis-grid">
+                <div class="p-3.5 rounded-xl bg-gray-50 dark:bg-gray-800/60 border border-gray-200/80 dark:border-gray-700/60">
+                    <div class="text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase">Pedidos</div>
+                    <div id="an-kpi-orders" class="text-2xl font-black text-gray-900 dark:text-white mt-0.5">0</div>
+                </div>
+                <div class="p-3.5 rounded-xl bg-gray-50 dark:bg-gray-800/60 border border-gray-200/80 dark:border-gray-700/60">
+                    <div class="text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase">Piezas Vendidas</div>
+                    <div id="an-kpi-units" class="text-2xl font-black text-primary mt-0.5">0</div>
+                </div>
+                <div class="p-3.5 rounded-xl bg-gray-50 dark:bg-gray-800/60 border border-gray-200/80 dark:border-gray-700/60">
+                    <div class="text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase">Facturación</div>
+                    <div id="an-kpi-sales" class="text-2xl font-black text-gray-900 dark:text-white mt-0.5">€0.00</div>
+                </div>
+                <div class="p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/60">
+                    <div class="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 uppercase">Ganancia Neta</div>
+                    <div id="an-kpi-profit" class="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-0.5">€0.00</div>
+                </div>
+                <div class="p-3.5 rounded-xl bg-cyan-50/70 dark:bg-cyan-950/30 border border-cyan-200/80 dark:border-cyan-800/60 col-span-2 sm:col-span-1">
+                    <div class="text-[11px] font-bold text-cyan-700 dark:text-cyan-400 uppercase">Ticket Medio</div>
+                    <div id="an-kpi-ticket" class="text-2xl font-black text-cyan-600 dark:text-cyan-400 mt-0.5">€0.00</div>
+                </div>
+            </div>
+
+            <!-- Grid Top 10 + Desglose Plataformas/Envíos -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 bg-gray-50/60 dark:bg-gray-900/40 rounded-2xl border border-gray-200/80 dark:border-gray-800 p-4 sm:p-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-base sm:text-lg font-black text-gray-900 dark:text-white flex items-center gap-2">
+                            <span>🏆</span> Top 10 Productos Más Vendidos
+                        </h3>
+                        <span class="text-xs font-semibold text-gray-500 dark:text-gray-400">Por unidades vendidas</span>
+                    </div>
+                    <div id="analysis-top10-list" class="space-y-2.5">
+                        <!-- Renderizado dinámico JS -->
+                    </div>
+                </div>
+
+                <div class="space-y-4">
+                    <div class="bg-gray-50/60 dark:bg-gray-900/40 rounded-2xl border border-gray-200/80 dark:border-gray-800 p-4">
+                        <h3 class="text-sm font-black text-gray-900 dark:text-white flex items-center gap-1.5 mb-3">
+                            <span>🛒</span> Por Plataforma
+                        </h3>
+                        <div id="analysis-platforms-list" class="space-y-2 text-xs">
+                            <!-- Renderizado dinámico JS -->
+                        </div>
+                    </div>
+                    <div class="bg-gray-50/60 dark:bg-gray-900/40 rounded-2xl border border-gray-200/80 dark:border-gray-800 p-4">
+                        <h3 class="text-sm font-black text-gray-900 dark:text-white flex items-center gap-1.5 mb-3">
+                            <span>📦</span> Por Método de Envío
+                        </h3>
+                        <div id="analysis-shipping-list" class="space-y-2 text-xs">
+                            <!-- Renderizado dinámico JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div> <!-- Fin SUBPESTAÑA 3: ANÁLISIS -->
 </div>
 
 <!-- ========================================== -->
+<!-- ========================================== -->
+<!-- MODAL: LISTADO DE PRODUCCIÓN ACUMULADO -->
+<!-- ========================================== -->
+<div id="production-list-modal"
+    class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm hidden"
+    onclick="if(event.target === this) closeProductionListModal()">
+    <div class="bg-white dark:bg-dark border border-gray-200 dark:border-gray-800 rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl relative max-h-[90vh] flex flex-col">
+        <div class="flex items-start justify-between gap-3 pb-3 border-b border-gray-200 dark:border-gray-800">
+            <div>
+                <h3 class="text-lg sm:text-xl font-black text-gray-900 dark:text-white flex items-center gap-2">
+                    <span>📋</span> Listado de Producción Acumulado
+                </h3>
+                <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                    Piezas agrupadas pendientes de fabricación con sus números de pedido y notas ({{ selected_branch.name|default:'Todas las sedes' }}).
+                </p>
+            </div>
+            <button type="button" onclick="closeProductionListModal()"
+                class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-500 dark:text-gray-300 flex items-center justify-center font-bold cursor-pointer">
+                ✕
+            </button>
+        </div>
+
+        <!-- Filtros rápidos del listado -->
+        <div class="flex flex-wrap items-center gap-3 py-3 border-b border-gray-100 dark:border-gray-800 text-xs">
+            <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-300 font-bold cursor-pointer select-none">
+                <input type="checkbox" id="prod-list-include-in-progress" checked onchange="renderProductionList()"
+                    class="w-4 h-4 rounded text-amber-600 focus:ring-amber-500 border-gray-300 cursor-pointer">
+                <span>⚙️ En proceso (sin hacer)</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/60 text-indigo-800 dark:text-indigo-300 font-bold cursor-pointer select-none">
+                <input type="checkbox" id="prod-list-include-presupuestado" checked onchange="renderProductionList()"
+                    class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-gray-300 cursor-pointer">
+                <span>📝 Presupuestados (sin ocultar)</span>
+            </label>
+            <span id="prod-list-summary-badge" class="ml-auto text-xs font-bold text-gray-500 dark:text-gray-400"></span>
+        </div>
+
+        <!-- Contenido del listado -->
+        <div id="production-list-content" class="flex-1 overflow-y-auto py-4 space-y-3">
+            <!-- Generado dinámicamente -->
+        </div>
+
+        <div class="pt-3 border-t border-gray-200 dark:border-gray-800 flex flex-wrap items-center justify-end gap-2">
+            <button type="button" onclick="copyProductionListText()" id="btn-copy-prod-list"
+                class="px-4 py-2 rounded-xl bg-primary hover:bg-secondary text-white font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 shadow-sm transition cursor-pointer">
+                <span>📋</span> Copiar Texto
+            </button>
+            <button type="button" onclick="printProductionList()"
+                class="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-200 font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 transition cursor-pointer">
+                <span>🖨️</span> Imprimir
+            </button>
+            <button type="button" onclick="closeProductionListModal()"
+                class="px-4 py-2 rounded-xl bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 font-bold text-xs sm:text-sm transition cursor-pointer">
+                Cerrar
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ========================================== -->
+<!-- MODAL: POP-UP WHATSAPP TRAS CAMBIO DE ESTADO -->
+<!-- ========================================== -->
+<div id="auto-whatsapp-modal"
+    class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm hidden"
+    onclick="if(event.target === this) closeAutoWhatsAppModal()">
+    <div class="bg-white dark:bg-dark border border-emerald-200 dark:border-emerald-900/60 rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl relative">
+        <div class="flex items-start justify-between gap-3 pb-3 border-b border-gray-200 dark:border-gray-800">
+            <div>
+                <h3 class="text-lg font-black text-gray-900 dark:text-white flex items-center gap-2">
+                    <span>💬</span> Enviar WhatsApp de Estado
+                </h3>
+                <p id="auto-wa-subtitle" class="text-xs text-gray-500 dark:text-gray-400 mt-0.5"></p>
+            </div>
+            <button type="button" onclick="closeAutoWhatsAppModal()"
+                class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-500 dark:text-gray-300 flex items-center justify-center font-bold cursor-pointer">
+                ✕
+            </button>
+        </div>
+
+        <div class="space-y-3 my-4">
+            <div>
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1">Teléfono WhatsApp</label>
+                <input type="text" id="auto-wa-phone"
+                    class="w-full px-3 py-2 rounded-xl border border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-sm font-bold text-gray-900 dark:text-white">
+            </div>
+            <div>
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1">Mensaje configurado</label>
+                <textarea id="auto-wa-message" rows="6"
+                    class="w-full px-3 py-2 rounded-xl border border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-sm text-gray-900 dark:text-white leading-relaxed"></textarea>
+            </div>
+            <label class="inline-flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400 cursor-pointer select-none pt-1">
+                <input type="checkbox" id="auto-wa-disable-future"
+                    class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-gray-300 cursor-pointer">
+                <span>No volver a mostrar automáticamente al cambiar de estado</span>
+            </label>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-gray-200 dark:border-gray-800">
+            <button type="button" onclick="closeAutoWhatsAppModal()"
+                class="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 font-bold text-xs sm:text-sm transition cursor-pointer">
+                Omitir
+            </button>
+            <button type="button" onclick="sendAutoWhatsAppModal()"
+                class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 shadow-md transition cursor-pointer">
+                <span>💬</span> Abrir en WhatsApp
+            </button>
+        </div>
+    </div>
+</div>
+
 <!-- ========================================== -->
 <!-- MODAL DE CAMBIO RÁPIDO DE ESTADO (MÓVIL / TÁCTIL) -->
 <!-- ========================================== -->
@@ -3137,6 +3419,7 @@
             .then(res => res.json())
             .then(data => {
                 if (data.success) {
+                    queuePendingAutoWhatsAppPopup(orderId, 'Cobrado');
                     closePaymentModal(true);
                     reloadDashboardPreservingScroll();
                 } else {
@@ -3194,6 +3477,7 @@
             .then(res => res.json())
             .then(data => {
                 if (data.success) {
+                    queuePendingAutoWhatsAppPopup(orderId, 'Cobrado');
                     closePaymentModal(true);
                     reloadDashboardPreservingScroll();
                 } else {
@@ -3303,6 +3587,7 @@
         }
 
         if (dragType === "item") {
+            const dragOrderId = ev.dataTransfer.getData("orderId");
             fetch(`/crm/api/item/${id}/status/`, {
                 method: 'POST',
                 headers: {
@@ -3315,6 +3600,10 @@
                 .then(data => {
                     if (!data.success) {
                         alert('Error al actualizar pieza: ' + (data.error || ''));
+                    } else if (data.order_id && data.order_status) {
+                        queuePendingAutoWhatsAppPopup(data.order_id, data.order_status);
+                    } else if (dragOrderId) {
+                        queuePendingAutoWhatsAppPopup(dragOrderId, newStatus);
                     }
                     reloadDashboardPreservingScroll(newStatus);
                 })
@@ -3332,6 +3621,8 @@
                 .then(data => {
                     if (!data.success) {
                         alert('Error al actualizar pedido: ' + (data.error || ''));
+                    } else {
+                        queuePendingAutoWhatsAppPopup(id, newStatus);
                     }
                     reloadDashboardPreservingScroll(newStatus);
                 })
@@ -3350,7 +3641,11 @@
         })
             .then(res => res.json())
             .then(data => {
-                if (!data.success) alert('Error: ' + (data.error || ''));
+                if (!data.success) {
+                    alert('Error: ' + (data.error || ''));
+                } else if (data.order_id && data.order_status) {
+                    queuePendingAutoWhatsAppPopup(data.order_id, data.order_status);
+                }
                 reloadDashboardPreservingScroll(newStatus);
             })
             .catch(() => reloadDashboardPreservingScroll(newStatus));
@@ -3367,7 +3662,11 @@
         })
             .then(res => res.json())
             .then(data => {
-                if (!data.success) alert('Error: ' + (data.error || ''));
+                if (!data.success) {
+                    alert('Error: ' + (data.error || ''));
+                } else {
+                    queuePendingAutoWhatsAppPopup(orderId, newStatus);
+                }
                 reloadDashboardPreservingScroll(newStatus);
             })
             .catch(() => reloadDashboardPreservingScroll(newStatus));
@@ -6801,6 +7100,537 @@
         });
     }
 
+    // ==========================================
+    // 1. SUBPESTAÑAS DEL CRM (KANBAN / DESGLOSE / ANÁLISIS)
+    // ==========================================
+    function switchCrmTab(tabName) {
+        const validTabs = ['kanban', 'desglose', 'analisis'];
+        const target = validTabs.includes(tabName) ? tabName : 'kanban';
+        localStorage.setItem('proprint3d_crm_active_tab', target);
+
+        validTabs.forEach(t => {
+            const panel = document.getElementById(`crm-tab-${t}`);
+            const btn = document.getElementById(`btn-crm-tab-${t}`);
+            if (panel) {
+                panel.classList.toggle('hidden', t !== target);
+            }
+            if (btn) {
+                if (t === target) {
+                    btn.className = 'crm-subtab-btn flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs sm:text-sm font-black transition-all flex items-center justify-center gap-2 cursor-pointer bg-primary text-white shadow-sm';
+                } else {
+                    btn.className = 'crm-subtab-btn flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-2 cursor-pointer text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800';
+                }
+            }
+        });
+
+        if (target === 'analisis') {
+            renderCrmAnalysisPanel();
+        }
+    }
+
+    // ==========================================
+    // 2. OCULTAR PEDIDOS PRESUPUESTADOS EN KANBAN
+    // ==========================================
+    let showHiddenPresupuestados = false;
+
+    function toggleShowHiddenPresupuestados() {
+        showHiddenPresupuestados = !showHiddenPresupuestados;
+        applyPresupuestadosVisibility();
+    }
+
+    function applyPresupuestadosVisibility() {
+        const col = document.querySelector('.kanban-col[data-status="Presupuestado"]');
+        if (!col) return;
+        const cards = col.querySelectorAll('.kanban-card');
+        let hiddenCount = 0;
+        let visibleCount = 0;
+
+        cards.forEach(card => {
+            const isHiddenBudget = card.dataset.hideUntilApproved === '1';
+            if (isHiddenBudget) {
+                hiddenCount += 1;
+                card.classList.toggle('hidden', !showHiddenPresupuestados);
+                card.classList.toggle('opacity-70', showHiddenPresupuestados);
+            } else {
+                card.classList.remove('hidden', 'opacity-70');
+            }
+            if (!card.classList.contains('hidden')) {
+                visibleCount += 1;
+            }
+        });
+
+        const toggleBtn = document.getElementById('btn-toggle-hidden-presupuestados');
+        const toggleLabel = document.getElementById('hidden-presupuestados-label');
+        if (toggleBtn && toggleLabel) {
+            if (hiddenCount > 0) {
+                toggleBtn.classList.remove('hidden');
+                toggleBtn.classList.add('inline-flex');
+                toggleLabel.textContent = showHiddenPresupuestados
+                    ? `Ocultar (${hiddenCount})`
+                    : `Ver ocultos (${hiddenCount})`;
+            } else {
+                toggleBtn.classList.add('hidden');
+                toggleBtn.classList.remove('inline-flex');
+                showHiddenPresupuestados = false;
+            }
+        }
+
+        const countBadge = document.getElementById('kanban-col-count-presupuestado');
+        if (countBadge) {
+            countBadge.textContent = String(visibleCount);
+        }
+    }
+
+    function toggleOrderHideUntilApproved(orderId, hideFlag) {
+        fetch(`/crm/api/order/${orderId}/hide-until-approved/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify({ hide: Boolean(hideFlag) })
+        })
+            .then(res => res.json())
+            .then(data => {
+                if (!data.success) {
+                    alert('Error al actualizar visibilidad: ' + (data.error || ''));
+                    return;
+                }
+                if (allOrdersData[String(orderId)]) {
+                    allOrdersData[String(orderId)].hideUntilApproved = Boolean(data.hide_until_approved);
+                }
+                document.querySelectorAll(`.kanban-card[data-order-id="${orderId}"]`).forEach(card => {
+                    card.dataset.hideUntilApproved = data.hide_until_approved ? '1' : '0';
+                    const cb = card.querySelector('input[type="checkbox"]');
+                    if (cb) cb.checked = Boolean(data.hide_until_approved);
+                });
+                applyPresupuestadosVisibility();
+            })
+            .catch(() => alert('Error de conexión al guardar visibilidad.'));
+    }
+
+    // ==========================================
+    // 3. LISTADO DE PRODUCCIÓN ACUMULADO
+    // ==========================================
+    let lastProductionPlainText = '';
+
+    function escapeHtmlSafe(str) {
+        return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function openProductionListModal() {
+        const modal = document.getElementById('production-list-modal');
+        if (!modal) return;
+        renderProductionList();
+        modal.classList.remove('hidden');
+    }
+
+    function closeProductionListModal() {
+        const modal = document.getElementById('production-list-modal');
+        if (modal) modal.classList.add('hidden');
+    }
+
+    function renderProductionList() {
+        const includeInProgress = document.getElementById('prod-list-include-in-progress')?.checked ?? true;
+        const includePresupuestado = document.getElementById('prod-list-include-presupuestado')?.checked ?? true;
+        const container = document.getElementById('production-list-content');
+        const summaryBadge = document.getElementById('prod-list-summary-badge');
+        if (!container) return;
+
+        const groups = {};
+        let totalUnitsPending = 0;
+
+        Object.values(allOrdersData || {}).forEach(order => {
+            if (!order || order.status === 'Cancelado') return;
+            const items = Array.isArray(order.items) ? order.items : [];
+            items.forEach(item => {
+                const st = item.status || order.status;
+                const isInProgressMatch = includeInProgress && st === 'En proceso';
+                const isPresupuestadoMatch = includePresupuestado && st === 'Presupuestado' && !order.hideUntilApproved;
+                if (!isInProgressMatch && !isPresupuestadoMatch) return;
+
+                const qty = Number(item.quantity || 1);
+                const doneQty = Number(item.completedQuantity || 0);
+                const remQty = Math.max(0, item.remainingQuantity !== undefined ? Number(item.remainingQuantity) : (qty - doneQty));
+                if (remQty <= 0) return;
+
+                const title = (item.productName || item.description || 'Pieza sin nombre').trim();
+                const key = item.productId ? `prod:${item.productId}` : `name:${title.toLowerCase()}`;
+
+                if (!groups[key]) {
+                    groups[key] = {
+                        title: title,
+                        pendingQty: 0,
+                        totalQty: 0,
+                        doneQty: 0,
+                        orderIds: new Set(),
+                        notes: []
+                    };
+                }
+                const g = groups[key];
+                g.pendingQty += remQty;
+                g.totalQty += qty;
+                g.doneQty += doneQty;
+                g.orderIds.add(order.id);
+                totalUnitsPending += remQty;
+
+                const itemNote = (item.notes || '').trim();
+                const orderNote = (order.notes || '').trim();
+                if (itemNote) {
+                    g.notes.push({ orderId: order.id, text: itemNote });
+                }
+                if (orderNote && !g.notes.some(n => n.orderId === order.id && n.text === orderNote)) {
+                    g.notes.push({ orderId: order.id, text: orderNote });
+                }
+            });
+        });
+
+        const sortedGroups = Object.values(groups).sort((a, b) => b.pendingQty - a.pendingQty || a.title.localeCompare(b.title));
+
+        if (summaryBadge) {
+            summaryBadge.textContent = `${sortedGroups.length} referencias · ${totalUnitsPending} piezas pendientes`;
+        }
+
+        if (sortedGroups.length === 0) {
+            lastProductionPlainText = '';
+            container.innerHTML = `
+                <div class="text-center py-10 text-gray-500 dark:text-gray-400 text-sm">
+                    No hay piezas pendientes que coincidan con los filtros seleccionados.
+                </div>`;
+            return;
+        }
+
+        const plainLines = [];
+        const htmlCards = sortedGroups.map(g => {
+            const orderIdsStr = Array.from(g.orderIds).sort((a, b) => a - b).map(id => `#${id}`).join(', ');
+            const progressTag = g.doneQty > 0 ? ` · ${g.doneQty}/${g.totalQty} hechas` : '';
+            const headerLine = `${g.pendingQty} ${g.title} (${orderIdsStr}${progressTag})`;
+            plainLines.push(headerLine);
+
+            const notesHtml = g.notes.map(n => {
+                plainLines.push(`Nota pedido #${n.orderId}: ${n.text}`);
+                return `<div class="text-xs text-amber-800 dark:text-amber-300 bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/50 rounded-lg px-2.5 py-1.5 mt-1.5">
+                    <span class="font-bold">#${n.orderId}:</span> ${escapeHtmlSafe(n.text)}
+                </div>`;
+            }).join('');
+
+            plainLines.push('');
+
+            return `
+                <div class="p-3.5 rounded-xl bg-gray-50 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700/70">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="font-bold text-sm sm:text-base text-gray-900 dark:text-white">
+                            <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-lg bg-primary/15 text-primary font-black mr-1.5">${g.pendingQty}</span>
+                            <span>${escapeHtmlSafe(g.title)}</span>
+                            <span class="text-xs font-semibold text-gray-500 dark:text-gray-400 ml-1">(${escapeHtmlSafe(orderIdsStr)})</span>
+                        </div>
+                        ${g.doneQty > 0 ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300 flex-shrink-0">${g.doneQty}/${g.totalQty} hechas</span>` : ''}
+                    </div>
+                    ${notesHtml}
+                </div>`;
+        }).join('');
+
+        lastProductionPlainText = plainLines.join('\n').trim();
+        container.innerHTML = htmlCards;
+    }
+
+    function copyProductionListText() {
+        if (!lastProductionPlainText) return;
+        const btn = document.getElementById('btn-copy-prod-list');
+        navigator.clipboard.writeText(lastProductionPlainText).then(() => {
+            if (btn) {
+                const old = btn.innerHTML;
+                btn.innerHTML = '<span>✅</span> ¡Copiado!';
+                setTimeout(() => { btn.innerHTML = old; }, 1600);
+            }
+        }).catch(() => alert('No se pudo copiar automáticamente al portapapeles.'));
+    }
+
+    function printProductionList() {
+        if (!lastProductionPlainText) return;
+        const win = window.open('', '_blank', 'width=800,height=650');
+        if (!win) return;
+        const htmlContent = document.getElementById('production-list-content')?.innerHTML || '';
+        win.document.write(`
+            <!DOCTYPE html>
+            <html lang="es">
+            <head>
+                <meta charset="utf-8">
+                <title>Listado de Producción - ProPrint3D</title>
+                <style>
+                    body { font-family: system-ui, -apple-system, sans-serif; padding: 24px; color: #111827; }
+                    h1 { font-size: 20px; margin-bottom: 4px; }
+                    .meta { font-size: 12px; color: #6b7280; margin-bottom: 18px; }
+                    .item { border: 1px solid #d1d5db; border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; }
+                    .note { font-size: 12px; color: #78350f; background: #fffbeb; padding: 4px 8px; border-radius: 6px; margin-top: 6px; }
+                </style>
+            </head>
+            <body>
+                <h1>Listado de Producción Acumulado</h1>
+                <div class="meta">Generado el ${new Date().toLocaleString('es-ES')}</div>
+                <div>${htmlContent}</div>
+            </body>
+            </html>
+        `);
+        win.document.close();
+        win.focus();
+        setTimeout(() => win.print(), 250);
+    }
+
+    // ==========================================
+    // 4. POP-UP AUTOMÁTICO DE WHATSAPP POR ESTADO
+    // ==========================================
+    let USER_AUTO_WHATSAPP_POPUP = {{ auto_whatsapp_popup|yesno:"true,false" }};
+    let currentAutoWaOrderId = null;
+
+    function updateAutoWhatsAppToggleUI() {
+        const btn = document.getElementById('btn-toggle-auto-whatsapp');
+        const badge = document.getElementById('auto-whatsapp-status-badge');
+        if (!btn || !badge) return;
+        if (USER_AUTO_WHATSAPP_POPUP) {
+            btn.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer active:scale-95 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700/70';
+            badge.className = 'px-1.5 py-0.5 rounded-md text-[10px] font-black uppercase bg-emerald-500 text-white';
+            badge.textContent = 'ON';
+        } else {
+            btn.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer active:scale-95 bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 border-gray-200 dark:border-gray-700';
+            badge.className = 'px-1.5 py-0.5 rounded-md text-[10px] font-black uppercase bg-gray-300 dark:bg-gray-700 text-gray-700 dark:text-gray-300';
+            badge.textContent = 'OFF';
+        }
+    }
+
+    function setAutoWhatsAppPreference(enabled) {
+        return fetch('/crm/api/user/auto-whatsapp/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify({ enabled: Boolean(enabled) })
+        })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    USER_AUTO_WHATSAPP_POPUP = Boolean(data.auto_whatsapp_popup);
+                    updateAutoWhatsAppToggleUI();
+                }
+                return data;
+            });
+    }
+
+    function toggleAutoWhatsAppPreference() {
+        setAutoWhatsAppPreference(!USER_AUTO_WHATSAPP_POPUP)
+            .catch(() => alert('Error al guardar preferencia de WhatsApp.'));
+    }
+
+    function queuePendingAutoWhatsAppPopup(orderId, newStatus) {
+        if (!USER_AUTO_WHATSAPP_POPUP) return;
+        const order = allOrdersData[String(orderId)];
+        if (!order) return;
+        const phone = order.whatsappPhone || normalizeClientWaPhone(order.clientPhone || order.clientContact || '');
+        if (!phone) return;
+        if (order.status === newStatus) return;
+        try {
+            sessionStorage.setItem('proprint3d_pending_wa_popup', JSON.stringify({
+                orderId: String(orderId),
+                newStatus: newStatus
+            }));
+        } catch (e) {}
+    }
+
+    function checkPendingAutoWhatsAppPopup() {
+        if (!USER_AUTO_WHATSAPP_POPUP) {
+            sessionStorage.removeItem('proprint3d_pending_wa_popup');
+            return;
+        }
+        let raw = null;
+        try {
+            raw = sessionStorage.getItem('proprint3d_pending_wa_popup');
+            sessionStorage.removeItem('proprint3d_pending_wa_popup');
+        } catch (e) {}
+        if (!raw) return;
+
+        try {
+            const payload = JSON.parse(raw);
+            const order = allOrdersData[String(payload.orderId)];
+            if (!order) return;
+            const phone = order.whatsappPhone || normalizeClientWaPhone(order.clientPhone || order.clientContact || '');
+            if (!phone) return;
+
+            currentAutoWaOrderId = order.id;
+            const effectiveStatus = payload.newStatus || order.status;
+            const subEl = document.getElementById('auto-wa-subtitle');
+            const phoneEl = document.getElementById('auto-wa-phone');
+            const msgEl = document.getElementById('auto-wa-message');
+            const disableCb = document.getElementById('auto-wa-disable-future');
+
+            if (subEl) subEl.textContent = `Pedido #${order.id} · ${order.clientName} · Nuevo estado: ${effectiveStatus}`;
+            if (phoneEl) phoneEl.value = phone;
+            if (msgEl) msgEl.value = buildOrderWhatsAppTemplate(order, effectiveStatus);
+            if (disableCb) disableCb.checked = false;
+
+            const modal = document.getElementById('auto-whatsapp-modal');
+            if (modal) modal.classList.remove('hidden');
+        } catch (e) {}
+    }
+
+    function closeAutoWhatsAppModal() {
+        const disableCb = document.getElementById('auto-wa-disable-future');
+        if (disableCb && disableCb.checked && USER_AUTO_WHATSAPP_POPUP) {
+            setAutoWhatsAppPreference(false);
+        }
+        const modal = document.getElementById('auto-whatsapp-modal');
+        if (modal) modal.classList.add('hidden');
+        currentAutoWaOrderId = null;
+    }
+
+    function sendAutoWhatsAppModal() {
+        const phone = normalizeClientWaPhone(document.getElementById('auto-wa-phone')?.value || '');
+        const text = document.getElementById('auto-wa-message')?.value || '';
+        if (!phone) {
+            alert('Introduce un teléfono válido para abrir WhatsApp.');
+            return;
+        }
+        const url = `https://api.whatsapp.com/send?phone=${encodeURIComponent(phone)}&text=${encodeURIComponent(text)}`;
+        window.open(url, '_blank', 'noopener,noreferrer');
+        closeAutoWhatsAppModal();
+    }
+
+    // ==========================================
+    // 5. PANEL DE ANÁLISIS Y TOP 10 POR SEDE
+    // ==========================================
+    function renderCrmAnalysisPanel() {
+        const branchSel = document.getElementById('analysis-branch-filter');
+        const selectedBranchFilter = branchSel ? branchSel.value : 'current';
+        const excludePresupuestado = document.getElementById('analysis-exclude-presupuestado')?.checked || false;
+
+        const validOrders = Object.values(allOrdersData || {}).filter(o => {
+            if (!o || o.status === 'Cancelado') return false;
+            if (excludePresupuestado && o.status === 'Presupuestado') return false;
+            if (selectedBranchFilter !== 'current' && selectedBranchFilter !== 'all') {
+                if ((o.branchSlug || 'espana') !== selectedBranchFilter) return false;
+            }
+            return true;
+        });
+
+        let totalSales = 0;
+        let totalProfit = 0;
+        let totalUnits = 0;
+        const productStats = {};
+        const platformStats = {};
+        const shippingStats = {};
+
+        validOrders.forEach(o => {
+            const price = Number(o.price || 0);
+            const profit = Number(o.profit || 0);
+            totalSales += price;
+            totalProfit += profit;
+
+            const plat = (o.platform || 'Sin especificar').trim() || 'Sin especificar';
+            if (!platformStats[plat]) platformStats[plat] = { count: 0, sales: 0 };
+            platformStats[plat].count += 1;
+            platformStats[plat].sales += price;
+
+            const ship = (o.shipping || 'Sin especificar').trim() || 'Sin especificar';
+            if (!shippingStats[ship]) shippingStats[ship] = { count: 0, sales: 0 };
+            shippingStats[ship].count += 1;
+            shippingStats[ship].sales += price;
+
+            const items = Array.isArray(o.items) ? o.items : [];
+            items.forEach(it => {
+                const qty = Number(it.quantity || 1);
+                const itPrice = Number(it.totalPrice || 0);
+                totalUnits += qty;
+
+                const title = (it.productName || it.description || 'Pieza sin nombre').trim();
+                const key = it.productId ? `prod:${it.productId}` : `custom:${title.toLowerCase()}`;
+                if (!productStats[key]) {
+                    productStats[key] = {
+                        title: title,
+                        isCatalog: Boolean(it.productId),
+                        units: 0,
+                        revenue: 0,
+                        orderIds: new Set()
+                    };
+                }
+                productStats[key].units += qty;
+                productStats[key].revenue += itPrice;
+                productStats[key].orderIds.add(o.id);
+            });
+        });
+
+        const avgTicket = validOrders.length > 0 ? (totalSales / validOrders.length) : 0;
+        const elOrders = document.getElementById('an-kpi-orders');
+        const elUnits = document.getElementById('an-kpi-units');
+        const elSales = document.getElementById('an-kpi-sales');
+        const elProfit = document.getElementById('an-kpi-profit');
+        const elTicket = document.getElementById('an-kpi-ticket');
+        if (elOrders) elOrders.textContent = String(validOrders.length);
+        if (elUnits) elUnits.textContent = String(totalUnits);
+        if (elSales) elSales.textContent = `€${totalSales.toFixed(2)}`;
+        if (elProfit) elProfit.textContent = `€${totalProfit.toFixed(2)}`;
+        if (elTicket) elTicket.textContent = `€${avgTicket.toFixed(2)}`;
+
+        const top10 = Object.values(productStats)
+            .sort((a, b) => b.units - a.units || b.revenue - a.revenue)
+            .slice(0, 10);
+
+        const top10Container = document.getElementById('analysis-top10-list');
+        if (top10Container) {
+            if (top10.length === 0) {
+                top10Container.innerHTML = '<div class="text-sm text-gray-500 dark:text-gray-400 py-8 text-center">No hay productos vendidos en el rango seleccionado.</div>';
+            } else {
+                const maxUnits = top10[0].units || 1;
+                top10Container.innerHTML = top10.map((p, idx) => {
+                    const pct = Math.max(6, Math.round((p.units / maxUnits) * 100));
+                    const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+                    return `
+                        <div class="p-3 rounded-xl bg-white dark:bg-dark border border-gray-200/80 dark:border-gray-800 shadow-2xs">
+                            <div class="flex items-center justify-between gap-2 mb-1.5">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <span class="text-sm font-black w-7 text-center flex-shrink-0 ${idx < 3 ? 'text-base' : 'text-gray-500 dark:text-gray-400'}">${medal}</span>
+                                    <span class="font-bold text-sm text-gray-900 dark:text-white truncate">${escapeHtmlSafe(p.title)}</span>
+                                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${p.isCatalog ? 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/50 dark:text-cyan-300' : 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400'} flex-shrink-0">
+                                        ${p.isCatalog ? 'Catálogo' : 'Custom'}
+                                    </span>
+                                </div>
+                                <div class="flex items-center gap-2 flex-shrink-0 text-right">
+                                    <span class="text-sm font-black text-primary">${p.units} ud${p.units === 1 ? '' : 's'}</span>
+                                    <span class="text-[11px] font-semibold text-gray-500 dark:text-gray-400">(${p.orderIds.size} ped · €${p.revenue.toFixed(0)})</span>
+                                </div>
+                            </div>
+                            <div class="w-full h-1.5 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">
+                                <div class="h-full bg-gradient-to-r from-primary to-cyan-500 rounded-full" style="width: ${pct}%"></div>
+                            </div>
+                        </div>`;
+                }).join('');
+            }
+        }
+
+        const renderMiniBreakdown = (containerId, statsObj) => {
+            const el = document.getElementById(containerId);
+            if (!el) return;
+            const rows = Object.entries(statsObj).sort((a, b) => b[1].count - a[1].count);
+            if (rows.length === 0) {
+                el.innerHTML = '<div class="text-gray-400">Sin datos</div>';
+                return;
+            }
+            el.innerHTML = rows.map(([label, st]) => `
+                <div class="flex items-center justify-between py-1 border-b border-gray-200/60 dark:border-gray-800 last:border-0">
+                    <span class="font-semibold text-gray-700 dark:text-gray-300">${escapeHtmlSafe(label)}</span>
+                    <span class="font-bold text-gray-900 dark:text-white">${st.count} <span class="text-gray-400 font-normal">(€${st.sales.toFixed(0)})</span></span>
+                </div>
+            `).join('');
+        };
+
+        renderMiniBreakdown('analysis-platforms-list', platformStats);
+        renderMiniBreakdown('analysis-shipping-list', shippingStats);
+    }
+
     document.addEventListener('DOMContentLoaded', function () {
         setupPostalCodeAutocomplete('edit-order-shipping-postal-code', 'edit-order-shipping-province', 'edit-order-shipping-city');
         bindStripSpacesOnPhoneInput(document.getElementById('edit-order-client-phone'));
@@ -6843,6 +7673,12 @@
         // Inicializar preservación de scroll del Kanban y cálculo de métricas
         initKanbanScrollPreservation();
         updateDashboardMetrics();
+
+        // Inicializar subpestañas del CRM, visibilidad de presupuestados ocultos y pop-up de WhatsApp
+        switchCrmTab(localStorage.getItem('proprint3d_crm_active_tab') || 'kanban');
+        applyPresupuestadosVisibility();
+        updateAutoWhatsAppToggleUI();
+        checkPendingAutoWhatsAppPopup();
     });
 </script>
 {% endblock %}
