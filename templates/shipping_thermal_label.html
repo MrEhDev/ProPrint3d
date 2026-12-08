@@ -178,7 +178,7 @@
         .shipping-badge-row {
             display: flex;
             justify-content: center;
-            margin-bottom: 2mm;
+            margin-bottom: 0.6mm;
         }
 
         .shipping-badge {
@@ -189,7 +189,7 @@
             font-weight: 900;
             text-transform: uppercase;
             letter-spacing: 0.6px;
-            padding: 1mm 3mm;
+            padding: 0.8mm 2.8mm;
             border-radius: 1.5mm;
         }
 
@@ -471,7 +471,7 @@
 
             {% if has_shipping_label and shipping_label_is_image %}
             <div class="uploaded-label-wrap">
-                <img class="uploaded-label-img" src="{{ shipping_label_url }}" alt="Etiqueta de envío {{ shipping_method_badge }}">
+                <img class="uploaded-label-img" id="uploaded-label-img" src="{{ shipping_label_url }}" alt="Etiqueta de envío {{ shipping_method_badge }}" onload="autoTrimUploadedLabel(this)">
             </div>
             {% elif has_shipping_label %}
             <div style="border: 1px dashed #000; padding: 2mm; text-align: center; font-size: 9px;">
@@ -568,6 +568,55 @@
     <div id="toast-msg">Mensaje</div>
 
     <script>
+        function autoTrimUploadedLabel(img) {
+            if (!img || img.dataset.trimmed === '1') return;
+            try {
+                const w = img.naturalWidth;
+                const h = img.naturalHeight;
+                if (!w || !h) return;
+                const c = document.createElement('canvas');
+                c.width = w;
+                c.height = h;
+                const ctx = c.getContext('2d', { willReadFrequently: true });
+                ctx.drawImage(img, 0, 0);
+                const data = ctx.getImageData(0, 0, w, h).data;
+                const isWhite = (idx) => data[idx] > 242 && data[idx + 1] > 242 && data[idx + 2] > 242;
+
+                let top = 0, bottom = h - 1, left = 0, right = w - 1;
+                topLoop: for (; top < h; top++) {
+                    for (let x = 0; x < w; x++) {
+                        if (!isWhite((top * w + x) * 4)) break topLoop;
+                    }
+                }
+                botLoop: for (; bottom > top; bottom--) {
+                    for (let x = 0; x < w; x++) {
+                        if (!isWhite((bottom * w + x) * 4)) break botLoop;
+                    }
+                }
+                leftLoop: for (; left < w; left++) {
+                    for (let y = top; y <= bottom; y++) {
+                        if (!isWhite((y * w + left) * 4)) break leftLoop;
+                    }
+                }
+                rightLoop: for (; right > left; right--) {
+                    for (let y = top; y <= bottom; y++) {
+                        if (!isWhite((y * w + right) * 4)) break rightLoop;
+                    }
+                }
+
+                const trimW = right - left + 1;
+                const trimH = bottom - top + 1;
+                if (trimW > 20 && trimH > 20 && (trimW < w - 4 || trimH < h - 4)) {
+                    const out = document.createElement('canvas');
+                    out.width = trimW;
+                    out.height = trimH;
+                    out.getContext('2d').drawImage(c, left, top, trimW, trimH, 0, 0, trimW, trimH);
+                    img.dataset.trimmed = '1';
+                    img.src = out.toDataURL('image/png');
+                }
+            } catch (e) {}
+        }
+
         function syncLabelSections() {
             const showPromo = document.getElementById('chk-section-promo')?.checked ?? true;
             const showShipping = document.getElementById('chk-section-shipping')?.checked ?? true;
@@ -635,7 +684,7 @@
                     return;
                 }
 
-                const file = new File([blob], 'Etiqueta_58mm_Pedido_{{ order.id }}.png', { type: 'image/png' });
+                const file = new File([blob], 'Etiqueta_58mm_Pedido_{{ order.id }}.jpg', { type: 'image/jpeg' });
 
                 if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
                     try {
@@ -654,7 +703,7 @@
                     downloadLabelImage();
                     showToast('Descargada (ábrela en tu app de impresora)');
                 }
-            }, 'image/png');
+            }, 'image/jpeg', 0.95);
         }
 
         async function copyLabelImage() {
