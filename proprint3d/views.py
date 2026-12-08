@@ -3323,8 +3323,9 @@ def order_thermal_label_view(request, order_id):
     - Al final: datos de control interno (Pedido, peso estimado, servicio) separados
       por línea de corte discontinua para recortar antes de adherir.
     """
-    order = get_object_or_404(Order, id=order_id)
-    
+    order = get_object_or_404(Order.objects.select_related('branch', 'customer'), id=order_id)
+    order_items = list(order.items.select_related('product').prefetch_related('filaments').all())
+
     # Peso estimado: Suma dinámica de piezas + 100g tara (o peso manual si se configuró)
     weight_g = order.total_shipping_weight_grams
     if (not weight_g or weight_g <= 100) and order.shipping_package_weight and order.shipping_package_weight > 100:
@@ -3332,6 +3333,17 @@ def order_thermal_label_view(request, order_id):
         
     service_names = dict(CORREOS_SERVICES)
     service_display = service_names.get(order.correos_service, order.correos_service or 'Carta Certificada')
+
+    # Remitente dinámico según sede (fallback oficial)
+    branch = order.branch
+    if branch and branch.address:
+        sender_name = branch.greeting_name or "ProPrint3D"
+        sender_address = branch.address
+        sender_city = branch.city or ""
+    else:
+        sender_name = "Eleazar Hernández · ProPrint3D"
+        sender_address = "C/ Empordá 136"
+        sender_city = "08186 Lliçà d'Amunt (Barcelona)"
 
     # Datos destinatario limpios
     dest_name = order.client_name
@@ -3341,14 +3353,22 @@ def order_thermal_label_view(request, order_id):
     dest_province = order.shipping_province or (order.customer.province if order.customer else '')
     
     # Si no tiene desglose de dirección pero tiene texto en client_contact o shipping, proveer respaldo legible
-    if not dest_address and order.shipping and order.shipping.lower() not in ['correos', 'envío', 'envio']:
+    if not dest_address and order.shipping and order.shipping.lower() not in ['correos', 'envío', 'envio', 'vinted go', 'inpost', 'gls', 'en mano']:
         dest_address = order.shipping
 
     from .utils.catalog_pdf import generate_qr_base64
     qr_base64 = generate_qr_base64('https://proprint3d.shop/')
 
+    has_shipping_label = bool(order.shipping_label)
+    shipping_label_is_image = bool(order.shipping_label and order.shipping_label_extension != 'pdf')
+    shipping_label_url = reverse('order_shipping_label', args=[order.id]) if has_shipping_label else ''
+
     context = {
         'order': order,
+        'order_items': order_items,
+        'sender_name': sender_name,
+        'sender_address': sender_address,
+        'sender_city': sender_city,
         'dest_name': dest_name,
         'dest_address': dest_address,
         'dest_postal_code': dest_cp,
@@ -3359,6 +3379,10 @@ def order_thermal_label_view(request, order_id):
         'estimated_weight_g': round(weight_g),
         'autoprint': request.GET.get('autoprint') == '1',
         'qr_base64': qr_base64,
+        'has_shipping_label': has_shipping_label,
+        'shipping_label_is_image': shipping_label_is_image,
+        'shipping_label_url': shipping_label_url,
+        'shipping_method_badge': order.shipping or ('Correos' if order.correos_tracking_number else 'Envío propio'),
     }
     return render(request, 'shipping_thermal_label.html', context)
 

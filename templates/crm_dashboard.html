@@ -281,46 +281,42 @@
             <p class="mt-1 text-base text-gray-500 dark:text-gray-400">Control de ventas, costes de producción,
                 trazabilidad de envíos, gestión de cobros y flujo Kanban.</p>
         </div>
-        <div class="flex items-center gap-3 flex-wrap">
-            {% if pending_catalog_count > 0 %}
-            <a href="{% url 'catalog' %}?category=pendientes"
-                class="bg-amber-100 hover:bg-amber-200 dark:bg-amber-950/60 dark:hover:bg-amber-900/70 text-amber-900 dark:text-amber-300 border border-amber-300 dark:border-amber-700 px-3.5 py-2.5 rounded-xl font-bold transition-all shadow-sm inline-flex items-center gap-1.5 text-sm cursor-pointer"
-                title="Revisar y completar piezas preguardadas desde pedidos">
-                <span>⏳</span>
-                <span>Catálogo Pendiente ({{ pending_catalog_count }})</span>
-            </a>
-            {% endif %}
-            <!-- Botón Listado de Producción -->
-            <button type="button" onclick="openProductionListModal()"
-                class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-xl font-bold transition-all shadow-md inline-flex items-center gap-2 transform hover:-translate-y-0.5 text-sm sm:text-base cursor-pointer"
-                title="Listado acumulado de piezas pendientes y notas (En proceso y Presupuestados visibles)">
-                <span>📋</span>
-                <span>Listado Producción</span>
-            </button>
-
-            <!-- Botón Gestión de Filamentos -->
-            <a href="{% url 'filament_inventory' %}{% if selected_branch_slug %}?branch={{ selected_branch_slug }}{% endif %}"
-                class="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2.5 rounded-xl font-bold transition-all shadow-md inline-flex items-center gap-2 transform hover:-translate-y-0.5 text-sm sm:text-base cursor-pointer"
-                title="Gestión de inventario de filamentos, bobinas y alertas de reposición">
-                <span>🧵</span>
-                <span>Filamentos</span>
-            </a>
-
-            <!-- Botón Generar Catálogo PDF -->
-            <button type="button" onclick="openCatalogPdfModal()"
-                class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl font-bold transition-all shadow-md inline-flex items-center gap-2 transform hover:-translate-y-0.5 text-sm sm:text-base cursor-pointer"
-                title="Generar catálogo en PDF por categoría con códigos QR para clientes">
-                <span>📄</span>
-                <span>Catálogo PDF</span>
-            </button>
-
-            <!-- Botón Catálogo WhatsApp / Meta -->
-            <button type="button" onclick="openCatalogWhatsAppModal()"
-                class="bg-green-600 hover:bg-green-700 text-white px-4 py-2.5 rounded-xl font-bold transition-all shadow-md inline-flex items-center gap-2 transform hover:-translate-y-0.5 text-sm sm:text-base cursor-pointer"
-                title="Sincronizar y exportar catálogo a WhatsApp Business y Meta">
-                <span>💬</span>
-                <span>Catálogo WhatsApp</span>
-            </button>
+        <div class="flex items-center gap-2.5 flex-wrap">
+            <!-- Menú desplegable de Gestión y Catálogo -->
+            <div class="relative" id="crm-tools-menu-wrap">
+                <button type="button" id="btn-crm-tools-menu" onclick="toggleCrmToolsMenu(event)"
+                    class="bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-100 border border-gray-200 dark:border-gray-700 px-4 py-2.5 rounded-xl font-bold transition-all shadow-sm inline-flex items-center gap-2 text-sm sm:text-base cursor-pointer">
+                    <span>☰</span>
+                    <span>Gestión</span>
+                    {% if pending_catalog_count > 0 %}
+                    <span class="px-1.5 py-0.5 rounded-full text-[11px] font-black bg-amber-500 text-white">{{ pending_catalog_count }}</span>
+                    {% endif %}
+                    <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                </button>
+                <div id="crm-tools-dropdown"
+                    class="hidden absolute right-0 mt-2 w-60 rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 shadow-2xl py-1.5 z-50">
+                    {% if pending_catalog_count > 0 %}
+                    <a href="{% url 'catalog' %}?category=pendientes"
+                        class="flex items-center justify-between px-4 py-2.5 text-sm font-bold text-amber-800 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/40 transition">
+                        <span class="flex items-center gap-2"><span>⏳</span> Catálogo Pendiente</span>
+                        <span class="px-2 py-0.5 rounded-full text-xs font-black bg-amber-200 dark:bg-amber-900 text-amber-900 dark:text-amber-200">{{ pending_catalog_count }}</span>
+                    </a>
+                    <div class="my-1 border-t border-gray-100 dark:border-gray-800"></div>
+                    {% endif %}
+                    <a href="{% url 'filament_inventory' %}{% if selected_branch_slug %}?branch={{ selected_branch_slug }}{% endif %}"
+                        class="flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 transition">
+                        <span>🧵</span>
+                        <span>Inventario de Filamentos</span>
+                    </a>
+                    <button type="button" onclick="closeCrmToolsMenu(); openCatalogPdfModal();"
+                        class="w-full text-left flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 transition cursor-pointer">
+                        <span>📄</span>
+                        <span>Generar Catálogo PDF</span>
+                    </button>
+                </div>
+            </div>
 
             <a href="{% url 'order_create' %}{% if selected_branch_slug and selected_branch_slug != 'all' %}?branch={{ selected_branch_slug }}{% endif %}"
                 class="bg-primary hover:bg-secondary text-white px-4 py-2.5 rounded-xl font-bold transition-all shadow-md inline-flex items-center gap-2 transform hover:-translate-y-0.5 text-sm sm:text-base">
@@ -374,16 +370,27 @@
         </span>
         {% endif %}
 
-        <!-- Toggle Pop-up Automático de WhatsApp por Usuario -->
-        <button type="button" id="btn-toggle-auto-whatsapp" onclick="toggleAutoWhatsAppPreference()"
-            class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer active:scale-95 {% if auto_whatsapp_popup %}bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700/70{% else %}bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 border-gray-200 dark:border-gray-700{% endif %}"
-            title="Activar o desactivar el pop-up automático de WhatsApp al cambiar el estado de un pedido">
-            <span>💬</span>
-            <span>Auto-WhatsApp:</span>
-            <span id="auto-whatsapp-status-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-black uppercase {% if auto_whatsapp_popup %}bg-emerald-500 text-white{% else %}bg-gray-300 dark:bg-gray-700 text-gray-700 dark:text-gray-300{% endif %}">
-                {% if auto_whatsapp_popup %}ON{% else %}OFF{% endif %}
-            </span>
-        </button>
+        <div class="flex items-center gap-2 flex-wrap">
+            {% if is_superuser %}
+            <button type="button" onclick="openCatalogWhatsAppModal()"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-green-600 hover:bg-green-700 text-white shadow-2xs transition-all cursor-pointer active:scale-95"
+                title="Sincronizar y exportar catálogo a WhatsApp Business y Meta (Solo Superadmin)">
+                <span>💬</span>
+                <span>Catálogo WhatsApp</span>
+            </button>
+            {% endif %}
+
+            <!-- Toggle Pop-up Automático de WhatsApp por Usuario -->
+            <button type="button" id="btn-toggle-auto-whatsapp" onclick="toggleAutoWhatsAppPreference()"
+                class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer active:scale-95 {% if auto_whatsapp_popup %}bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700/70{% else %}bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 border-gray-200 dark:border-gray-700{% endif %}"
+                title="Activar o desactivar el pop-up automático de WhatsApp al cambiar el estado de un pedido">
+                <span>💬</span>
+                <span>Auto-WhatsApp:</span>
+                <span id="auto-whatsapp-status-badge" class="px-1.5 py-0.5 rounded-md text-[10px] font-black uppercase {% if auto_whatsapp_popup %}bg-emerald-500 text-white{% else %}bg-gray-300 dark:bg-gray-700 text-gray-700 dark:text-gray-300{% endif %}">
+                    {% if auto_whatsapp_popup %}ON{% else %}OFF{% endif %}
+                </span>
+            </button>
+        </div>
     </div>
 
     <!-- Barra de Filtros de Período Desde - Hasta (Optimizada Móvil) -->
@@ -506,10 +513,19 @@
                 <span>Análisis (Top 10)</span>
             </button>
         </div>
-        <div class="hidden md:flex items-center gap-2 pr-2 text-xs text-gray-500 dark:text-gray-400 font-medium">
-            <span>📍 {{ selected_branch.name|default:'Todas las sedes' }}</span>
-            <span>·</span>
-            <span>{{ orders|length }} pedido{{ orders|length|pluralize }} en rango</span>
+        <div class="flex items-center gap-2.5 flex-wrap justify-between w-full sm:w-auto">
+            <span class="hidden md:inline-flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400 font-medium">
+                <span>📍 {{ selected_branch.name|default:'Todas las sedes' }}</span>
+                <span>·</span>
+                <span>{{ orders|length }} pedido{{ orders|length|pluralize }}</span>
+            </span>
+            <a href="{% url 'order_create' %}{% if selected_branch_slug and selected_branch_slug != 'all' %}?branch={{ selected_branch_slug }}{% endif %}"
+                class="w-full sm:w-auto bg-primary hover:bg-secondary text-white px-3.5 py-2 rounded-xl font-bold transition-all shadow-sm inline-flex items-center justify-center gap-1.5 text-xs sm:text-sm">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                </svg>
+                <span>Nuevo Pedido</span>
+            </a>
         </div>
     </div>
 
@@ -558,6 +574,16 @@
                         class="w-8 h-8 flex items-center justify-center rounded-xl bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 font-black hover:bg-gray-100 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-100 transition shadow-2xs text-sm select-none active:scale-95"
                         title="Aumentar impresoras">+</button>
                 </div>
+
+                <div class="h-6 w-px bg-gray-200 dark:bg-gray-700 hidden sm:block"></div>
+
+                <!-- Botón Listado de Piezas Pendientes -->
+                <button type="button" onclick="openProductionListModal()"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm shadow-sm transition active:scale-95 cursor-pointer"
+                    title="Ver listado acumulado de piezas pendientes y notas (En proceso y Presupuestados visibles)">
+                    <span>📋</span>
+                    <span>Piezas pendientes</span>
+                </button>
             </div>
         </div>
 
@@ -2149,6 +2175,11 @@
                 <span>📝 Presupuestados (sin ocultar)</span>
             </label>
             <span id="prod-list-summary-badge" class="ml-auto text-xs font-bold text-gray-500 dark:text-gray-400"></span>
+        </div>
+
+        <!-- Resumen rápido de pedidos por estado y envíos realizados -->
+        <div id="prod-list-orders-summary" class="py-2.5 border-b border-gray-100 dark:border-gray-800">
+            <!-- Generado dinámicamente -->
         </div>
 
         <!-- Contenido del listado -->
@@ -7101,6 +7132,27 @@
     }
 
     // ==========================================
+    // 0. MENÚ DESPLEGABLE DE GESTIÓN EN CABECERA
+    // ==========================================
+    function toggleCrmToolsMenu(ev) {
+        if (ev) ev.stopPropagation();
+        const dd = document.getElementById('crm-tools-dropdown');
+        if (dd) dd.classList.toggle('hidden');
+    }
+
+    function closeCrmToolsMenu() {
+        const dd = document.getElementById('crm-tools-dropdown');
+        if (dd) dd.classList.add('hidden');
+    }
+
+    document.addEventListener('click', function (ev) {
+        const wrap = document.getElementById('crm-tools-menu-wrap');
+        if (wrap && !wrap.contains(ev.target)) {
+            closeCrmToolsMenu();
+        }
+    });
+
+    // ==========================================
     // 1. SUBPESTAÑAS DEL CRM (KANBAN / DESGLOSE / ANÁLISIS)
     // ==========================================
     function switchCrmTab(tabName) {
@@ -7238,10 +7290,63 @@
     function renderProductionList() {
         const includeInProgress = document.getElementById('prod-list-include-in-progress')?.checked ?? true;
         const includePresupuestado = document.getElementById('prod-list-include-presupuestado')?.checked ?? true;
+        const summaryContainer = document.getElementById('prod-list-orders-summary');
         const container = document.getElementById('production-list-content');
         const summaryBadge = document.getElementById('prod-list-summary-badge');
         if (!container) return;
 
+        // 1. Resumen de pedidos por estado: Presupuestados visibles, En proceso, y Realizados por método de envío
+        let countPresupuestadoVisibles = 0;
+        let countEnProceso = 0;
+        let countRealizados = 0;
+        const realizadosByShipping = {};
+
+        Object.values(allOrdersData || {}).forEach(order => {
+            if (!order || order.status === 'Cancelado') return;
+            if (order.status === 'Presupuestado' && !order.hideUntilApproved) {
+                countPresupuestadoVisibles += 1;
+            } else if (order.status === 'En proceso') {
+                countEnProceso += 1;
+            } else if (order.status === 'Realizado') {
+                countRealizados += 1;
+                const ship = (order.shipping || 'Sin especificar').trim() || 'Sin especificar';
+                realizadosByShipping[ship] = (realizadosByShipping[ship] || 0) + 1;
+            }
+        });
+
+        const realizadosBreakdownEntries = Object.entries(realizadosByShipping).sort((a, b) => b[1] - a[1]);
+        const realizadosBreakdownText = realizadosBreakdownEntries.length > 0
+            ? realizadosBreakdownEntries.map(([k, v]) => `${k} (${v})`).join(', ')
+            : 'Ninguno';
+
+        if (summaryContainer) {
+            const shipBadges = realizadosBreakdownEntries.length > 0
+                ? realizadosBreakdownEntries.map(([k, v]) =>
+                    `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-teal-100/80 dark:bg-teal-900/40 text-teal-800 dark:text-teal-300 font-bold text-[11px]">${escapeHtmlSafe(k)}: <strong>${v}</strong></span>`
+                ).join('')
+                : `<span class="text-[11px] text-gray-400">Ninguno</span>`;
+
+            summaryContainer.innerHTML = `
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                    <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/70 dark:border-indigo-800/50">
+                        <span class="font-bold text-indigo-800 dark:text-indigo-300">📝 Presupuestados visibles</span>
+                        <span class="font-black text-sm text-indigo-900 dark:text-indigo-200">${countPresupuestadoVisibles}</span>
+                    </div>
+                    <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/50">
+                        <span class="font-bold text-amber-800 dark:text-amber-300">⚙️ En proceso</span>
+                        <span class="font-black text-sm text-amber-900 dark:text-amber-200">${countEnProceso}</span>
+                    </div>
+                    <div class="px-3 py-2 rounded-xl bg-teal-50/70 dark:bg-teal-950/30 border border-teal-200/70 dark:border-teal-800/50">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="font-bold text-teal-800 dark:text-teal-300">✅ Realizados (listos)</span>
+                            <span class="font-black text-sm text-teal-900 dark:text-teal-200">${countRealizados}</span>
+                        </div>
+                        <div class="flex flex-wrap gap-1">${shipBadges}</div>
+                    </div>
+                </div>`;
+        }
+
+        // 2. Agrupación de piezas pendientes
         const groups = {};
         let totalUnitsPending = 0;
 
@@ -7296,8 +7401,17 @@
             summaryBadge.textContent = `${sortedGroups.length} referencias · ${totalUnitsPending} piezas pendientes`;
         }
 
+        const plainLines = [
+            `📋 *RESUMEN DE TALLER*`,
+            `• 📝 Presupuestados (visibles): *${countPresupuestadoVisibles}* pedidos`,
+            `• ⚙️ En proceso: *${countEnProceso}* pedidos`,
+            `• ✅ Realizados (${countRealizados}): ${realizadosBreakdownText}`,
+            ``
+        ];
+
         if (sortedGroups.length === 0) {
-            lastProductionPlainText = '';
+            plainLines.push(`✅ _Sin piezas pendientes en los filtros seleccionados._`);
+            lastProductionPlainText = plainLines.join('\n').trim();
             container.innerHTML = `
                 <div class="text-center py-10 text-gray-500 dark:text-gray-400 text-sm">
                     No hay piezas pendientes que coincidan con los filtros seleccionados.
@@ -7305,15 +7419,16 @@
             return;
         }
 
-        const plainLines = [];
+        plainLines.push(`🖨️ *PIEZAS PENDIENTES (${totalUnitsPending} uds)*`);
+        plainLines.push(``);
+
         const htmlCards = sortedGroups.map(g => {
             const orderIdsStr = Array.from(g.orderIds).sort((a, b) => a - b).map(id => `#${id}`).join(', ');
             const progressTag = g.doneQty > 0 ? ` · ${g.doneQty}/${g.totalQty} hechas` : '';
-            const headerLine = `${g.pendingQty} ${g.title} (${orderIdsStr}${progressTag})`;
-            plainLines.push(headerLine);
+            plainLines.push(`▸ *${g.pendingQty}x ${g.title}* (${orderIdsStr}${progressTag})`);
 
             const notesHtml = g.notes.map(n => {
-                plainLines.push(`Nota pedido #${n.orderId}: ${n.text}`);
+                plainLines.push(`   _📝 #${n.orderId}: ${n.text}_`);
                 return `<div class="text-xs text-amber-800 dark:text-amber-300 bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/50 rounded-lg px-2.5 py-1.5 mt-1.5">
                     <span class="font-bold">#${n.orderId}:</span> ${escapeHtmlSafe(n.text)}
                 </div>`;
@@ -7322,10 +7437,10 @@
             plainLines.push('');
 
             return `
-                <div class="p-3.5 rounded-xl bg-gray-50 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700/70">
+                <div class="p-3.5 rounded-xl bg-gray-50 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700/70" data-prod-card="1">
                     <div class="flex items-start justify-between gap-2">
                         <div class="font-bold text-sm sm:text-base text-gray-900 dark:text-white">
-                            <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-lg bg-primary/15 text-primary font-black mr-1.5">${g.pendingQty}</span>
+                            <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-lg bg-primary/15 text-primary font-black mr-1.5">${g.pendingQty}x</span>
                             <span>${escapeHtmlSafe(g.title)}</span>
                             <span class="text-xs font-semibold text-gray-500 dark:text-gray-400 ml-1">(${escapeHtmlSafe(orderIdsStr)})</span>
                         </div>
@@ -7337,6 +7452,14 @@
 
         lastProductionPlainText = plainLines.join('\n').trim();
         container.innerHTML = htmlCards;
+        window._lastProdPrintData = {
+            countPresupuestadoVisibles,
+            countEnProceso,
+            countRealizados,
+            realizadosBreakdownEntries,
+            totalUnitsPending,
+            sortedGroups
+        };
     }
 
     function copyProductionListText() {
@@ -7345,17 +7468,43 @@
         navigator.clipboard.writeText(lastProductionPlainText).then(() => {
             if (btn) {
                 const old = btn.innerHTML;
-                btn.innerHTML = '<span>✅</span> ¡Copiado!';
-                setTimeout(() => { btn.innerHTML = old; }, 1600);
+                btn.innerHTML = '<span>✅</span> ¡Copiado para WhatsApp/Telegram!';
+                setTimeout(() => { btn.innerHTML = old; }, 1800);
             }
         }).catch(() => alert('No se pudo copiar automáticamente al portapapeles.'));
     }
 
     function printProductionList() {
-        if (!lastProductionPlainText) return;
-        const win = window.open('', '_blank', 'width=800,height=650');
+        const d = window._lastProdPrintData;
+        if (!d) return;
+        const win = window.open('', '_blank', 'width=900,height=720');
         if (!win) return;
-        const htmlContent = document.getElementById('production-list-content')?.innerHTML || '';
+
+        const shipBadgesHtml = d.realizadosBreakdownEntries.length > 0
+            ? d.realizadosBreakdownEntries.map(([k, v]) => `<span class="ship-pill">${escapeHtmlSafe(k)}: <strong>${v}</strong></span>`).join('')
+            : `<span class="muted">Ninguno</span>`;
+
+        const itemsHtml = d.sortedGroups.length > 0 ? d.sortedGroups.map(g => {
+            const orderIdsStr = Array.from(g.orderIds).sort((a, b) => a - b).map(id => `#${id}`).join(', ');
+            const progressHtml = g.doneQty > 0 ? `<span class="progress-pill">${g.doneQty}/${g.totalQty} hechas</span>` : '';
+            const notesHtml = g.notes.map(n =>
+                `<div class="note-box"><strong>📝 #${n.orderId}:</strong> ${escapeHtmlSafe(n.text)}</div>`
+            ).join('');
+            return `
+                <div class="piece-card">
+                    <div class="piece-row">
+                        <div class="piece-left">
+                            <span class="chk-box">☐</span>
+                            <span class="qty-badge">${g.pendingQty}x</span>
+                            <span class="piece-title">${escapeHtmlSafe(g.title)}</span>
+                            <span class="orders-ref">(${escapeHtmlSafe(orderIdsStr)})</span>
+                        </div>
+                        ${progressHtml}
+                    </div>
+                    ${notesHtml}
+                </div>`;
+        }).join('') : `<div class="empty-box">No hay piezas pendientes en los filtros seleccionados.</div>`;
+
         win.document.write(`
             <!DOCTYPE html>
             <html lang="es">
@@ -7363,17 +7512,64 @@
                 <meta charset="utf-8">
                 <title>Listado de Producción - ProPrint3D</title>
                 <style>
-                    body { font-family: system-ui, -apple-system, sans-serif; padding: 24px; color: #111827; }
-                    h1 { font-size: 20px; margin-bottom: 4px; }
-                    .meta { font-size: 12px; color: #6b7280; margin-bottom: 18px; }
-                    .item { border: 1px solid #d1d5db; border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; }
-                    .note { font-size: 12px; color: #78350f; background: #fffbeb; padding: 4px 8px; border-radius: 6px; margin-top: 6px; }
+                    @page { margin: 14mm; }
+                    * { box-sizing: border-box; }
+                    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #0f172a; margin: 0; padding: 0; line-height: 1.4; }
+                    .header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2.5px solid #0f172a; padding-bottom: 10px; margin-bottom: 14px; }
+                    .header h1 { font-size: 20px; margin: 0; font-weight: 900; }
+                    .header .meta { font-size: 11px; color: #475569; text-align: right; }
+                    .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+                    .sum-card { border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 8px 12px; background: #f8fafc; }
+                    .sum-card.indigo { border-left: 4px solid #4f46e5; }
+                    .sum-card.amber { border-left: 4px solid #d97706; }
+                    .sum-card.teal { border-left: 4px solid #0d9488; }
+                    .sum-label { font-size: 11px; font-weight: 700; color: #475569; text-transform: uppercase; }
+                    .sum-val { font-size: 20px; font-weight: 900; color: #0f172a; margin-top: 2px; }
+                    .ship-pills { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+                    .ship-pill { font-size: 10.5px; background: #ccfbf1; color: #115e59; padding: 2px 7px; border-radius: 6px; font-weight: 600; }
+                    .section-title { font-size: 13px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.4px; color: #334155; margin-bottom: 10px; display: flex; justify-content: space-between; }
+                    .piece-card { border: 1px solid #cbd5e1; border-left: 4px solid #0284c7; border-radius: 8px; padding: 9px 12px; margin-bottom: 8px; page-break-inside: avoid; background: #fff; }
+                    .piece-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+                    .piece-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+                    .chk-box { font-size: 16px; color: #64748b; }
+                    .qty-badge { background: #e0f2fe; color: #0369a1; font-weight: 900; font-size: 13px; padding: 2px 8px; border-radius: 6px; }
+                    .piece-title { font-weight: 800; font-size: 14px; }
+                    .orders-ref { font-size: 12px; color: #64748b; font-weight: 600; }
+                    .progress-pill { font-size: 11px; font-weight: 700; background: #dcfce7; color: #166534; padding: 2px 8px; border-radius: 999px; }
+                    .note-box { margin-top: 6px; margin-left: 24px; padding: 5px 9px; background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; font-size: 12px; color: #78350f; }
+                    .empty-box { padding: 24px; text-align: center; color: #64748b; border: 1px dashed #cbd5e1; border-radius: 8px; }
+                    .muted { font-size: 11px; color: #94a3b8; }
                 </style>
             </head>
             <body>
-                <h1>Listado de Producción Acumulado</h1>
-                <div class="meta">Generado el ${new Date().toLocaleString('es-ES')}</div>
-                <div>${htmlContent}</div>
+                <div class="header">
+                    <div>
+                        <h1>📋 Listado de Producción — ProPrint3D</h1>
+                    </div>
+                    <div class="meta">
+                        <div>Sede: <strong>{{ selected_branch.name|default:'Todas las sedes'|escapejs }}</strong></div>
+                        <div>Generado: ${new Date().toLocaleString('es-ES')}</div>
+                    </div>
+                </div>
+                <div class="summary-grid">
+                    <div class="sum-card indigo">
+                        <div class="sum-label">📝 Presupuestados visibles</div>
+                        <div class="sum-val">${d.countPresupuestadoVisibles}</div>
+                    </div>
+                    <div class="sum-card amber">
+                        <div class="sum-label">⚙️ En proceso</div>
+                        <div class="sum-val">${d.countEnProceso}</div>
+                    </div>
+                    <div class="sum-card teal">
+                        <div class="sum-label">✅ Realizados (${d.countRealizados})</div>
+                        <div class="ship-pills">${shipBadgesHtml}</div>
+                    </div>
+                </div>
+                <div class="section-title">
+                    <span>🖨️ Piezas pendientes de fabricación</span>
+                    <span>${d.sortedGroups.length} referencias · ${d.totalUnitsPending} uds</span>
+                </div>
+                <div>${itemsHtml}</div>
             </body>
             </html>
         `);

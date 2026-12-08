@@ -26,23 +26,22 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            padding: 70px 10px 40px 10px;
+            padding: 86px 10px 40px 10px;
             -webkit-print-color-adjust: exact;
             print-color-adjust: exact;
         }
 
         .label-container {
             width: 58mm;
-            min-height: 50mm;
+            min-height: 40mm;
             background: #fff;
-            padding: 3.5mm 3mm;
+            padding: 2.5mm 2.5mm;
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-            font-size: 11px;
+            font-size: 10.5px;
             line-height: 1.25;
             color: #000;
         }
 
-        /* Estilo de impresión térmica pura */
         @media print {
             body {
                 background: transparent;
@@ -59,159 +58,325 @@
             }
         }
 
+        .is-hidden-section {
+            display: none !important;
+        }
+
+        /* Divisores */
         .divider {
             border-top: 1.5px solid #000;
-            margin: 2.5mm 0;
+            margin: 2.2mm 0;
+        }
+
+        .divider-dashed-clean {
+            border-top: 1.5px dashed #000;
+            margin: 3mm 0;
         }
 
         .divider-dashed {
             border-top: 1.5px dashed #000;
-            margin: 3mm 0 2mm 0;
+            margin: 3mm 0 1.8mm 0;
         }
 
-        .header-title {
-            font-size: 14px;
-            font-weight: 900;
+        /* ZONA 1: Agradecimiento y Promoción ProPrint3D */
+        .promo-card {
+            border: 1.8px solid #000;
+            border-radius: 2mm;
+            overflow: hidden;
+            background: #fff;
+        }
+
+        .promo-banner {
+            background: #000;
+            color: #fff;
             text-align: center;
-            letter-spacing: 0.5px;
-            text-transform: uppercase;
+            padding: 2mm 1.5mm;
         }
 
-        .section-label {
-            font-size: 9px;
+        .promo-brand {
+            font-size: 13.5px;
             font-weight: 900;
+            letter-spacing: 0.8px;
             text-transform: uppercase;
-            letter-spacing: 0.5px;
-            margin-bottom: 1mm;
         }
 
-        .sender-box {
-            font-size: 10px;
-            line-height: 1.2;
-        }
-
-        .recipient-box {
-            font-size: 11.5px;
-            line-height: 1.25;
+        .promo-tagline {
+            font-size: 7.5px;
             font-weight: 700;
-            padding: 1mm 0;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+            margin-top: 0.4mm;
+            opacity: 0.92;
         }
 
-        .recipient-name {
-            font-size: 13px;
+        .promo-body {
+            padding: 2mm 2mm 2.2mm 2mm;
+            text-align: center;
+        }
+
+        .promo-thanks-title {
+            font-size: 11px;
             font-weight: 900;
             text-transform: uppercase;
-            margin-bottom: 1mm;
+            letter-spacing: 0.3px;
+            margin-bottom: 0.8mm;
         }
 
-        .qr-section {
-            text-align: center;
-            margin: 2mm 0;
+        .promo-thanks-text {
+            font-size: 9px;
+            line-height: 1.25;
+            margin-bottom: 2mm;
+        }
+
+        .promo-qr-box {
+            display: flex;
+            align-items: center;
+            gap: 2mm;
+            border-top: 1px dashed #000;
+            border-bottom: 1px dashed #000;
+            padding: 1.8mm 0;
+            text-align: left;
         }
 
         .qr-img {
-            width: 30mm;
-            height: 30mm;
-            margin: 0 auto;
+            width: 21mm;
+            height: 21mm;
+            flex-shrink: 0;
             display: block;
             image-rendering: pixelated;
         }
 
-        .qr-caption {
-            font-size: 9px;
+        .promo-links {
+            flex: 1;
+            min-width: 0;
+            font-size: 8.2px;
+            line-height: 1.3;
+        }
+
+        .promo-links-title {
+            font-size: 8.5px;
+            font-weight: 900;
+            text-transform: uppercase;
+            margin-bottom: 0.7mm;
+        }
+
+        .promo-link-row {
+            font-weight: 700;
+            word-break: break-word;
+            margin-bottom: 0.4mm;
+        }
+
+        .promo-footer-cta {
+            margin-top: 1.6mm;
+            font-size: 8px;
             font-weight: 800;
             text-transform: uppercase;
-            margin-top: 1mm;
             letter-spacing: 0.2px;
         }
 
-        /* Zona de corte para control interno */
-        .cut-notice {
+        /* ZONA 2: Envío */
+        .shipping-badge-row {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 2mm;
+        }
+
+        .shipping-badge {
+            display: inline-block;
+            background: #000;
+            color: #fff;
+            font-size: 10px;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            padding: 1mm 3mm;
+            border-radius: 1.5mm;
+        }
+
+        .uploaded-label-wrap {
+            width: 100%;
+            text-align: center;
+        }
+
+        .uploaded-label-img {
+            width: 100%;
+            height: auto;
+            display: block;
+            filter: contrast(1.25) grayscale(1);
+        }
+
+        .section-label {
             font-size: 8.5px;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.8mm;
+        }
+
+        .sender-box {
+            font-size: 9.5px;
+            line-height: 1.22;
+        }
+
+        .recipient-box {
+            font-size: 11px;
+            line-height: 1.25;
+            font-weight: 700;
+            padding: 0.8mm 0;
+        }
+
+        .recipient-name {
+            font-size: 12.5px;
+            font-weight: 900;
+            text-transform: uppercase;
+            margin-bottom: 0.8mm;
+        }
+
+        /* ZONA 3: Cortar antes de pegar (Piezas + Notas) */
+        .cut-notice {
+            font-size: 8px;
             font-weight: 900;
             text-align: center;
             text-transform: uppercase;
-            letter-spacing: 0.5px;
+            letter-spacing: 0.4px;
+            margin-bottom: 1.5mm;
         }
 
         .internal-info {
-            font-size: 10px;
-            line-height: 1.3;
-            background: #fafafa;
-            padding: 1.5mm;
-            border: 1px solid #000;
-            border-radius: 1mm;
+            font-size: 9.5px;
+            line-height: 1.28;
+            background: #fff;
+            padding: 1.8mm;
+            border: 1.5px solid #000;
+            border-radius: 1.2mm;
+        }
+
+        .internal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            font-weight: 900;
+            font-size: 10.5px;
+            border-bottom: 1px solid #000;
+            padding-bottom: 1mm;
+            margin-bottom: 1.2mm;
+        }
+
+        .pieces-list {
+            margin: 1.2mm 0;
+            padding-left: 0;
+            list-style: none;
+        }
+
+        .piece-item {
+            padding: 0.8mm 0;
+            border-bottom: 1px dotted #999;
+            font-size: 9.5px;
+        }
+
+        .piece-item:last-child {
+            border-bottom: none;
+        }
+
+        .piece-note {
+            font-size: 8.5px;
+            font-style: italic;
+            margin-top: 0.4mm;
+            padding-left: 2mm;
+        }
+
+        .order-notes-box {
             margin-top: 1.5mm;
+            padding: 1.2mm 1.5mm;
+            border: 1.2px solid #000;
+            background: #f5f5f5;
+            font-size: 9px;
+            line-height: 1.25;
+            word-break: break-word;
         }
 
         /* Barra de control flotante en pantalla (no se imprime) */
         .toolbar {
             position: fixed;
-            top: 12px;
+            top: 10px;
             left: 50%;
             transform: translateX(-50%);
             display: flex;
+            flex-direction: column;
             align-items: center;
-            gap: 8px;
+            gap: 6px;
             z-index: 100;
-            background: rgba(15, 23, 42, 0.92);
+            background: rgba(15, 23, 42, 0.94);
             backdrop-filter: blur(10px);
-            padding: 6px 12px;
+            padding: 8px 14px;
             border-radius: 16px;
-            box-shadow: 0 8px 20px rgba(0,0,0,0.25);
-            max-width: 95vw;
-            overflow-x: auto;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            max-width: 96vw;
+        }
+
+        .toolbar-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .chunk-toggle {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 11px;
+            font-weight: 700;
+            color: #e2e8f0;
+            background: rgba(255, 255, 255, 0.08);
+            padding: 4px 9px;
+            border-radius: 8px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .chunk-toggle input {
+            accent-color: #10b981;
+            cursor: pointer;
         }
 
         .btn {
-            background: #10b981;
+            background: #0284c7;
             color: #fff;
             border: none;
-            padding: 8px 14px;
+            padding: 7px 12px;
             border-radius: 10px;
-            font-weight: bold;
+            font-weight: 700;
             font-size: 12px;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
-            gap: 6px;
+            gap: 5px;
+            transition: all 0.15s;
             white-space: nowrap;
-            transition: all 0.2s;
         }
-        .btn:hover {
-            opacity: 0.92;
-            transform: translateY(-1px);
-        }
-        .btn:active {
-            transform: scale(0.98);
-        }
+        .btn:hover { background: #0369a1; }
+        .btn-share { background: #10b981; }
+        .btn-share:hover { background: #059669; }
+        .btn-copy { background: #8b5cf6; }
+        .btn-copy:hover { background: #7c3aed; }
+        .btn-print { background: #334155; }
+        .btn-print:hover { background: #1e293b; }
+        .btn-close { background: #ef4444; }
+        .btn-close:hover { background: #dc2626; }
 
-        .btn-share {
-            background: #0ea5e9;
-        }
-        .btn-copy {
-            background: #6366f1;
-        }
-        .btn-print {
-            background: #334155;
-        }
-        .btn-close {
-            background: #475569;
-            padding: 8px 10px;
-        }
-
-        /* Notificación Toast */
         #toast-msg {
             position: fixed;
-            bottom: 24px;
+            bottom: 20px;
             left: 50%;
             transform: translateX(-50%);
-            background: #0f172a;
+            background: #10b981;
             color: #fff;
-            font-size: 12px;
+            padding: 8px 16px;
+            border-radius: 20px;
             font-weight: bold;
-            padding: 8px 18px;
-            border-radius: 999px;
+            font-size: 13px;
             box-shadow: 0 4px 12px rgba(0,0,0,0.3);
             display: none;
             z-index: 200;
@@ -220,101 +385,170 @@
 </head>
 <body>
 
-    <!-- Botones de Acción (Ocultos al Imprimir) -->
+    <!-- Barra de Acción y Trozos Rápidos (Oculta al Imprimir) -->
     <div class="toolbar no-print">
-        <button class="btn btn-share" onclick="shareLabelImage()" title="Enviar a la app de tu impresora o compartir por Bluetooth/WhatsApp">
-            📱 Compartir Imagen
-        </button>
-        <button class="btn" onclick="downloadLabelImage()" title="Guardar imagen PNG nítida de 58mm para abrir en la app de la impresora">
-            ⬇️ Descargar PNG
-        </button>
-        <button class="btn btn-copy" onclick="copyLabelImage()" title="Copiar imagen al portapapeles">
-            📋 Copiar
-        </button>
-        <button class="btn btn-print" onclick="window.print()" title="Imprimir por diálogo de sistema si tienes driver instalado">
-            🖨️ Sistema
-        </button>
-        <button class="btn btn-close" onclick="window.close()" title="Cerrar pestaña">
-            ✕
-        </button>
+        <div class="toolbar-row">
+            <label class="chunk-toggle" title="Incluir tarjeta de agradecimiento y QR">
+                <input type="checkbox" id="chk-section-promo" checked onchange="syncLabelSections()">
+                <span>Gracias + QR</span>
+            </label>
+            <label class="chunk-toggle" title="Incluir bloque o etiqueta de envío">
+                <input type="checkbox" id="chk-section-shipping" checked onchange="syncLabelSections()">
+                <span>Envío</span>
+            </label>
+            <label class="chunk-toggle" title="Incluir resumen de piezas y notas del pedido">
+                <input type="checkbox" id="chk-section-internal" checked onchange="syncLabelSections()">
+                <span>Piezas y Notas</span>
+            </label>
+        </div>
+        <div class="toolbar-row">
+            <button class="btn btn-share" onclick="shareLabelImage()" title="Enviar a la app de tu impresora o compartir por Bluetooth/WhatsApp">
+                📱 Compartir
+            </button>
+            <button class="btn" onclick="downloadLabelImage()" title="Guardar imagen PNG nítida de 58mm para abrir en la app de la impresora">
+                ⬇️ PNG
+            </button>
+            <button class="btn btn-copy" onclick="copyLabelImage()" title="Copiar imagen al portapapeles">
+                📋 Copiar
+            </button>
+            <button class="btn btn-print" onclick="window.print()" title="Imprimir por diálogo de sistema">
+                🖨️ Imprimir
+            </button>
+            <button class="btn btn-close" onclick="window.close()" title="Cerrar pestaña">
+                ✕
+            </button>
+        </div>
     </div>
 
     <!-- Etiqueta Térmica de 58 mm -->
     <div class="label-container" id="thermal-label">
-        
-        <!-- Cabecera -->
-        <div class="header-title">PROPRINT3D</div>
 
-        <div class="divider"></div>
-
-        <!-- Remitente Oficial -->
-        <div class="sender-box">
-            <div class="section-label">REMITENTE:</div>
-            <div style="font-weight: bold;">Eleazar Hernández</div>
-            <div>C/ Empordá 136</div>
-            <div>08186 Lliçà d'Amunt (Barcelona)</div>
-        </div>
-
-        <div class="divider"></div>
-
-        <!-- Destinatario (Grande y Visible) -->
-        <div class="recipient-box">
-            <div class="section-label">DESTINATARIO:</div>
-            <div class="recipient-name">{{ order.client_name }}</div>
-            {% if order.shipping_address %}
-                <div>{{ order.shipping_address }}</div>
-            {% elif order.customer and order.customer.address %}
-                <div>{{ order.customer.address }}</div>
-            {% endif %}
-
-            <div>
-                {% if order.shipping_postal_code %}
-                    {{ order.shipping_postal_code }}
-                {% elif order.customer and order.customer.postal_code %}
-                    {{ order.customer.postal_code }}
-                {% endif %}
-                
-                {% if order.shipping_city %}
-                    {{ order.shipping_city }}
-                {% elif order.customer and order.customer.city %}
-                    {{ order.customer.city }}
-                {% endif %}
-                
-                {% if order.shipping_province %}
-                    ({{ order.shipping_province }})
-                {% elif order.customer and order.customer.province %}
-                    ({{ order.customer.province }})
-                {% endif %}
+        <!-- ZONA 1: AGRADECIMIENTO / PROMOCIÓN PROPRINT3D + QR -->
+        <div id="section-promo">
+            <div class="promo-card">
+                <div class="promo-banner">
+                    <div class="promo-brand">PROPRINT3D.SHOP</div>
+                    <div class="promo-tagline">Impresión 3D a medida · Diseño &amp; Prototipos</div>
+                </div>
+                <div class="promo-body">
+                    <div class="promo-thanks-title">★ ¡GRACIAS POR TU PEDIDO! ★</div>
+                    <div class="promo-thanks-text">
+                        Esperamos que disfrutes tus piezas tanto como nosotros fabricándolas.
+                    </div>
+                    <div class="promo-qr-box">
+                        {% if qr_base64 %}
+                        <img class="qr-img" src="{{ qr_base64 }}" alt="QR ProPrint3D">
+                        {% else %}
+                        <img class="qr-img"
+                             src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=https%3A%2F%2Fproprint3d.shop%2F&format=svg"
+                             alt="QR ProPrint3D">
+                        {% endif %}
+                        <div class="promo-links">
+                            <div class="promo-links-title">Web &amp; Redes</div>
+                            <div class="promo-link-row">🌐 proprint3d.shop</div>
+                            <div class="promo-link-row">📸 IG: @proprint3d_spain</div>
+                            <div class="promo-link-row">🎵 TikTok: @proprint3d_spain</div>
+                            {% if order.branch and order.branch.display_phone_national %}
+                            <div class="promo-link-row">💬 WA: {{ order.branch.display_phone_national }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="promo-footer-cta">¿Otro proyecto 3D? ¡Escríbenos!</div>
+                </div>
             </div>
         </div>
 
-        <div class="divider"></div>
+        <!-- Línea discontinua limpia entre Agradecimiento y Envío -->
+        <div id="divider-promo-shipping" class="divider-dashed-clean"></div>
 
-        <!-- Código QR con enlace a https://proprint3d.shop/ -->
-        <div class="qr-section">
-            {% if qr_base64 %}
-            <img class="qr-img" src="{{ qr_base64 }}" alt="QR ProPrint3D">
+        <!-- ZONA 2: ENVÍO (ETIQUETA ADJUNTA O ENVÍO PROPIO) -->
+        <div id="section-shipping">
+            <div class="shipping-badge-row">
+                <span class="shipping-badge">{{ shipping_method_badge }}</span>
+            </div>
+
+            {% if has_shipping_label and shipping_label_is_image %}
+            <div class="uploaded-label-wrap">
+                <img class="uploaded-label-img" src="{{ shipping_label_url }}" alt="Etiqueta de envío {{ shipping_method_badge }}">
+            </div>
+            {% elif has_shipping_label %}
+            <div style="border: 1px dashed #000; padding: 2mm; text-align: center; font-size: 9px;">
+                <strong>Etiqueta adjunta en PDF.</strong><br>
+                Sube la etiqueta como imagen (captura PNG/JPG) para imprimirla directamente en 58mm.
+            </div>
             {% else %}
-            <img class="qr-img" 
-                 src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=https%3A%2F%2Fproprint3d.shop%2F&format=svg" 
-                 alt="QR ProPrint3D">
+            <!-- Envío propio: Remitente + Destinatario -->
+            <div class="sender-box">
+                <div class="section-label">REMITENTE:</div>
+                <div style="font-weight: bold;">{{ sender_name }}</div>
+                <div>{{ sender_address }}</div>
+                {% if sender_city %}<div>{{ sender_city }}</div>{% endif %}
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="recipient-box">
+                <div class="section-label">DESTINATARIO:</div>
+                <div class="recipient-name">{{ dest_name }}</div>
+                {% if dest_address %}<div>{{ dest_address }}</div>{% endif %}
+                <div>
+                    {% if dest_postal_code %}{{ dest_postal_code }}{% endif %}
+                    {% if dest_city %}{{ dest_city }}{% endif %}
+                    {% if dest_province %}({{ dest_province }}){% endif %}
+                </div>
+            </div>
             {% endif %}
-            <div class="qr-caption">proprint3d.shop</div>
         </div>
 
-        <!-- Línea de corte discontinua -->
-        <div class="divider-dashed"></div>
-        <div class="cut-notice">✂ - - - CORTAR ANTES DE PEGAR - - - ✂</div>
+        <!-- ZONA 3: RESUMEN DE PIEZAS + NOTAS (CORTAR ANTES DE PEGAR) -->
+        <div id="divider-internal" class="divider-dashed"></div>
+        <div id="section-internal">
+            <div class="cut-notice">✂ - - - CORTAR ANTES DE PEGAR - - - ✂</div>
 
-        <!-- Datos internos del pedido (al final, recortable) -->
-        <div class="internal-info">
-            <div><strong>Pedido:</strong> #{{ order.id }}</div>
-            <div><strong>Peso est.:</strong> {{ estimated_weight_g }}g <span style="font-size: 8.5px; opacity: 0.8;">(piezas + 100g caja)</span></div>
-            <div><strong>Envío:</strong> Correos - {{ correos_service_name|default:"Carta Certificada" }}</div>
-            {% if order.correos_tracking_number %}
-            <div><strong>Tracking:</strong> {{ order.correos_tracking_number }}</div>
-            {% endif %}
-            <div style="font-size: 8.5px; opacity: 0.75; margin-top: 1mm;">Fecha: {{ order.order_date|date:"d/m/Y" }}</div>
+            <div class="internal-info">
+                <div class="internal-header">
+                    <span>Pedido #{{ order.id }}</span>
+                    <span>{{ estimated_weight_g }}g · {{ order.order_date|date:"d/m/Y" }}</span>
+                </div>
+                <div style="font-size: 9px; margin-bottom: 1mm;">
+                    <strong>Cliente:</strong> {{ order.client_name }}
+                </div>
+                {% if order.correos_tracking_number %}
+                <div style="font-size: 9px; margin-bottom: 1mm; word-break: break-all;">
+                    <strong>Tracking:</strong> {{ order.correos_tracking_number }}
+                </div>
+                {% endif %}
+
+                <div style="font-size: 8.5px; font-weight: 900; text-transform: uppercase; margin-top: 1mm;">
+                    Piezas ({{ order_items|length }}):
+                </div>
+                <ul class="pieces-list">
+                    {% for item in order_items %}
+                    <li class="piece-item">
+                        <div><strong>{{ item.quantity }}x</strong> {% if item.product %}{{ item.product.title }}{% else %}{{ item.description }}{% endif %}</div>
+                        {% if item.filaments.all %}
+                        <div style="font-size: 8px; opacity: 0.85;">
+                            Color: {% for fil in item.filaments.all %}{{ fil.color_name }}{% if not forloop.last %}, {% endif %}{% endfor %}
+                        </div>
+                        {% endif %}
+                        {% if item.notes %}
+                        <div class="piece-note">Nota: {{ item.notes }}</div>
+                        {% endif %}
+                    </li>
+                    {% empty %}
+                    <li class="piece-item">
+                        <strong>{{ order.quantity }}x</strong> {{ order.description|default:"Pieza personalizada" }}
+                    </li>
+                    {% endfor %}
+                </ul>
+
+                {% if order.notes %}
+                <div class="order-notes-box">
+                    <strong>📝 Notas del pedido:</strong><br>
+                    {{ order.notes|linebreaksbr }}
+                </div>
+                {% endif %}
+            </div>
         </div>
 
     </div>
@@ -322,6 +556,29 @@
     <div id="toast-msg">Mensaje</div>
 
     <script>
+        function syncLabelSections() {
+            const showPromo = document.getElementById('chk-section-promo')?.checked ?? true;
+            const showShipping = document.getElementById('chk-section-shipping')?.checked ?? true;
+            const showInternal = document.getElementById('chk-section-internal')?.checked ?? true;
+
+            const secPromo = document.getElementById('section-promo');
+            const secShip = document.getElementById('section-shipping');
+            const secInt = document.getElementById('section-internal');
+            const divPromoShip = document.getElementById('divider-promo-shipping');
+            const divInt = document.getElementById('divider-internal');
+
+            if (secPromo) secPromo.classList.toggle('is-hidden-section', !showPromo);
+            if (secShip) secShip.classList.toggle('is-hidden-section', !showShipping);
+            if (secInt) secInt.classList.toggle('is-hidden-section', !showInternal);
+
+            if (divPromoShip) {
+                divPromoShip.classList.toggle('is-hidden-section', !(showPromo && showShipping));
+            }
+            if (divInt) {
+                divInt.classList.toggle('is-hidden-section', !(showInternal && (showPromo || showShipping)));
+            }
+        }
+
         function showToast(text) {
             const toast = document.getElementById('toast-msg');
             if (!toast) return;
@@ -335,7 +592,6 @@
         async function generateLabelCanvas() {
             const el = document.getElementById('thermal-label');
             if (!el) return null;
-            // Generar canvas con escala 3 para que sea 100% nítido en térmicas
             return await html2canvas(el, {
                 scale: 3,
                 backgroundColor: '#ffffff',
@@ -383,7 +639,6 @@
                         }
                     }
                 } else {
-                    // Fallback directo a descarga si el navegador no tiene menú de compartir
                     downloadLabelImage();
                     showToast('Descargada (ábrela en tu app de impresora)');
                 }
