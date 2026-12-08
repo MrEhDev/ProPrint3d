@@ -2719,6 +2719,36 @@ class PrivateCategoryTestCase(TestCase):
         self.assertEqual(resp_super.status_code, 200)
         self.assertContains(resp_super, reverse('admin:index'))
 
+    def test_sync_private_media_command_removes_residual_media_files(self):
+        import os
+        import shutil
+        import tempfile
+        from django.core.management import call_command
+        from django.test import override_settings
+        from .models import Product
+
+        with tempfile.TemporaryDirectory() as tmp_media, tempfile.TemporaryDirectory() as tmp_priv:
+            with override_settings(MEDIA_ROOT=tmp_media, PRIVATE_MEDIA_ROOT=tmp_priv):
+                prod = Product.objects.create(
+                    title='Producto Residual',
+                    description='Test limpieza',
+                    price=10.00,
+                    is_active=True,
+                    main_image=self._create_test_image('residual.png'),
+                )
+                old_public_path = prod.main_image.path
+                prod.categories.add(self.private_cat)
+                prod.refresh_from_db()
+
+                # Simular una copia residual olvidada en MEDIA_ROOT
+                os.makedirs(os.path.dirname(old_public_path), exist_ok=True)
+                shutil.copy2(prod.main_image.path, old_public_path)
+                self.assertTrue(os.path.exists(old_public_path))
+
+                call_command('sync_private_media', category='gta-vi')
+                self.assertFalse(os.path.exists(old_public_path))
+                self.assertTrue(os.path.exists(prod.main_image.path))
+
 
 
 
