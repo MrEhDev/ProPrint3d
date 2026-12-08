@@ -186,8 +186,8 @@
             <a href="?category={{ cat.slug }}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}" 
                data-category-link
                data-category-slug="{{ cat.slug }}"
-               class="px-5 py-2.5 rounded-xl text-sm font-semibold transition-all whitespace-nowrap {% if category_slug == cat.slug %}bg-primary text-white shadow-md shadow-primary/30 scale-[1.02]{% else %}bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700{% endif %}">
-                {{ cat.name }}
+               class="px-5 py-2.5 rounded-xl text-sm font-semibold transition-all whitespace-nowrap {% if category_slug == cat.slug %}bg-primary text-white shadow-md shadow-primary/30 scale-[1.02]{% elif cat.is_private %}bg-purple-50 text-purple-800 dark:bg-purple-950/40 dark:text-purple-300 hover:bg-purple-100 dark:hover:bg-purple-900/60 border border-purple-300/70 dark:border-purple-800/50{% else %}bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700{% endif %}">
+                {% if cat.is_private %}🔒 {% endif %}{{ cat.name }}
             </a>
             {% endfor %}
             {% if request.user.is_staff %}

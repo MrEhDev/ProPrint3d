@@ -81,6 +81,9 @@ class ProductAdmin(admin.ModelAdmin):
 
 @admin.register(Category)
 class CategoryAdmin(admin.ModelAdmin):
+    list_display = ('name', 'slug', 'is_private')
+    list_filter = ('is_private',)
+    list_editable = ('is_private',)
     prepopulated_fields = {'slug': ('name',)}
 
 class QuoteItemInline(admin.TabularInline):

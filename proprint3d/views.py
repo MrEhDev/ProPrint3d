@@ -8,7 +8,8 @@ import unicodedata
 import re
 import datetime
 from django.shortcuts import render, get_object_or_404, redirect
-from django.http import HttpResponse, JsonResponse, FileResponse
+from django.http import HttpResponse, JsonResponse, FileResponse, Http404
+from django.conf import settings
 from django.urls import reverse
 from django.db import IntegrityError, transaction
 from django.db.models import Q, Max, Sum, F, Count, Case, When, IntegerField
@@ -99,6 +100,9 @@ def _get_filtered_catalog_products(request, category_slug, search_query):
     else:
         products_qs = Product.objects.filter(is_active=True)
 
+    if not request.user.is_staff:
+        products_qs = products_qs.exclude(categories__is_private=True).distinct()
+
     prefetch_fields = ['categories']
     if request.user.is_staff:
         prefetch_fields.append('files')
@@ -156,7 +160,7 @@ def catalog_view(request):
     search_query = request.GET.get('q', '').strip()
 
     products_qs = _get_filtered_catalog_products(request, category_slug, search_query)
-    categories = Category.objects.all()
+    categories = Category.objects.all() if request.user.is_staff else Category.objects.filter(is_private=False)
 
     # Conteo de productos ocultos y pendientes para badges de administración (1 sola consulta SQL)
     hidden_count = 0
@@ -362,7 +366,7 @@ def product_detail_view(request, slug):
     if request.user.is_staff:
         product = get_object_or_404(base_qs, slug=slug)
     else:
-        product = get_object_or_404(base_qs, slug=slug, is_active=True)
+        product = get_object_or_404(base_qs.exclude(categories__is_private=True).distinct(), slug=slug, is_active=True)
 
     product_files, legacy_model_file = _get_product_manufacturing_files(product)
 
@@ -375,6 +379,8 @@ def product_detail_view(request, slug):
             continue
         if not pack.is_active and not request.user.is_staff:
             continue
+        if not request.user.is_staff and pack.is_in_private_category:
+            continue
         if pack.id in seen_pack_ids:
             continue
         seen_pack_ids.add(pack.id)
@@ -382,10 +388,13 @@ def product_detail_view(request, slug):
         
     related_products = []
     if product.categories.exists():
-        related_products = Product.objects.filter(
+        related_qs = Product.objects.filter(
             categories__in=product.categories.all(), 
             is_active=True
-        ).exclude(id=product.id).distinct().order_by('?')[:5]
+        ).exclude(id=product.id)
+        if not request.user.is_staff:
+            related_qs = related_qs.exclude(categories__is_private=True)
+        related_products = related_qs.distinct().order_by('?')[:5]
     
     # Sede activa para generar enlace WhatsApp
     branch_slug = request.session.get('branch_slug')
@@ -1004,8 +1013,14 @@ def whatsapp_catalog_feed_view(request):
     """
     category_slug = request.GET.get('category', '').strip()
     
-    # Solo piezas activas en el catálogo público
-    products_qs = Product.objects.filter(is_active=True).prefetch_related('categories').order_by('-created_at')
+    # Solo piezas activas en el catálogo público (excluyendo categorías privadas)
+    products_qs = (
+        Product.objects.filter(is_active=True)
+        .exclude(categories__is_private=True)
+        .distinct()
+        .prefetch_related('categories')
+        .order_by('-created_at')
+    )
     if category_slug:
         if category_slug == 'ofertas':
             products_qs = products_qs.filter(is_on_sale=True)
@@ -1311,6 +1326,9 @@ def public_published_catalog_pdf_view(request, slug):
     from .utils.catalog_pdf import sanitize_filename
 
     catalog = get_object_or_404(PublishedCatalog, slug=slug)
+    if catalog.category_list and not request.user.is_staff:
+        if Category.objects.filter(slug__in=catalog.category_list, is_private=True).exists():
+            raise Http404("Este catálogo no está disponible.")
     if not catalog.pdf_file or not catalog.pdf_file.name or not os.path.exists(catalog.pdf_file.path):
         raise Http404("El archivo PDF de este catálogo aún no está disponible.")
 
@@ -1379,9 +1397,17 @@ def publish_catalog_pdf_api(request):
 
         raw_cats = data.get('category_slugs') or ''
         if isinstance(raw_cats, list):
-            cats_str = ','.join(str(c).strip() for c in raw_cats if str(c).strip())
+            cats_list = [str(c).strip() for c in raw_cats if str(c).strip()]
+            cats_str = ','.join(cats_list)
         else:
             cats_str = str(raw_cats).strip()
+            cats_list = [c.strip() for c in cats_str.split(',') if c.strip()]
+
+        if cats_list and Category.objects.filter(slug__in=cats_list, is_private=True).exists():
+            return JsonResponse(
+                {'error': 'No se puede publicar un enlace público para una categoría privada.'},
+                status=400,
+            )
 
         published = PublishedCatalog(
             title=raw_title[:150],
@@ -3150,7 +3176,14 @@ def add_to_cart_view(request, product_id):
     """Añade un producto al carrito (soporta peticiones normales y AJAX)."""
     if request.method == 'POST':
         cart = _get_or_create_cart(request)
-        product = get_object_or_404(Product, id=product_id)
+        if request.user.is_staff:
+            product = get_object_or_404(Product, id=product_id)
+        else:
+            product = get_object_or_404(
+                Product.objects.exclude(categories__is_private=True).distinct(),
+                id=product_id,
+                is_active=True,
+            )
         
         # Verificar si ya está en el carrito
         cart_item, created = CartItem.objects.get_or_create(cart=cart, product=product)
@@ -3977,6 +4010,31 @@ def api_filament_delete(request, filament_id):
     filament = get_object_or_404(Filament, id=filament_id)
     filament.delete()
     return JsonResponse({'success': True})
+
+
+def serve_private_media_view(request, file_path):
+    """
+    Sirve archivos de PRIVATE_MEDIA_ROOT exclusivamente a administradores autenticados.
+    Devuelve 404 para cualquier usuario no-staff y evita caché en Cloudflare/navegadores.
+    """
+    if not (request.user.is_authenticated and request.user.is_staff):
+        raise Http404("Archivo no encontrado.")
+
+    import mimetypes
+
+    private_root = os.path.abspath(str(settings.PRIVATE_MEDIA_ROOT))
+    safe_rel = os.path.normpath(file_path).lstrip(os.sep).lstrip('/')
+    full_path = os.path.abspath(os.path.join(private_root, safe_rel))
+
+    if not full_path.startswith(private_root + os.sep) or not os.path.isfile(full_path):
+        raise Http404("Archivo no encontrado.")
+
+    content_type, _ = mimetypes.guess_type(full_path)
+    response = FileResponse(open(full_path, 'rb'), content_type=content_type or 'application/octet-stream')
+    response['Cache-Control'] = 'private, no-store, no-cache, must-revalidate, max-age=0'
+    response['Pragma'] = 'no-cache'
+    response['X-Robots-Tag'] = 'noindex, nofollow'
+    return response
 
 
 

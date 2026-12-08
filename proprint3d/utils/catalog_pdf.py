@@ -459,7 +459,7 @@ def build_catalog_context(
     if slug_list:
         selected_categories = list(Category.objects.filter(slug__in=slug_list).order_by('name'))
     else:
-        selected_categories = list(Category.objects.filter(products__is_active=True).distinct().order_by('name'))
+        selected_categories = list(Category.objects.filter(is_private=False, products__is_active=True).distinct().order_by('name'))
 
     if slug_list and len(selected_categories) == 1:
         single_cat = selected_categories[0]
@@ -487,7 +487,7 @@ def build_catalog_context(
     if slug_list:
         estimated_total = Product.objects.filter(is_active=True, categories__in=selected_categories).distinct().count()
     else:
-        estimated_total = Product.objects.filter(is_active=True).count()
+        estimated_total = Product.objects.filter(is_active=True).exclude(categories__is_private=True).distinct().count()
     estimated_total = max(estimated_total, 1)
 
     pages = []
@@ -496,7 +496,10 @@ def build_catalog_context(
     processed_count = 0
 
     for cat in selected_categories:
-        cat_products_qs = cat.products.filter(is_active=True).order_by('title')
+        cat_products_qs = cat.products.filter(is_active=True)
+        if not cat.is_private:
+            cat_products_qs = cat_products_qs.exclude(categories__is_private=True).distinct()
+        cat_products_qs = cat_products_qs.order_by('title')
         cat_items = []
 
         for p in cat_products_qs:

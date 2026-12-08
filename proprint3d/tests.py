@@ -2547,6 +2547,161 @@ class PerformanceAndDropzoneTestCase(TestCase):
         self.assertNotIn('Seguimiento', col_ent)
 
 
+class PrivateCategoryTestCase(TestCase):
+    def setUp(self):
+        from .models import Category, Product, ProductImage
+        self.staff_user = User.objects.create_user(
+            username='admin_priv',
+            password='password123',
+            is_staff=True,
+        )
+        self.public_cat = Category.objects.create(name='Decoración', slug='decoracion', is_private=False)
+        self.private_cat = Category.objects.create(name='GTA VI', slug='gta-vi', is_private=True)
+
+        self.public_prod = Product.objects.create(
+            title='Jarrón Geométrico',
+            description='Pieza decorativa',
+            price=15.00,
+            is_active=True,
+        )
+        self.public_prod.categories.add(self.public_cat)
+
+        self.private_prod = Product.objects.create(
+            title='Llavero Vice City',
+            description='Pieza exclusiva',
+            price=9.50,
+            is_active=True,
+        )
+        self.private_prod.categories.add(self.private_cat)
+
+    def _create_test_image(self, filename='test.png'):
+        from PIL import Image
+        import io
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        buf = io.BytesIO()
+        Image.new('RGB', (40, 40), color='red').save(buf, format='PNG')
+        return SimpleUploadedFile(filename, buf.getvalue(), content_type='image/png')
+
+    def test_private_category_hidden_from_public_views_and_feeds(self):
+        from django.urls import reverse
+        # Catálogo principal
+        resp = self.client.get(reverse('catalog'))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'Jarrón Geométrico')
+        self.assertNotContains(resp, 'Llavero Vice City')
+        self.assertNotContains(resp, 'GTA VI')
+
+        # Búsqueda en vivo
+        resp_search = self.client.get(reverse('catalog_search_api'), {'q': 'Vice'})
+        self.assertEqual(resp_search.status_code, 200)
+        data = resp_search.json()
+        self.assertEqual(data['total_count'], 0)
+        self.assertEqual(data['suggestions'], [])
+
+        # Ficha de producto
+        resp_detail = self.client.get(reverse('product_detail', kwargs={'slug': self.private_prod.slug}))
+        self.assertEqual(resp_detail.status_code, 404)
+
+        # Sitemap
+        resp_sitemap = self.client.get('/sitemap.xml')
+        self.assertEqual(resp_sitemap.status_code, 200)
+        self.assertContains(resp_sitemap, self.public_prod.slug)
+        self.assertNotContains(resp_sitemap, self.private_prod.slug)
+
+        # Feed WhatsApp/Meta
+        resp_feed = self.client.get(reverse('whatsapp_catalog_feed'))
+        self.assertEqual(resp_feed.status_code, 200)
+        self.assertContains(resp_feed, 'Jarrón Geométrico')
+        self.assertNotContains(resp_feed, 'Llavero Vice City')
+
+        # Carrito
+        resp_cart = self.client.post(reverse('add_to_cart', kwargs={'product_id': self.private_prod.id}))
+        self.assertEqual(resp_cart.status_code, 404)
+
+    def test_staff_can_view_private_category_and_products(self):
+        from django.urls import reverse
+        self.client.login(username='admin_priv', password='password123')
+        resp = self.client.get(reverse('catalog'), {'category': 'gta-vi'})
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'Llavero Vice City')
+        self.assertContains(resp, 'GTA VI')
+
+        resp_detail = self.client.get(reverse('product_detail', kwargs={'slug': self.private_prod.slug}))
+        self.assertEqual(resp_detail.status_code, 200)
+        self.assertContains(resp_detail, 'Llavero Vice City')
+
+    def test_private_media_moves_and_requires_staff(self):
+        import os
+        import tempfile
+        from django.test import override_settings
+        from .models import Product, ProductImage
+
+        with tempfile.TemporaryDirectory() as tmp_media, tempfile.TemporaryDirectory() as tmp_priv:
+            with override_settings(MEDIA_ROOT=tmp_media, PRIVATE_MEDIA_ROOT=tmp_priv):
+                prod = Product.objects.create(
+                    title='Figura Secreta',
+                    description='Con imagen',
+                    price=20.00,
+                    is_active=True,
+                    main_image=self._create_test_image('secreto.png'),
+                )
+                ProductImage.objects.create(product=prod, image=self._create_test_image('galeria.png'))
+
+                old_main_path = prod.main_image.path
+                self.assertTrue(os.path.exists(old_main_path))
+                self.assertTrue(prod.main_image.url.startswith('/media/'))
+
+                # Asignar a categoría privada mueve archivos a PRIVATE_MEDIA_ROOT
+                prod.categories.add(self.private_cat)
+                prod.refresh_from_db()
+                gal = prod.images.first()
+
+                self.assertFalse(os.path.exists(old_main_path))
+                self.assertTrue(os.path.exists(prod.main_image.path))
+                self.assertTrue(prod.main_image.url.startswith('/private-media/'))
+                self.assertTrue(gal.image.url.startswith('/private-media/'))
+
+                # Público recibe 404 en /private-media/
+                resp_anon = self.client.get(prod.main_image.url)
+                self.assertEqual(resp_anon.status_code, 404)
+
+                # Staff recibe 200 con Cache-Control privado
+                self.client.login(username='admin_priv', password='password123')
+                resp_staff = self.client.get(prod.main_image.url)
+                self.assertEqual(resp_staff.status_code, 200)
+                self.assertIn('no-store', resp_staff.headers.get('Cache-Control', ''))
+                resp_staff.close()
+
+    def test_publish_catalog_pdf_rejects_private_category(self):
+        from django.core.files.base import ContentFile
+        from django.urls import reverse
+        from proprint3d.models import PublishedCatalog
+
+        self.client.login(username='admin_priv', password='password123')
+        resp = self.client.post(
+            reverse('publish_catalog_pdf_api'),
+            {'cache_key': 'no_existe', 'category_slugs': 'gta-vi'},
+        )
+        # Aunque no esté en caché o sí esté, si validamos categoría privada debe rechazar
+        self.assertIn(resp.status_code, (400,))
+
+        # Defensa en profundidad en la vista pública de PDF publicado
+        pub = PublishedCatalog.objects.create(
+            title='GTA Privado',
+            slug='gta-privado-test',
+            category_slugs='gta-vi',
+        )
+        pub.pdf_file.save('test.pdf', ContentFile(b'%PDF-1.4 test'), save=True)
+        try:
+            self.client.logout()
+            resp_pub = self.client.get(reverse('public_published_catalog_pdf', kwargs={'slug': pub.slug}))
+            self.assertEqual(resp_pub.status_code, 404)
+        finally:
+            pub.pdf_file.delete(save=False)
+
+
+
 
 
 

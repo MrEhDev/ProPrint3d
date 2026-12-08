@@ -6,6 +6,9 @@ from . import views
 # Propósito: Enrutar las URLs a las vistas correspondientes.
 # =====================================================================
 urlpatterns = [
+    # Archivos multimedia privados (solo administradores)
+    path('private-media/<path:file_path>', views.serve_private_media_view, name='serve_private_media'),
+
     # Catálogo público
     path('', views.catalog_view, name='catalog'),
     path('api/catalog/search/', views.catalog_search_api, name='catalog_search_api'),

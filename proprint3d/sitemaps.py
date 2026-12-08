@@ -31,7 +31,12 @@ class ProductSitemap(Sitemap):
     priority = 0.9
 
     def items(self):
-        return Product.objects.filter(is_active=True).order_by('-created_at')
+        return (
+            Product.objects.filter(is_active=True)
+            .exclude(categories__is_private=True)
+            .distinct()
+            .order_by('-created_at')
+        )
 
     def lastmod(self, obj):
         return obj.created_at

@@ -22,6 +22,9 @@ def cart_context(request):
         lambda: list(Category.objects.all().order_by('name')),
         300,
     )
+    user = getattr(request, 'user', None)
+    if not (user and user.is_staff):
+        all_categories = [c for c in all_categories if not getattr(c, 'is_private', False)]
 
     return {
         'cart_item_count': cart_item_count,

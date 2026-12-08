@@ -14,6 +14,7 @@ __pycache__/
 
 # Archivos estáticos y subidas de usuarios
 media/
+private_media/
 staticfiles/
 
 # Archivos del Sistema y Editor

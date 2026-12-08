@@ -1,11 +1,12 @@
 from django.db import models
 from django.contrib.auth.models import User
 from django.core.cache import cache
-from django.db.models.signals import post_save, post_delete
+from django.db.models.signals import post_save, post_delete, m2m_changed
 from django.dispatch import receiver
 from django.utils.functional import cached_property
 from django.utils.text import slugify
 from django.core.files.base import ContentFile
+from .storage import media_or_private_storage, move_stored_file_privacy
 import io
 import re
 from urllib.parse import quote
@@ -144,6 +145,12 @@ class Category(models.Model):
     slug = models.SlugField(max_length=100, unique=True, blank=True)
     # 'description': Texto opcional para describir el tipo de piezas
     description = models.TextField(blank=True, null=True)
+    # 'is_private': Si es True, la categoría, sus productos e imágenes solo son visibles para admins
+    is_private = models.BooleanField(
+        default=False,
+        db_index=True,
+        help_text="Si está activa, esta categoría y sus productos/imágenes solo son visibles para administradores.",
+    )
 
     def save(self, *args, **kwargs):
         """
@@ -169,7 +176,7 @@ class Product(models.Model):
     title = models.CharField(max_length=200)
     slug = models.SlugField(max_length=200, unique=True, blank=True)
     description = models.TextField()
-    main_image = models.ImageField(upload_to='products/', blank=True, null=True)
+    main_image = models.ImageField(upload_to='products/', storage=media_or_private_storage, blank=True, null=True)
     dimensions = models.CharField(max_length=100, blank=True, null=True, help_text="Ej: 10x10x15 cm")
     
     # Precios y métricas
@@ -230,6 +237,32 @@ class Product(models.Model):
         """Devuelve los nombres de las categorías separados por comas."""
         return ", ".join(c.name for c in self.categories.all())
 
+    @property
+    def is_in_private_category(self):
+        """Indica si el producto pertenece a al menos una categoría privada."""
+        if not self.pk:
+            return False
+        return self.categories.filter(is_private=True).exists()
+
+    def sync_media_privacy(self):
+        """
+        Mueve main_image y las imágenes de galería entre MEDIA_ROOT y PRIVATE_MEDIA_ROOT
+        en función de si el producto pertenece a alguna categoría privada.
+        """
+        if not self.pk:
+            return
+        make_private = self.is_in_private_category
+        if self.main_image and self.main_image.name:
+            new_name = move_stored_file_privacy(self.main_image, make_private)
+            if new_name:
+                Product.objects.filter(pk=self.pk).update(main_image=new_name)
+                self.main_image.name = new_name
+        for img in self.images.all():
+            if img.image and img.image.name:
+                new_img_name = move_stored_file_privacy(img.image, make_private)
+                if new_img_name:
+                    ProductImage.objects.filter(pk=img.pk).update(image=new_img_name)
+
     def save(self, *args, **kwargs):
         """
         Sobrescribe save para asegurar que siempre haya un slug único 
@@ -271,6 +304,8 @@ class Product(models.Model):
             self.catalog_status = 'hidden'
 
         super().save(*args, **kwargs)
+        if self.main_image and self.main_image.name and self.is_in_private_category:
+            self.sync_media_privacy()
 
     def get_absolute_url(self):
         from django.urls import reverse
@@ -437,7 +472,7 @@ class ProductFile(models.Model):
 # =====================================================================
 class ProductImage(models.Model):
     product = models.ForeignKey(Product, related_name='images', on_delete=models.CASCADE)
-    image = models.ImageField(upload_to='products/gallery/')
+    image = models.ImageField(upload_to='products/gallery/', storage=media_or_private_storage)
     is_cover = models.BooleanField(default=False, help_text="¿Es la imagen principal?")
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -466,6 +501,11 @@ class ProductImage(models.Model):
             compress_image_field(self.image)
             
         super().save(*args, **kwargs)
+        if self.product_id and self.image and self.image.name and self.product.is_in_private_category:
+            new_name = move_stored_file_privacy(self.image, True)
+            if new_name:
+                ProductImage.objects.filter(pk=self.pk).update(image=new_name)
+                self.image.name = new_name
 
     def __str__(self):
         return f"Imagen para {self.product.title}"
@@ -1855,6 +1895,26 @@ class PublishedCatalog(models.Model):
 @receiver([post_save, post_delete], sender=Category)
 def _invalidate_categories_cache(sender, **kwargs):
     cache.delete('proprint3d:all_categories')
+
+
+@receiver(post_save, sender=Category)
+def _sync_category_products_media_privacy(sender, instance, **kwargs):
+    """Cuando cambia is_private en una categoría, mueve las imágenes de sus productos."""
+    for product in instance.products.all():
+        product.sync_media_privacy()
+
+
+@receiver(m2m_changed, sender=Product.categories.through)
+def _sync_product_categories_media_privacy(sender, instance, action, reverse, pk_set, **kwargs):
+    """Sincroniza la privacidad de las imágenes al añadir o quitar categorías a un producto."""
+    if action not in ('post_add', 'post_remove', 'post_clear'):
+        return
+    if reverse:
+        if pk_set:
+            for product in Product.objects.filter(pk__in=pk_set):
+                product.sync_media_privacy()
+    else:
+        instance.sync_media_privacy()
 
 
 @receiver([post_save, post_delete], sender=Branch)
