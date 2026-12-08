@@ -1210,15 +1210,8 @@
                                 <a href="{% url 'order_thermal_label' group.order.id %}" target="_blank" onclick="event.stopPropagation()"
                                     class="h-10 px-3 rounded-xl bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1 transition active:scale-95 shadow-2xs flex-shrink-0"
                                     title="Abrir y descargar etiqueta térmica de 58mm">
-                                    <span>🖨️</span> Etiqueta 58mm
+                                    <span>🏷️</span> Etiqueta
                                 </a>
-                                {% if group.order.shipping_label %}
-                                <a href="{% url 'order_shipping_label' group.order.id %}" target="_blank" onclick="event.stopPropagation()"
-                                    class="h-10 px-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800/80 font-bold text-xs sm:text-sm flex items-center justify-center gap-1 transition active:scale-95 shadow-2xs flex-shrink-0"
-                                    title="Abrir etiqueta original adjunta">
-                                    <span>🏷️</span> Adjunta
-                                </a>
-                                {% endif %}
                             </div>
                             {% elif status_name == 'Enviado' %}
                             <div class="flex items-center gap-1.5 sm:gap-2">
@@ -1283,6 +1276,19 @@
                                     <span>🔄</span> Mover
                                 </button>
                             </div>
+                            {% endif %}
+
+                            {% if group.order.shipping == 'En mano' %}
+                            {% if status_name == 'Realizado' or status_name == 'Enviado' or status_name == 'Entregado' or status_name == 'Cobrado' %}
+                            <button type="button"
+                                onclick="event.stopPropagation(); openHandDeliveryModal({{ group.order.id }})"
+                                id="kanban-hand-delivery-btn-{{ group.order.id }}"
+                                class="w-full h-8 px-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition active:scale-95 border cursor-pointer {% if group.order.hand_delivery_datetime %}bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 border-violet-300 dark:border-violet-700/70 hover:bg-violet-100{% else %}bg-gray-50 dark:bg-gray-800/70 text-gray-600 dark:text-gray-300 border-dashed border-gray-300 dark:border-gray-600 hover:border-violet-400 hover:text-violet-600{% endif %}"
+                                title="Fijar fecha y hora de entrega en mano y sincronizar con Google Calendar">
+                                <span>📅</span>
+                                <span>{% if group.order.hand_delivery_datetime %}Entrega: {{ group.order.hand_delivery_datetime|date:"d/m H:i" }}{% else %}Agendar entrega en mano{% endif %}</span>
+                            </button>
+                            {% endif %}
                             {% endif %}
                         </div>
                     
@@ -2210,6 +2216,58 @@
 </div>
 
 <!-- ========================================== -->
+<!-- MODAL RÁPIDO: ENTREGA EN MANO + GOOGLE CALENDAR -->
+<!-- ========================================== -->
+<div id="hand-delivery-modal"
+    class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm hidden"
+    onclick="if(event.target === this) closeHandDeliveryModal()">
+    <div class="bg-white dark:bg-dark border border-violet-200 dark:border-violet-800/70 rounded-2xl max-w-md w-full p-5 shadow-2xl relative">
+        <div class="flex items-start justify-between gap-3 pb-3 border-b border-gray-200 dark:border-gray-800">
+            <div>
+                <h3 class="text-lg font-black text-gray-900 dark:text-white flex items-center gap-2">
+                    <span>🤝</span> Entrega en Mano
+                </h3>
+                <p id="hd-modal-subtitle" class="text-xs text-gray-500 dark:text-gray-400 mt-0.5"></p>
+            </div>
+            <button type="button" onclick="closeHandDeliveryModal()"
+                class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-500 dark:text-gray-300 flex items-center justify-center font-bold cursor-pointer">
+                ✕
+            </button>
+        </div>
+
+        <div class="my-4 space-y-3">
+            <div>
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1">
+                    Fecha y hora prevista de entrega
+                </label>
+                <input type="datetime-local" id="hd-modal-datetime"
+                    class="w-full px-3 py-2.5 rounded-xl border border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-sm font-bold text-gray-900 dark:text-white">
+            </div>
+            <p class="text-[11px] text-violet-700 dark:text-violet-300 bg-violet-50 dark:bg-violet-950/30 border border-violet-200/70 dark:border-violet-800/50 rounded-xl px-3 py-2">
+                📅 Al guardar, se creará o actualizará automáticamente la cita en el Google Calendar de la sede del pedido.
+            </p>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 pt-3 border-t border-gray-200 dark:border-gray-800">
+            <button type="button" onclick="saveHandDeliveryFromModal(true)"
+                class="px-3 py-2 rounded-xl text-xs font-bold text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 transition cursor-pointer">
+                Borrar cita
+            </button>
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="closeHandDeliveryModal()"
+                    class="px-3.5 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 font-bold text-xs sm:text-sm transition cursor-pointer">
+                    Cancelar
+                </button>
+                <button type="button" id="hd-modal-save-btn" onclick="saveHandDeliveryFromModal(false)"
+                    class="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 shadow-sm transition cursor-pointer">
+                    <span>📅</span> Guardar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ========================================== -->
 <!-- MODAL: POP-UP WHATSAPP TRAS CAMBIO DE ESTADO -->
 <!-- ========================================== -->
 <div id="auto-whatsapp-modal"
@@ -2398,6 +2456,28 @@
                         title="Copiar nombre y dirección formateados">
                         <span>📋</span> Copiar Dir.
                     </button>
+                </div>
+            </div>
+
+            <!-- BLOQUE ENTREGA EN MANO + GOOGLE CALENDAR (Solo si envío es En mano y al menos Realizado) -->
+            <div id="sm-hand-delivery-box" class="hidden p-3.5 rounded-xl bg-violet-50/70 dark:bg-violet-950/30 border border-violet-200 dark:border-violet-800/60">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <div>
+                        <div class="text-xs font-black text-violet-900 dark:text-violet-200 flex items-center gap-1.5">
+                            <span>🤝</span> Entrega en Mano · Google Calendar
+                        </div>
+                        <div class="text-[11px] text-violet-700/90 dark:text-violet-300/90" id="sm-hand-delivery-status-text">
+                            Sincroniza la cita en el calendario de la sede.
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <input type="datetime-local" id="sm-hand-delivery-input"
+                            class="px-2.5 py-1.5 rounded-xl border border-violet-300 dark:border-violet-700 bg-white dark:bg-gray-900 text-xs font-bold text-gray-900 dark:text-white">
+                        <button type="button" id="sm-hand-delivery-save-btn" onclick="saveSummaryHandDelivery()"
+                            class="px-3 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-xs shadow-sm transition cursor-pointer">
+                            📅 Guardar y Sincronizar
+                        </button>
+                    </div>
                 </div>
             </div>
             
@@ -4661,6 +4741,7 @@
         if (smThermalBtn) {
             smThermalBtn.href = `/crm/order/${order.id}/thermal-label/`;
         }
+        initSummaryHandDeliveryBox(order);
         if (smTrackLink && smTrackLinkText) {
             if (trackInfo.url) {
                 smTrackLink.href = trackInfo.url;
@@ -7830,6 +7911,156 @@
 
         renderMiniBreakdown('analysis-platforms-list', platformStats);
         renderMiniBreakdown('analysis-shipping-list', shippingStats);
+    }
+
+    // ==========================================
+    // 6. ENTREGA EN MANO + GOOGLE CALENDAR
+    // ==========================================
+    let currentHandDeliveryOrderId = null;
+
+    function isAtLeastRealizado(status) {
+        return ['Realizado', 'Enviado', 'Entregado', 'Cobrado'].includes(status);
+    }
+
+    function initSummaryHandDeliveryBox(order) {
+        const box = document.getElementById('sm-hand-delivery-box');
+        const input = document.getElementById('sm-hand-delivery-input');
+        const statusText = document.getElementById('sm-hand-delivery-status-text');
+        if (!box || !input) return;
+
+        const show = ((order.shipping || '').toLowerCase() === 'en mano') && isAtLeastRealizado(order.status);
+        box.classList.toggle('hidden', !show);
+        if (show) {
+            input.value = order.handDeliveryDatetime || '';
+            if (statusText) {
+                statusText.textContent = order.googleCalendarEventId
+                    ? `✓ Sincronizado en Google Calendar (${order.branchName || 'Sede'})`
+                    : `Se sincronizará en el calendario de ${order.branchName || 'la sede'}.`;
+            }
+        }
+    }
+
+    function _submitHandDeliveryApi(orderId, dtValue) {
+        return fetch(`/crm/api/order/${orderId}/hand-delivery/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify({ hand_delivery_datetime: dtValue || '' })
+        }).then(res => res.json());
+    }
+
+    function _applyHandDeliveryUpdateToUI(orderId, data) {
+        const o = allOrdersData[String(orderId)];
+        if (o) {
+            o.handDeliveryDatetime = data.hand_delivery_datetime || '';
+            o.handDeliveryDisplay = data.hand_delivery_display || '';
+            if (data.calendar && data.calendar.event_id !== undefined) {
+                o.googleCalendarEventId = data.calendar.event_id || '';
+            }
+        }
+        const cardBtn = document.getElementById(`kanban-hand-delivery-btn-${orderId}`);
+        if (cardBtn) {
+            const spanList = cardBtn.querySelectorAll('span');
+            if (spanList.length >= 2) {
+                if (data.hand_delivery_display) {
+                    const parts = data.hand_delivery_display.split(' ');
+                    const shortDate = parts[0] ? parts[0].slice(0, 5) : '';
+                    const shortTime = parts[1] || '';
+                    spanList[1].textContent = `Entrega: ${shortDate} ${shortTime}`.trim();
+                    cardBtn.className = 'w-full h-8 px-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition active:scale-95 border cursor-pointer bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 border-violet-300 dark:border-violet-700/70 hover:bg-violet-100';
+                } else {
+                    spanList[1].textContent = 'Agendar entrega en mano';
+                    cardBtn.className = 'w-full h-8 px-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition active:scale-95 border cursor-pointer bg-gray-50 dark:bg-gray-800/70 text-gray-600 dark:text-gray-300 border-dashed border-gray-300 dark:border-gray-600 hover:border-violet-400 hover:text-violet-600';
+                }
+            }
+        }
+    }
+
+    function saveSummaryHandDelivery() {
+        if (!currentSummaryOrderId) return;
+        const input = document.getElementById('sm-hand-delivery-input');
+        const btn = document.getElementById('sm-hand-delivery-save-btn');
+        const statusText = document.getElementById('sm-hand-delivery-status-text');
+        const oldHtml = btn ? btn.innerHTML : '';
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = '⏳ Guardando...';
+        }
+        _submitHandDeliveryApi(currentSummaryOrderId, input ? input.value : '')
+            .then(data => {
+                if (!data.success) {
+                    alert('Error al guardar entrega: ' + (data.error || ''));
+                    return;
+                }
+                _applyHandDeliveryUpdateToUI(currentSummaryOrderId, data);
+                if (statusText) {
+                    if (data.calendar && data.calendar.synced) {
+                        statusText.textContent = data.hand_delivery_datetime
+                            ? '✓ Guardado y sincronizado en Google Calendar'
+                            : '✓ Cita eliminada del calendario';
+                    } else {
+                        statusText.textContent = 'Guardado (Calendar: ' + (data.calendar?.error || 'no sincronizado') + ')';
+                    }
+                }
+            })
+            .catch(() => alert('Error de conexión al guardar la cita.'))
+            .finally(() => {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = oldHtml;
+                }
+            });
+    }
+
+    function openHandDeliveryModal(orderId) {
+        const order = allOrdersData[String(orderId)];
+        if (!order) return;
+        currentHandDeliveryOrderId = order.id;
+        const sub = document.getElementById('hd-modal-subtitle');
+        const dtInput = document.getElementById('hd-modal-datetime');
+        if (sub) sub.textContent = `Pedido #${order.id} · ${order.clientName} (${order.branchName || 'Sede'})`;
+        if (dtInput) dtInput.value = order.handDeliveryDatetime || '';
+        const modal = document.getElementById('hand-delivery-modal');
+        if (modal) modal.classList.remove('hidden');
+    }
+
+    function closeHandDeliveryModal() {
+        const modal = document.getElementById('hand-delivery-modal');
+        if (modal) modal.classList.add('hidden');
+        currentHandDeliveryOrderId = null;
+    }
+
+    function saveHandDeliveryFromModal(clearDate) {
+        if (!currentHandDeliveryOrderId) return;
+        const dtInput = document.getElementById('hd-modal-datetime');
+        const btn = document.getElementById('hd-modal-save-btn');
+        const val = clearDate ? '' : (dtInput ? dtInput.value : '');
+        const oldHtml = btn ? btn.innerHTML : '';
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = '⏳ Guardando...';
+        }
+        _submitHandDeliveryApi(currentHandDeliveryOrderId, val)
+            .then(data => {
+                if (!data.success) {
+                    alert('Error al guardar entrega: ' + (data.error || ''));
+                    return;
+                }
+                _applyHandDeliveryUpdateToUI(currentHandDeliveryOrderId, data);
+                if (data.calendar && !data.calendar.synced && val) {
+                    alert('Cita guardada en el CRM, pero Google Calendar devolvió: ' + (data.calendar.error || 'Error'));
+                }
+                closeHandDeliveryModal();
+            })
+            .catch(() => alert('Error de conexión al guardar la cita.'))
+            .finally(() => {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = oldHtml;
+                }
+            });
     }
 
     document.addEventListener('DOMContentLoaded', function () {

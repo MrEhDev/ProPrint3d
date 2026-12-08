@@ -65,6 +65,7 @@ urlpatterns = [
     path('crm/api/order/<int:order_id>/dates/', views.update_order_dates_api, name='update_order_dates_api'),
     path('crm/api/order/<int:order_id>/payment/', views.update_order_payment_api, name='update_order_payment_api'),
     path('crm/api/order/<int:order_id>/shipping/', views.api_update_order_shipping, name='api_update_order_shipping'),
+    path('crm/api/order/<int:order_id>/hand-delivery/', views.api_update_order_hand_delivery, name='api_update_order_hand_delivery'),
     path('crm/api/order/<int:order_id>/edit/', views.update_order_full_api, name='update_order_full_api'),
     path('crm/api/order/<int:order_id>/delete/', views.delete_order_api, name='delete_order_api'),
     path('crm/api/catalog-products/', views.crm_catalog_products_api, name='crm_catalog_products_api'),

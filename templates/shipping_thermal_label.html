@@ -428,10 +428,10 @@
             <div class="promo-card">
                 <div class="promo-banner">
                     <div class="promo-brand">PROPRINT3D.SHOP</div>
-                    <div class="promo-tagline">Impresión 3D a medida · Diseño &amp; Prototipos</div>
+                    <div class="promo-tagline">Impresión 3D a medida</div>
                 </div>
                 <div class="promo-body">
-                    <div class="promo-thanks-title">★ ¡GRACIAS POR TU PEDIDO! ★</div>
+                    <div class="promo-thanks-title">¡GRACIAS POR TU PEDIDO!</div>
                     <div class="promo-thanks-text">
                         Esperamos que disfrutes tus piezas tanto como nosotros fabricándolas.
                     </div>
@@ -475,6 +475,17 @@
             <div style="border: 1px dashed #000; padding: 2mm; text-align: center; font-size: 9px;">
                 <strong>Etiqueta adjunta en PDF.</strong><br>
                 Sube la etiqueta como imagen (captura PNG/JPG) para imprimirla directamente en 58mm.
+            </div>
+            {% elif is_hand_delivery %}
+            <!-- Entrega en mano: solo nombre del cliente y cita si existe -->
+            <div class="recipient-box" style="text-align: center; padding: 2mm 0;">
+                <div class="section-label">ENTREGA EN MANO A:</div>
+                <div class="recipient-name" style="font-size: 14px; margin-bottom: 0;">{{ dest_name }}</div>
+                {% if hand_delivery_display %}
+                <div style="margin-top: 1.5mm; font-size: 10px; font-weight: 800; border: 1px solid #000; display: inline-block; padding: 0.8mm 2mm; border-radius: 1mm;">
+                    📅 {{ hand_delivery_display }}
+                </div>
+                {% endif %}
             </div>
             {% else %}
             <!-- Envío propio: Remitente + Destinatario -->

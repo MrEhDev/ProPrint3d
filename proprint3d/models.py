@@ -60,6 +60,7 @@ class Branch(models.Model):
     greeting_name = models.CharField(max_length=100, default="ProPrint3D", help_text="Nombre en saludos (ej. ProPrint3D, ProPrint3D Canarias)")
     address = models.CharField(max_length=250, blank=True, default='', help_text="Dirección física de la sede")
     city = models.CharField(max_length=100, blank=True, default='', help_text="Ciudad o ubicación (ej. Santa Cruz de Tenerife)")
+    google_calendar_id = models.CharField(max_length=255, blank=True, default='', help_text="ID del calendario de Google de esta sede")
     is_main = models.BooleanField(default=False, help_text="Marcar como sede principal por defecto")
     is_active = models.BooleanField(default=True, help_text="Indica si la sede está activa")
     created_at = models.DateTimeField(auto_now_add=True)
@@ -845,6 +846,8 @@ class Order(models.Model):
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='Presupuestado', db_index=True)
     hide_until_approved = models.BooleanField(default=False, help_text="Ocultar en el Kanban mientras esté en Presupuestado")
     deadline = models.DateField(null=True, blank=True, help_text="Fecha límite")
+    hand_delivery_datetime = models.DateTimeField(null=True, blank=True, help_text="Fecha y hora prevista de entrega en mano")
+    google_calendar_event_id = models.CharField(max_length=255, blank=True, default='', help_text="ID del evento en Google Calendar")
     
     # Fechas de seguimiento de estado
     shipped_date = models.DateField(null=True, blank=True, help_text="Fecha de Envío")

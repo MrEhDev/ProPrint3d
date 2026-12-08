@@ -26,3 +26,9 @@ staticfiles/
 start_local.sh
 proprint3d_deploy.zip
 scratch/
+
+# Credenciales privadas (Google Service Account, etc.)
+proprint3d-*.json
+*:Zone.Identifier
+credentials/
+*-service-account*.json

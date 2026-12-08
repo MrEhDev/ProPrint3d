@@ -1857,6 +1857,9 @@ def crm_dashboard_view(request):
             'deadline': o.deadline.strftime('%d/%m/%Y') if o.deadline else '',
             'rawOrderDate': o.order_date.strftime('%Y-%m-%d') if o.order_date else '',
             'rawDeadline': o.deadline.strftime('%Y-%m-%d') if o.deadline else '',
+            'handDeliveryDatetime': o.hand_delivery_datetime.strftime('%Y-%m-%dT%H:%M') if o.hand_delivery_datetime else '',
+            'handDeliveryDisplay': o.hand_delivery_datetime.strftime('%d/%m/%Y %H:%M') if o.hand_delivery_datetime else '',
+            'googleCalendarEventId': o.google_calendar_event_id or '',
             'status': o.status,
             'hideUntilApproved': bool(o.hide_until_approved),
             'platform': o.platform or '',
@@ -3383,6 +3386,8 @@ def order_thermal_label_view(request, order_id):
         'shipping_label_is_image': shipping_label_is_image,
         'shipping_label_url': shipping_label_url,
         'shipping_method_badge': order.shipping or ('Correos' if order.correos_tracking_number else 'Envío propio'),
+        'is_hand_delivery': (order.shipping or '').strip().lower() == 'en mano',
+        'hand_delivery_display': order.hand_delivery_datetime.strftime('%d/%m/%Y · %H:%M') if order.hand_delivery_datetime else '',
     }
     return render(request, 'shipping_thermal_label.html', context)
 
@@ -3543,6 +3548,49 @@ def api_calculate_shipping_rates(request):
     )
     
     return JsonResponse({'success': True, 'shipping_analysis': analysis})
+
+
+@staff_member_required
+def api_update_order_hand_delivery(request, order_id):
+    """Guarda la fecha/hora prevista de entrega en mano y la sincroniza con Google Calendar por sede."""
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'error': 'Método no permitido.'}, status=405)
+    try:
+        data = json.loads(request.body or '{}')
+        order = get_object_or_404(Order, id=order_id)
+        if not request.user.is_superuser and hasattr(request.user, 'profile') and request.user.profile.branch:
+            if order.branch and order.branch != request.user.profile.branch:
+                return JsonResponse({'success': False, 'error': 'No tienes permisos para modificar este pedido de otra sede.'}, status=403)
+
+        raw_dt = (data.get('hand_delivery_datetime') or '').strip()
+        if raw_dt:
+            parsed_dt = None
+            for fmt in ('%Y-%m-%dT%H:%M', '%Y-%m-%d %H:%M', '%Y-%m-%dT%H:%M:%S'):
+                try:
+                    parsed_dt = datetime.datetime.strptime(raw_dt, fmt)
+                    break
+                except ValueError:
+                    continue
+            if not parsed_dt:
+                return JsonResponse({'success': False, 'error': 'Formato de fecha y hora inválido.'}, status=400)
+            order.hand_delivery_datetime = parsed_dt
+        else:
+            order.hand_delivery_datetime = None
+
+        order.save(update_fields=['hand_delivery_datetime'])
+
+        from .utils.google_calendar import sync_order_hand_delivery_event
+        cal_res = sync_order_hand_delivery_event(order)
+
+        return JsonResponse({
+            'success': True,
+            'order_id': order.id,
+            'hand_delivery_datetime': order.hand_delivery_datetime.strftime('%Y-%m-%dT%H:%M') if order.hand_delivery_datetime else '',
+            'hand_delivery_display': order.hand_delivery_datetime.strftime('%d/%m/%Y %H:%M') if order.hand_delivery_datetime else '',
+            'calendar': cal_res,
+        })
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)}, status=400)
 
 
 @staff_member_required
