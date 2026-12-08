@@ -463,9 +463,11 @@
 
         <!-- ZONA 2: ENVÍO (ETIQUETA ADJUNTA O ENVÍO PROPIO) -->
         <div id="section-shipping">
+            {% if not is_hand_delivery or has_shipping_label %}
             <div class="shipping-badge-row">
                 <span class="shipping-badge">{{ shipping_method_badge }}</span>
             </div>
+            {% endif %}
 
             {% if has_shipping_label and shipping_label_is_image %}
             <div class="uploaded-label-wrap">
@@ -477,10 +479,9 @@
                 Sube la etiqueta como imagen (captura PNG/JPG) para imprimirla directamente en 58mm.
             </div>
             {% elif is_hand_delivery %}
-            <!-- Entrega en mano: solo nombre del cliente y cita si existe -->
+            <!-- Entrega en mano: solamente nombre del cliente y cita si existe -->
             <div class="recipient-box" style="text-align: center; padding: 2mm 0;">
-                <div class="section-label">ENTREGA EN MANO A:</div>
-                <div class="recipient-name" style="font-size: 14px; margin-bottom: 0;">{{ dest_name }}</div>
+                <div class="recipient-name" style="font-size: 15px; margin-bottom: 0;">{{ dest_name }}</div>
                 {% if hand_delivery_display %}
                 <div style="margin-top: 1.5mm; font-size: 10px; font-weight: 800; border: 1px solid #000; display: inline-block; padding: 0.8mm 2mm; border-radius: 1mm;">
                     📅 {{ hand_delivery_display }}

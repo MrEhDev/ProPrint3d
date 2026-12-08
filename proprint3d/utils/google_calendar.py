@@ -33,6 +33,12 @@ def _get_branch_timezone(branch):
     return 'Europe/Madrid'
 
 
+DEFAULT_BRANCH_CALENDAR_IDS = {
+    'espana': '37e3ee0c5ed6a300b5677a8ca95b2c6e8f3470ae7bfa6f7ecbbb6aac339c6811@group.calendar.google.com',
+    'canarias': 'b42cff7e2d2caf24dcc6ef036b02f44184364a21ae39aa4d62195cd273092c35@group.calendar.google.com',
+}
+
+
 def sync_order_hand_delivery_event(order):
     """
     Crea, actualiza o elimina el evento de entrega en mano en el Google Calendar
@@ -44,7 +50,8 @@ def sync_order_hand_delivery_event(order):
     from googleapiclient.errors import HttpError
 
     branch = order.branch or Branch.objects.filter(is_main=True).first()
-    calendar_id = (branch.google_calendar_id if branch else '').strip()
+    branch_slug = (branch.slug if branch else 'espana').strip().lower()
+    calendar_id = ((branch.google_calendar_id if branch else '') or DEFAULT_BRANCH_CALENDAR_IDS.get(branch_slug, '')).strip()
     if not calendar_id:
         return {'synced': False, 'action': 'no_calendar_id', 'event_id': order.google_calendar_event_id or '', 'html_link': '', 'error': 'La sede no tiene Google Calendar ID configurado.'}
 
