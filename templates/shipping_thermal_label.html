@@ -465,7 +465,7 @@
         <div id="section-shipping">
             {% if not is_hand_delivery or has_shipping_label %}
             <div class="shipping-badge-row">
-                <span class="shipping-badge">{{ shipping_method_badge }}</span>
+                <span class="shipping-badge">{{ shipping_method_badge }} · #{{ order.id }}</span>
             </div>
             {% endif %}
 
