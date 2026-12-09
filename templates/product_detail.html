@@ -277,6 +277,33 @@
                 {% endif %}
             </div>
 
+            {% if request.user.is_staff %}
+            {% if product.wallapop_ad_copy_text or product.vinted_ad_copy_text %}
+            <!-- Accesos rápidos Anuncios Wallapop / Vinted (Solo Admin) -->
+            <div class="p-3 bg-teal-50/70 dark:bg-teal-950/30 backdrop-blur-xl rounded-2xl border border-teal-200/80 dark:border-teal-800/60 shadow-sm flex items-center justify-between gap-2 flex-wrap">
+                <span class="text-xs font-black text-teal-800 dark:text-teal-300 flex items-center gap-1.5">
+                    <span>📣</span> Anuncios (🔒 Admin)
+                </span>
+                <div class="flex items-center gap-2 flex-wrap">
+                    {% if product.wallapop_ad_copy_text %}
+                    <button type="button" data-ad-desc="{{ product.wallapop_ad_text|escape }}" data-ad-title="{{ product.wallapop_ad_title|escape }}" onclick="copyDetailAdText(this)"
+                        class="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs transition cursor-pointer active:scale-95"
+                        title="Copiar descripción y después título de Wallapop (2 copias)">
+                        🟢 Copiar Wallapop
+                    </button>
+                    {% endif %}
+                    {% if product.vinted_ad_copy_text %}
+                    <button type="button" data-ad-desc="{{ product.vinted_ad_text|escape }}" data-ad-title="{{ product.vinted_ad_title|escape }}" onclick="copyDetailAdText(this)"
+                        class="px-3 py-1.5 rounded-xl text-xs font-bold bg-cyan-600 hover:bg-cyan-500 text-white shadow-xs transition cursor-pointer active:scale-95"
+                        title="Copiar descripción y después título de Vinted (2 copias)">
+                        🔵 Copiar Vinted
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+            {% endif %}
+
             <!-- Badges de Confianza / Garantía (Bajo la Galería Sticky) -->
             <div class="grid grid-cols-3 gap-2.5 p-3.5 bg-white/70 dark:bg-dark/70 backdrop-blur-xl rounded-2xl border border-gray-200/70 dark:border-gray-800/70 text-center shadow-sm">
                 <div class="flex flex-col items-center justify-center py-1">

@@ -75,27 +75,6 @@
         <div class="p-5 flex-grow flex flex-col">
             <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-2 line-clamp-1" title="{{ product.title }}">{{ product.title }}</h3>
             <p class="text-sm text-gray-500 dark:text-gray-400 mb-4 line-clamp-2 flex-grow">{{ product.description }}</p>
-
-            {% if request.user.is_staff %}
-            {% if product.wallapop_ad_copy_text or product.vinted_ad_copy_text %}
-            <div class="flex items-center gap-1.5 flex-wrap mb-3" onclick="event.stopPropagation();">
-                {% if product.wallapop_ad_copy_text %}
-                <button type="button" data-ad-desc="{{ product.wallapop_ad_text|escape }}" data-ad-title="{{ product.wallapop_ad_title|escape }}" onclick="event.stopPropagation(); copyCatalogAdText(this);"
-                    class="px-2 py-1 rounded-lg text-[11px] font-bold bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white dark:bg-emerald-950/40 dark:hover:bg-emerald-600 dark:text-emerald-300 border border-emerald-300/70 dark:border-emerald-800 transition cursor-pointer"
-                    title="Copiar descripción y después título de Wallapop (2 copias)">
-                    🟢 Copiar Wallapop
-                </button>
-                {% endif %}
-                {% if product.vinted_ad_copy_text %}
-                <button type="button" data-ad-desc="{{ product.vinted_ad_text|escape }}" data-ad-title="{{ product.vinted_ad_title|escape }}" onclick="event.stopPropagation(); copyCatalogAdText(this);"
-                    class="px-2 py-1 rounded-lg text-[11px] font-bold bg-cyan-50 hover:bg-cyan-600 text-cyan-700 hover:text-white dark:bg-cyan-950/40 dark:hover:bg-cyan-600 dark:text-cyan-300 border border-cyan-300/70 dark:border-cyan-800 transition cursor-pointer"
-                    title="Copiar descripción y después título de Vinted (2 copias)">
-                    🔵 Copiar Vinted
-                </button>
-                {% endif %}
-            </div>
-            {% endif %}
-            {% endif %}
             
             <div class="flex items-center justify-between mt-auto pt-4 border-t border-gray-100 dark:border-gray-800">
                 <div class="flex flex-col">
