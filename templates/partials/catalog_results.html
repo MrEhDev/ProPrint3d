@@ -21,7 +21,10 @@
 {% if products %}
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
     {% for product in products %}
-    <div onclick="window.location.href='{% url 'product_detail' product.slug %}{% if products.number > 1 or category_slug or search_query %}?page={{ products.number }}{% if category_slug %}&category={{ category_slug }}{% endif %}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}{% endif %}'"
+    <div data-detail-url="{% url 'product_detail' product.slug %}{% if products.number > 1 or category_slug or search_query %}?page={{ products.number }}{% if category_slug %}&category={{ category_slug }}{% endif %}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}{% endif %}"
+        onclick="if (event.target.closest('button, a, form')) return; if (event.ctrlKey || event.metaKey) { window.open(this.dataset.detailUrl, '_blank', 'noopener,noreferrer'); } else { window.location.href = this.dataset.detailUrl; }"
+        onmousedown="if (event.button === 1 && !event.target.closest('button, a, form')) { event.preventDefault(); }"
+        onauxclick="if (event.button === 1 && !event.target.closest('button, a, form')) { event.preventDefault(); window.open(this.dataset.detailUrl, '_blank', 'noopener,noreferrer'); }"
         class="bg-white dark:bg-dark rounded-2xl overflow-hidden shadow-lg border border-gray-100 dark:border-gray-800 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col {% if not product.is_active %}opacity-75 ring-2 ring-orange-500/50{% endif %} relative cursor-pointer">
         {% if not product.is_active %}
         {% if product.catalog_status == 'pending' %}
