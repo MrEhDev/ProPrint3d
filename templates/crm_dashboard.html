@@ -6335,16 +6335,6 @@
             .then(res => res.json())
             .then(data => {
                 if (data.success) {
-                    const existingOrder = allOrdersData[String(currentEditOrderId)];
-                    if (existingOrder) {
-                        existingOrder.clientName = clientName;
-                        existingOrder.clientPhone = clientPhone;
-                        existingOrder.clientContact = clientContact;
-                        if (clientPhone) {
-                            existingOrder.whatsappPhone = normalizeClientWaPhone(clientPhone);
-                        }
-                    }
-                    queuePendingAutoWhatsAppPopup(currentEditOrderId, status);
                     closeEditOrderModal();
                     reloadDashboardPreservingScroll();
                 } else {
@@ -8178,6 +8168,13 @@
                 filContainer.innerHTML = '<div class="text-gray-400">Sin datos de peso</div>';
             } else {
                 filContainer.innerHTML = filRows.map(f => {
+                    const gStr = f.grams >= 1000 ? `${(f.grams / 1000).toFixed(2)} kg` : `${Math.round(f.grams)} g`;
+                    return `
+                        <div class="flex items-center justify-between gap-2 py-1 border-b border-gray-200/60 dark:border-gray-800 last:border-0">
+                            <span class="flex items-center gap-1.5 min-w-0 font-semibold text-gray-700 dark:text-gray-300">
+                                <span class="w-2.5 h-2.5 rounded-full border border-black/15 dark:border-white/20 flex-shrink-0" style="background-color: ${escapeHtmlSafe(f.colorHex)};"></span>
+                                <span class="truncate">${escapeHtmlSafe(f.label)}</span>
+                            </span>
                             <span class="font-bold text-gray-900 dark:text-white flex-shrink-0">${gStr} <span class="text-gray-400 font-normal">(${f.orderIds.size} ped)</span></span>
                         </div>`;
                 }).join('');
