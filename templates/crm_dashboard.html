@@ -767,9 +767,9 @@
                                     </span>
                                 </button>
                                 {% if group.order.whatsapp_url %}
-                                <a href="{{ group.order.whatsapp_url }}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation(); event.preventDefault(); openOrderWhatsAppForStatus({{ group.order.id }});"
+                                <a href="{{ group.order.whatsapp_url }}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();"
                                     class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-600 text-white shadow-2xs transition active:scale-95 flex-shrink-0"
-                                    title="Abrir WhatsApp con mensaje según estado del pedido">
+                                    title="Abrir chat de WhatsApp del cliente">
                                     <span>💬</span> <span class="hidden sm:inline">WhatsApp</span>
                                 </a>
                                 {% endif %}
@@ -918,9 +918,9 @@
                                         </span>
                                     </button>
                                     {% if group.order.whatsapp_url %}
-                                    <a href="{{ group.order.whatsapp_url }}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation(); event.preventDefault(); openOrderWhatsAppForStatus({{ group.order.id }});"
+                                    <a href="{{ group.order.whatsapp_url }}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();"
                                         class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-600 text-white shadow-2xs transition-all active:scale-95 flex-shrink-0"
-                                        title="Abrir WhatsApp con mensaje según estado del pedido">
+                                        title="Abrir chat de WhatsApp del cliente">
                                         <span class="text-sm">💬</span> WhatsApp
                                     </a>
                                     {% endif %}
@@ -4152,6 +4152,9 @@
             let colHours = 0;
 
             col.querySelectorAll('.kanban-card').forEach(card => {
+                if (colStatus === 'Presupuestado' && card.dataset.hideUntilApproved === '1') {
+                    return;
+                }
                 const h = parseFloat(card.dataset.printHours) || 0;
                 colHours += h;
             });
@@ -7351,6 +7354,7 @@
                     if (cb) cb.checked = Boolean(data.hide_until_approved);
                 });
                 applyPresupuestadosVisibility();
+                updateWorkshopQueueMetrics();
             })
             .catch(() => alert('Error de conexión al guardar visibilidad.'));
     }
