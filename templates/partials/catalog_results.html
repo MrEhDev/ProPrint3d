@@ -82,9 +82,7 @@
             {% if product.files.all or product.model_file %}
             <div class="absolute bottom-3 right-3 bg-slate-900/90 text-cyan-400 border border-cyan-500/50 text-[10px] font-bold px-2 py-0.5 rounded shadow backdrop-blur-sm"
                 title="Archivos de fabricación adjuntos">
-                🔒 {% if product.files.all|length > 1 %}{{ product.files.all|length }} archivos{% elif product.files.all
-                %}{{ product.files.all.0.extension|upper|default:"3D" }}{% else %}{{
-                product.model_file_extension|upper|default:"3D" }}{% endif %}
+                🔒 {% if product.files.all|length > 1 %}{{ product.files.all|length }} archivos{% elif product.files.all %}{{ product.files.all.0.extension|upper|default:"3D" }}{% else %}{{ product.model_file_extension|upper|default:"3D" }}{% endif %}
             </div>
             {% endif %}
             {% endif %}
@@ -92,8 +90,7 @@
 
         <!-- Contenido de la Tarjeta -->
         <div class="p-5 flex-grow flex flex-col">
-            <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-2 line-clamp-1" title="{{ product.title }}">{{
-                product.title }}</h3>
+            <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-2 line-clamp-1" title="{{ product.title }}">{{ product.title }}</h3>
             <p class="text-sm text-gray-500 dark:text-gray-400 mb-4 line-clamp-2 flex-grow">{{ product.description }}
             </p>
 
