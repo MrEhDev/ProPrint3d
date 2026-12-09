@@ -350,6 +350,32 @@
                     {{ product_form.makerworld_url }}
                 </div>
 
+                <!-- 8. TEXTOS DE ANUNCIOS WALLAPOP / VINTED (USO INTERNO) -->
+                <div class="p-3.5 rounded-xl bg-teal-50/50 dark:bg-teal-950/20 border border-teal-200/80 dark:border-teal-800/50 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-black text-teal-800 dark:text-teal-300 uppercase tracking-wider flex items-center gap-1.5">
+                            <span>📣</span> Textos para Anuncios (Uso interno)
+                        </span>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-100 dark:bg-teal-900/50 text-teal-700 dark:text-teal-300">🔒 Solo Admin</span>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div class="space-y-2">
+                            <label class="block text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                                🟢 Anuncio Wallapop
+                            </label>
+                            {{ product_form.wallapop_ad_title }}
+                            {{ product_form.wallapop_ad_text }}
+                        </div>
+                        <div class="space-y-2">
+                            <label class="block text-xs font-bold text-cyan-700 dark:text-cyan-300">
+                                🔵 Anuncio Vinted
+                            </label>
+                            {{ product_form.vinted_ad_title }}
+                            {{ product_form.vinted_ad_text }}
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Botón Principal en el flujo del formulario -->
                 <button type="submit" name="save_product" id="main-submit-product-btn"
                     class="w-full mt-4 bg-gradient-to-r from-primary to-secondary hover:from-secondary hover:to-primary text-white font-extrabold py-3.5 px-4 rounded-xl transition-all shadow-lg active:scale-98 flex items-center justify-center gap-2 text-base cursor-pointer">

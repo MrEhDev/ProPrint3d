@@ -728,6 +728,81 @@ checked
             </div>
         </div>
 
+        <!-- SECCIÓN TEXTOS DE ANUNCIOS WALLAPOP / VINTED (SOLO ADMIN) -->
+        <div class="mt-8 bg-white dark:bg-dark border border-teal-500/30 rounded-2xl p-6 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <h4 class="font-bold text-gray-900 dark:text-white text-base flex items-center gap-2">
+                        <span>📣</span> Textos para Anuncios (Wallapop / Vinted)
+                    </h4>
+                    <span class="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-teal-500/15 text-teal-700 dark:text-teal-300 border border-teal-500/30">🔒 Privado</span>
+                </div>
+                <a href="{% url 'product_edit' product.slug %}"
+                    class="text-xs font-bold text-primary hover:underline">
+                    ✏️ Editar textos
+                </a>
+            </div>
+            {% if product.wallapop_ad_copy_text or product.vinted_ad_copy_text %}
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="p-4 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-200/80 dark:border-emerald-800/50 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-black text-emerald-800 dark:text-emerald-300 uppercase">🟢 Wallapop</span>
+                        {% if product.wallapop_ad_copy_text %}
+                        <button type="button" data-ad-text="{{ product.wallapop_ad_copy_text|escape }}" onclick="copyDetailAdText(this)"
+                            class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition cursor-pointer"
+                            title="Copiar descripción y después título">
+                            📋 Copiar
+                        </button>
+                        {% endif %}
+                    </div>
+                    {% if product.wallapop_ad_title %}
+                    <p class="text-xs font-bold text-emerald-900 dark:text-emerald-200">{{ product.wallapop_ad_title }}</p>
+                    {% endif %}
+                    {% if product.wallapop_ad_text %}
+                    <pre class="text-xs text-gray-800 dark:text-gray-200 whitespace-pre-wrap font-sans leading-relaxed max-h-48 overflow-y-auto">{{ product.wallapop_ad_text }}</pre>
+                    {% elif not product.wallapop_ad_title %}
+                    <p class="text-xs text-gray-400 italic">Sin texto guardado para Wallapop.</p>
+                    {% endif %}
+                </div>
+                <div class="p-4 rounded-xl bg-cyan-50/60 dark:bg-cyan-950/20 border border-cyan-200/80 dark:border-cyan-800/50 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-black text-cyan-800 dark:text-cyan-300 uppercase">🔵 Vinted</span>
+                        {% if product.vinted_ad_copy_text %}
+                        <button type="button" data-ad-text="{{ product.vinted_ad_copy_text|escape }}" onclick="copyDetailAdText(this)"
+                            class="px-2.5 py-1 rounded-lg text-xs font-bold bg-cyan-600 hover:bg-cyan-500 text-white transition cursor-pointer"
+                            title="Copiar descripción y después título">
+                            📋 Copiar
+                        </button>
+                        {% endif %}
+                    </div>
+                    {% if product.vinted_ad_title %}
+                    <p class="text-xs font-bold text-cyan-900 dark:text-cyan-200">{{ product.vinted_ad_title }}</p>
+                    {% endif %}
+                    {% if product.vinted_ad_text %}
+                    <pre class="text-xs text-gray-800 dark:text-gray-200 whitespace-pre-wrap font-sans leading-relaxed max-h-48 overflow-y-auto">{{ product.vinted_ad_text }}</pre>
+                    {% elif not product.vinted_ad_title %}
+                    <p class="text-xs text-gray-400 italic">Sin texto guardado para Vinted.</p>
+                    {% endif %}
+                </div>
+            </div>
+            <script>
+                function copyDetailAdText(btn) {
+                    const text = btn ? btn.getAttribute('data-ad-text') : '';
+                    if (!text) return;
+                    navigator.clipboard.writeText(text).then(() => {
+                        const orig = btn.textContent;
+                        btn.textContent = '✅ ¡Copiado!';
+                        setTimeout(() => { btn.textContent = orig; }, 1600);
+                    });
+                }
+            </script>
+            {% else %}
+            <p class="text-xs text-gray-500 dark:text-gray-400">
+                Aún no hay textos de anuncio guardados para Wallapop o Vinted. Pulsa en <a href="{% url 'product_edit' product.slug %}" class="text-primary font-bold hover:underline">Editar textos</a> para añadirlos y tenerlos listos para copiar y pegar.
+            </p>
+            {% endif %}
+        </div>
+
         <!-- SECCIÓN ARCHIVOS 3D Y TIPOGRAFÍAS DE FABRICACIÓN (ADMIN) -->
         <div class="mt-8 bg-slate-900 border border-cyan-500/30 rounded-2xl p-6 text-white shadow-lg space-y-4">
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">

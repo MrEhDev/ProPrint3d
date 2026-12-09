@@ -137,7 +137,7 @@ class ProductFromCalcForm(forms.ModelForm):
 
     class Meta:
         model = Product
-        fields = ['title', 'is_pack', 'categories', 'new_category', 'description', 'price', 'is_on_sale', 'sale_price', 'is_active', 'weight_grams', 'print_time_hours', 'print_time_minutes', 'extra_costs', 'dimensions', 'makerworld_url', 'main_image', 'model_file']
+        fields = ['title', 'is_pack', 'categories', 'new_category', 'description', 'price', 'is_on_sale', 'sale_price', 'is_active', 'weight_grams', 'print_time_hours', 'print_time_minutes', 'extra_costs', 'dimensions', 'makerworld_url', 'wallapop_ad_title', 'wallapop_ad_text', 'vinted_ad_title', 'vinted_ad_text', 'main_image', 'model_file']
         widgets = {
             'title': forms.TextInput(attrs={'class': _FIELD_INPUT_CLS}),
             'is_pack': forms.CheckboxInput(attrs={'class': 'hidden', 'id': 'id_is_pack'}),
@@ -152,6 +152,28 @@ class ProductFromCalcForm(forms.ModelForm):
             'extra_costs': forms.NumberInput(attrs={'class': _FIELD_INPUT_CLS, 'step': '0.01', 'required': False}),
             'dimensions': forms.TextInput(attrs={'class': _FIELD_INPUT_CLS, 'required': False}),
             'makerworld_url': forms.URLInput(attrs={'class': _FIELD_INPUT_CLS, 'required': False}),
+            'wallapop_ad_title': forms.TextInput(attrs={
+                'class': _FIELD_INPUT_CLS,
+                'required': False,
+                'placeholder': 'Título del anuncio en Wallapop...'
+            }),
+            'wallapop_ad_text': forms.Textarea(attrs={
+                'class': _FIELD_TEXTAREA_CLS,
+                'rows': 4,
+                'required': False,
+                'placeholder': 'Descripción del anuncio para copiar y pegar en Wallapop...'
+            }),
+            'vinted_ad_title': forms.TextInput(attrs={
+                'class': _FIELD_INPUT_CLS,
+                'required': False,
+                'placeholder': 'Título del anuncio en Vinted...'
+            }),
+            'vinted_ad_text': forms.Textarea(attrs={
+                'class': _FIELD_TEXTAREA_CLS,
+                'rows': 4,
+                'required': False,
+                'placeholder': 'Descripción del anuncio para copiar y pegar en Vinted...'
+            }),
             'main_image': forms.FileInput(attrs={'class': _FIELD_INPUT_CLS, 'required': False}),
             'model_file': forms.FileInput(attrs={'class': _FIELD_INPUT_CLS, 'required': False, 'accept': '.stl,.3mf,.step,.stp,.obj,.zip,.rar,.7z,.ttf,.otf,.woff,.woff2'}),
         }

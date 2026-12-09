@@ -2679,6 +2679,16 @@
                 </div>
             </div>
 
+            <!-- SECCIÓN: ANUNCIOS WALLAPOP / VINTED DE PRODUCTOS VINCULADOS -->
+            <div id="sm-modal-ad-texts-container" class="hidden mb-4 p-3.5 rounded-xl bg-teal-50/70 dark:bg-teal-950/20 border border-teal-200/80 dark:border-teal-800/50 space-y-2.5">
+                <div class="text-xs font-bold text-teal-800 dark:text-teal-300 flex items-center gap-1.5 uppercase tracking-wide">
+                    <span>📣</span> Textos de Anuncio para Resubir (Wallapop / Vinted)
+                </div>
+                <div id="sm-modal-ad-texts-list" class="space-y-2">
+                    <!-- Botones dinámicos por producto -->
+                </div>
+            </div>
+
             <!-- SECCIÓN: DESGLOSE DE PIEZAS -->
             <div>
                 <h4 class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-3 flex items-center gap-2">
@@ -5069,11 +5079,87 @@
             if (notesContainer) notesContainer.classList.add('hidden');
         }
 
+        // Anuncios Wallapop / Vinted de productos vinculados
+        renderSummaryAdTextsPanel(order);
+
         // Inicializar panel WhatsApp según estado del pedido
         initSummaryWhatsAppPanel(order);
 
         const modal = document.getElementById('order-summary-modal');
         if (modal) modal.classList.remove('hidden');
+    }
+
+    function renderSummaryAdTextsPanel(order) {
+        const container = document.getElementById('sm-modal-ad-texts-container');
+        const listEl = document.getElementById('sm-modal-ad-texts-list');
+        if (!container || !listEl) return;
+
+        const seen = new Set();
+        const adItems = [];
+        (order.items || []).forEach(it => {
+            const wText = (it.wallapopAdText || '').trim();
+            const vText = (it.vintedAdText || '').trim();
+            if (!wText && !vText) return;
+            const label = (it.productName || it.description || 'Producto').trim();
+            const key = it.productId ? `p:${it.productId}` : `n:${label.toLowerCase()}`;
+            if (seen.has(key)) return;
+            seen.add(key);
+            adItems.push({ label, wText, vText });
+        });
+
+        if (adItems.length === 0) {
+            listEl.innerHTML = '';
+            container.classList.add('hidden');
+            return;
+        }
+
+        listEl.innerHTML = '';
+        adItems.forEach(item => {
+            const row = document.createElement('div');
+            row.className = 'flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-white/80 dark:bg-gray-900/60 border border-teal-200/60 dark:border-teal-800/40';
+
+            const titleEl = document.createElement('span');
+            titleEl.className = 'text-xs font-bold text-gray-800 dark:text-gray-200 truncate min-w-0 flex-1';
+            titleEl.textContent = item.label;
+            row.appendChild(titleEl);
+
+            const btnsWrap = document.createElement('div');
+            btnsWrap.className = 'flex items-center gap-1.5 flex-wrap';
+
+            const makeCopyBtn = (label, text, cls) => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = cls;
+                b.textContent = label;
+                b.addEventListener('click', () => {
+                    navigator.clipboard.writeText(text).then(() => {
+                        const orig = b.textContent;
+                        b.textContent = '✅ ¡Copiado!';
+                        setTimeout(() => { b.textContent = orig; }, 1600);
+                    });
+                });
+                return b;
+            };
+
+            if (item.wText) {
+                btnsWrap.appendChild(makeCopyBtn(
+                    '🟢 Copiar Wallapop',
+                    item.wText,
+                    'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition cursor-pointer'
+                ));
+            }
+            if (item.vText) {
+                btnsWrap.appendChild(makeCopyBtn(
+                    '🔵 Copiar Vinted',
+                    item.vText,
+                    'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-cyan-600 hover:bg-cyan-500 text-white transition cursor-pointer'
+                ));
+            }
+
+            row.appendChild(btnsWrap);
+            listEl.appendChild(row);
+        });
+        container.classList.remove('hidden');
     }
 
     function getClientFirstName(fullName) {

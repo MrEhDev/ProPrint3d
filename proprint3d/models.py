@@ -191,6 +191,10 @@ class Product(models.Model):
     
     # Metadatos externos
     makerworld_url = models.URLField(blank=True, null=True, help_text="Enlace original si proviene de MakerWorld")
+    wallapop_ad_title = models.CharField(max_length=200, blank=True, default='', help_text="Título del anuncio para Wallapop (uso interno)")
+    wallapop_ad_text = models.TextField(blank=True, default='', help_text="Texto del anuncio para Wallapop (uso interno)")
+    vinted_ad_title = models.CharField(max_length=200, blank=True, default='', help_text="Título del anuncio para Vinted (uso interno)")
+    vinted_ad_text = models.TextField(blank=True, default='', help_text="Texto del anuncio para Vinted (uso interno)")
     
     # Archivo 3D privado (STL, 3MF, STEP, etc) accesible solo por administradores
     model_file = models.FileField(
@@ -210,6 +214,18 @@ class Product(models.Model):
     is_active = models.BooleanField(default=True, db_index=True, help_text="¿Visible en el catálogo?")
     catalog_status = models.CharField(max_length=20, choices=CATALOG_STATUS_CHOICES, default='published', db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
+
+    @property
+    def wallapop_ad_copy_text(self):
+        """Devuelve descripción + título de Wallapop listos para copiar."""
+        parts = [p for p in ((self.wallapop_ad_text or '').strip(), (self.wallapop_ad_title or '').strip()) if p]
+        return '\n\n'.join(parts)
+
+    @property
+    def vinted_ad_copy_text(self):
+        """Devuelve descripción + título de Vinted listos para copiar."""
+        parts = [p for p in ((self.vinted_ad_text or '').strip(), (self.vinted_ad_title or '').strip()) if p]
+        return '\n\n'.join(parts)
 
     @property
     def model_file_name(self):
