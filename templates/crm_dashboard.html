@@ -2513,6 +2513,11 @@
                         class="h-9 px-3 rounded-xl bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-700 font-bold text-xs inline-flex items-center gap-1.5 transition shadow-2xs cursor-pointer">
                         <span>🚚</span> + Tracking
                     </button>
+                    <button type="button" id="sm-modal-hand-delivery-btn" onclick="if (currentSummaryOrderId) openHandDeliveryModal(currentSummaryOrderId)"
+                        class="h-9 px-3 rounded-xl bg-violet-50 dark:bg-violet-950/40 hover:bg-violet-100 dark:hover:bg-violet-900/50 text-violet-700 dark:text-violet-300 border border-violet-300 dark:border-violet-700 font-bold text-xs inline-flex items-center gap-1.5 transition shadow-2xs cursor-pointer"
+                        title="Agendar o editar cita de entrega en mano en Google Calendar">
+                        <span>🤝</span> <span>Agendar entrega en mano</span>
+                    </button>
                 </div>
                 <div class="flex items-center gap-2 flex-wrap">
                     <a id="sm-modal-thermal-label-btn" href="#" target="_blank"
@@ -8173,13 +8178,6 @@
                 filContainer.innerHTML = '<div class="text-gray-400">Sin datos de peso</div>';
             } else {
                 filContainer.innerHTML = filRows.map(f => {
-                    const gStr = f.grams >= 1000 ? `${(f.grams / 1000).toFixed(2)} kg` : `${Math.round(f.grams)} g`;
-                    return `
-                        <div class="flex items-center justify-between gap-2 py-1 border-b border-gray-200/60 dark:border-gray-800 last:border-0">
-                            <span class="flex items-center gap-1.5 min-w-0 font-semibold text-gray-700 dark:text-gray-300">
-                                <span class="w-2.5 h-2.5 rounded-full border border-black/15 dark:border-white/20 flex-shrink-0" style="background-color: ${escapeHtmlSafe(f.colorHex)};"></span>
-                                <span class="truncate">${escapeHtmlSafe(f.label)}</span>
-                            </span>
                             <span class="font-bold text-gray-900 dark:text-white flex-shrink-0">${gStr} <span class="text-gray-400 font-normal">(${f.orderIds.size} ped)</span></span>
                         </div>`;
                 }).join('');
@@ -8219,9 +8217,15 @@
         const box = document.getElementById('sm-hand-delivery-box');
         const input = document.getElementById('sm-hand-delivery-input');
         const statusText = document.getElementById('sm-hand-delivery-status-text');
+        const hdBtn = document.getElementById('sm-modal-hand-delivery-btn');
+        if (hdBtn) {
+            hdBtn.innerHTML = order.handDeliveryDisplay
+                ? `<span>🤝</span> <span>Entrega: ${escapeHtmlSafe(order.handDeliveryDisplay)}</span>`
+                : '<span>🤝</span> <span>Agendar entrega en mano</span>';
+        }
         if (!box || !input) return;
 
-        const show = ((order.shipping || '').toLowerCase() === 'en mano') && isAtLeastRealizado(order.status);
+        const show = ((order.shipping || '').toLowerCase() === 'en mano') || Boolean(order.handDeliveryDatetime);
         box.classList.toggle('hidden', !show);
         if (show) {
             input.value = order.handDeliveryDatetime || '';
@@ -8252,6 +8256,9 @@
             if (data.calendar && data.calendar.event_id !== undefined) {
                 o.googleCalendarEventId = data.calendar.event_id || '';
             }
+        }
+        if (o && currentSummaryOrderId && String(currentSummaryOrderId) === String(orderId)) {
+            initSummaryHandDeliveryBox(o);
         }
         const cardBtn = document.getElementById(`kanban-hand-delivery-btn-${orderId}`);
         if (cardBtn) {
