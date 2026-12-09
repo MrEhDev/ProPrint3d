@@ -2098,7 +2098,7 @@
             </div>
 
             <!-- KPIs del Análisis -->
-            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 my-5" id="analysis-kpis-grid">
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 my-5" id="analysis-kpis-grid">
                 <div class="p-3.5 rounded-xl bg-gray-50 dark:bg-gray-800/60 border border-gray-200/80 dark:border-gray-700/60">
                     <div class="text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase">Pedidos</div>
                     <div id="an-kpi-orders" class="text-2xl font-black text-gray-900 dark:text-white mt-0.5">0</div>
@@ -2115,23 +2115,73 @@
                     <div class="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 uppercase">Ganancia Neta</div>
                     <div id="an-kpi-profit" class="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-0.5">€0.00</div>
                 </div>
-                <div class="p-3.5 rounded-xl bg-cyan-50/70 dark:bg-cyan-950/30 border border-cyan-200/80 dark:border-cyan-800/60 col-span-2 sm:col-span-1">
-                    <div class="text-[11px] font-bold text-cyan-700 dark:text-cyan-400 uppercase">Ticket Medio</div>
-                    <div id="an-kpi-ticket" class="text-2xl font-black text-cyan-600 dark:text-cyan-400 mt-0.5">€0.00</div>
+                <div class="p-3.5 rounded-xl bg-cyan-50/70 dark:bg-cyan-950/30 border border-cyan-200/80 dark:border-cyan-800/60">
+                    <div class="text-[11px] font-bold text-cyan-700 dark:text-cyan-400 uppercase">Ticket / €/h Máq.</div>
+                    <div class="flex items-baseline gap-1.5 mt-0.5 flex-wrap">
+                        <span id="an-kpi-ticket" class="text-xl font-black text-cyan-600 dark:text-cyan-400">€0.00</span>
+                        <span id="an-kpi-hourly" class="text-xs font-bold text-cyan-700/80 dark:text-cyan-300/80">· €0/h</span>
+                    </div>
+                </div>
+                <div class="p-3.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/80 dark:border-indigo-800/60">
+                    <div class="text-[11px] font-bold text-indigo-700 dark:text-indigo-400 uppercase">Conversión</div>
+                    <div class="flex items-baseline gap-1.5 mt-0.5 flex-wrap">
+                        <span id="an-kpi-conversion" class="text-2xl font-black text-indigo-600 dark:text-indigo-400">0%</span>
+                        <span id="an-kpi-conversion-sub" class="text-[11px] font-semibold text-indigo-700/70 dark:text-indigo-300/70">0/0</span>
+                    </div>
                 </div>
             </div>
 
             <!-- Grid Top 10 + Desglose Plataformas/Envíos -->
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <div class="lg:col-span-2 bg-gray-50/60 dark:bg-gray-900/40 rounded-2xl border border-gray-200/80 dark:border-gray-800 p-4 sm:p-5">
-                    <div class="flex items-center justify-between mb-3">
-                        <h3 class="text-base sm:text-lg font-black text-gray-900 dark:text-white flex items-center gap-2">
-                            <span>🏆</span> Top 10 Productos Más Vendidos
-                        </h3>
-                        <span class="text-xs font-semibold text-gray-500 dark:text-gray-400">Por unidades vendidas</span>
+                <div class="lg:col-span-2 space-y-6">
+                    <div class="bg-gray-50/60 dark:bg-gray-900/40 rounded-2xl border border-gray-200/80 dark:border-gray-800 p-4 sm:p-5">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <h3 class="text-base sm:text-lg font-black text-gray-900 dark:text-white flex items-center gap-2">
+                                <span>🏆</span> Top 10 Productos Más Vendidos
+                            </h3>
+                            <div class="inline-flex flex-wrap items-center p-0.5 rounded-xl bg-gray-200/80 dark:bg-gray-800 border border-gray-300/60 dark:border-gray-700 text-xs font-bold">
+                                <button type="button" id="an-top10-btn-units" onclick="setAnalysisTop10Sort('units')"
+                                    class="px-2.5 py-1 rounded-lg transition cursor-pointer bg-white dark:bg-dark text-primary shadow-2xs">
+                                    Unidades
+                                </button>
+                                <button type="button" id="an-top10-btn-orders" onclick="setAnalysisTop10Sort('orders')"
+                                    class="px-2.5 py-1 rounded-lg transition cursor-pointer text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
+                                    Nº pedidos
+                                </button>
+                                <button type="button" id="an-top10-btn-revenue" onclick="setAnalysisTop10Sort('revenue')"
+                                    class="px-2.5 py-1 rounded-lg transition cursor-pointer text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
+                                    Facturación
+                                </button>
+                                <button type="button" id="an-top10-btn-hourly" onclick="setAnalysisTop10Sort('hourly')"
+                                    class="px-2.5 py-1 rounded-lg transition cursor-pointer text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
+                                    €/h Máq.
+                                </button>
+                            </div>
+                        </div>
+                        <div id="analysis-top10-list" class="space-y-2.5">
+                            <!-- Renderizado dinámico JS -->
+                        </div>
                     </div>
-                    <div id="analysis-top10-list" class="space-y-2.5">
-                        <!-- Renderizado dinámico JS -->
+
+                    <div class="bg-gray-50/60 dark:bg-gray-900/40 rounded-2xl border border-gray-200/80 dark:border-gray-800 p-4 sm:p-5">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <h3 class="text-base sm:text-lg font-black text-gray-900 dark:text-white flex items-center gap-2">
+                                <span>👥</span> Top 10 Clientes Recurrentes
+                            </h3>
+                            <div class="inline-flex items-center p-0.5 rounded-xl bg-gray-200/80 dark:bg-gray-800 border border-gray-300/60 dark:border-gray-700 text-xs font-bold">
+                                <button type="button" id="an-clients-btn-orders" onclick="setAnalysisClientsSort('orders')"
+                                    class="px-2.5 py-1 rounded-lg transition cursor-pointer bg-white dark:bg-dark text-primary shadow-2xs">
+                                    Nº pedidos
+                                </button>
+                                <button type="button" id="an-clients-btn-sales" onclick="setAnalysisClientsSort('sales')"
+                                    class="px-2.5 py-1 rounded-lg transition cursor-pointer text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
+                                    Facturación
+                                </button>
+                            </div>
+                        </div>
+                        <div id="analysis-top10-clients-list" class="space-y-2.5">
+                            <!-- Renderizado dinámico JS -->
+                        </div>
                     </div>
                 </div>
 
@@ -2149,6 +2199,17 @@
                             <span>📦</span> Por Método de Envío
                         </h3>
                         <div id="analysis-shipping-list" class="space-y-2 text-xs">
+                            <!-- Renderizado dinámico JS -->
+                        </div>
+                    </div>
+                    <div class="bg-gray-50/60 dark:bg-gray-900/40 rounded-2xl border border-gray-200/80 dark:border-gray-800 p-4">
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <h3 class="text-sm font-black text-gray-900 dark:text-white flex items-center gap-1.5">
+                                <span>🧵</span> Consumo de Filamento
+                            </h3>
+                            <span id="analysis-filaments-total" class="text-[11px] font-bold text-primary"></span>
+                        </div>
+                        <div id="analysis-filaments-list" class="space-y-2 text-xs">
                             <!-- Renderizado dinámico JS -->
                         </div>
                     </div>
@@ -6228,6 +6289,16 @@
             .then(res => res.json())
             .then(data => {
                 if (data.success) {
+                    const existingOrder = allOrdersData[String(currentEditOrderId)];
+                    if (existingOrder) {
+                        existingOrder.clientName = clientName;
+                        existingOrder.clientPhone = clientPhone;
+                        existingOrder.clientContact = clientContact;
+                        if (clientPhone) {
+                            existingOrder.whatsappPhone = normalizeClientWaPhone(clientPhone);
+                        }
+                    }
+                    queuePendingAutoWhatsAppPopup(currentEditOrderId, status);
                     closeEditOrderModal();
                     reloadDashboardPreservingScroll();
                 } else {
@@ -6259,6 +6330,16 @@
             .then(res => res.json())
             .then(data => {
                 if (data.success) {
+                    const existingOrder = allOrdersData[String(currentEditOrderId)];
+                    if (existingOrder) {
+                        existingOrder.clientName = clientName;
+                        existingOrder.clientPhone = clientPhone;
+                        existingOrder.clientContact = clientContact;
+                        if (clientPhone) {
+                            existingOrder.whatsappPhone = normalizeClientWaPhone(clientPhone);
+                        }
+                    }
+                    queuePendingAutoWhatsAppPopup(currentEditOrderId, status);
                     closeEditOrderModal();
                     reloadDashboardPreservingScroll();
                 } else {
@@ -7731,7 +7812,10 @@
         try {
             sessionStorage.setItem('proprint3d_pending_wa_popup', JSON.stringify({
                 orderId: String(orderId),
-                newStatus: newStatus
+                newStatus: newStatus,
+                clientName: order.clientName || '',
+                phone: phone,
+                message: buildOrderWhatsAppTemplate(order, newStatus)
             }));
         } catch (e) {}
     }
@@ -7750,21 +7834,23 @@
 
         try {
             const payload = JSON.parse(raw);
-            const order = allOrdersData[String(payload.orderId)];
-            if (!order) return;
-            const phone = order.whatsappPhone || normalizeClientWaPhone(order.clientPhone || order.clientContact || '');
+            const order = allOrdersData[String(payload.orderId)] || null;
+            const phone = order
+                ? (order.whatsappPhone || normalizeClientWaPhone(order.clientPhone || order.clientContact || ''))
+                : (payload.phone || '');
             if (!phone) return;
 
-            currentAutoWaOrderId = order.id;
-            const effectiveStatus = payload.newStatus || order.status;
+            currentAutoWaOrderId = order ? order.id : payload.orderId;
+            const effectiveStatus = payload.newStatus || (order ? order.status : '');
+            const clientName = order ? (order.clientName || '') : (payload.clientName || '');
             const subEl = document.getElementById('auto-wa-subtitle');
             const phoneEl = document.getElementById('auto-wa-phone');
             const msgEl = document.getElementById('auto-wa-message');
             const disableCb = document.getElementById('auto-wa-disable-future');
 
-            if (subEl) subEl.textContent = `Pedido #${order.id} · ${order.clientName} · Nuevo estado: ${effectiveStatus}`;
+            if (subEl) subEl.textContent = `Pedido #${currentAutoWaOrderId} · ${clientName} · Nuevo estado: ${effectiveStatus}`;
             if (phoneEl) phoneEl.value = phone;
-            if (msgEl) msgEl.value = buildOrderWhatsAppTemplate(order, effectiveStatus);
+            if (msgEl) msgEl.value = order ? buildOrderWhatsAppTemplate(order, effectiveStatus) : (payload.message || '');
             if (disableCb) disableCb.checked = false;
 
             const modal = document.getElementById('auto-whatsapp-modal');
@@ -7797,32 +7883,75 @@
     // ==========================================
     // 5. PANEL DE ANÁLISIS Y TOP 10 POR SEDE
     // ==========================================
+    let analysisTop10SortMode = 'units';
+    let analysisClientsSortMode = 'orders';
+
+    function setAnalysisTop10Sort(mode) {
+        analysisTop10SortMode = ['units', 'orders', 'revenue', 'hourly'].includes(mode) ? mode : 'units';
+        const activeCls = 'px-2.5 py-1 rounded-lg transition cursor-pointer bg-white dark:bg-dark text-primary shadow-2xs';
+        const inactiveCls = 'px-2.5 py-1 rounded-lg transition cursor-pointer text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white';
+        ['units', 'orders', 'revenue', 'hourly'].forEach(m => {
+            const btn = document.getElementById(`an-top10-btn-${m}`);
+            if (btn) btn.className = (analysisTop10SortMode === m) ? activeCls : inactiveCls;
+        });
+        renderCrmAnalysisPanel();
+    }
+
+    function setAnalysisClientsSort(mode) {
+        analysisClientsSortMode = (mode === 'sales') ? 'sales' : 'orders';
+        const activeCls = 'px-2.5 py-1 rounded-lg transition cursor-pointer bg-white dark:bg-dark text-primary shadow-2xs';
+        const inactiveCls = 'px-2.5 py-1 rounded-lg transition cursor-pointer text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white';
+        ['orders', 'sales'].forEach(m => {
+            const btn = document.getElementById(`an-clients-btn-${m}`);
+            if (btn) btn.className = (analysisClientsSortMode === m) ? activeCls : inactiveCls;
+        });
+        renderCrmAnalysisPanel();
+    }
+
     function renderCrmAnalysisPanel() {
         const branchSel = document.getElementById('analysis-branch-filter');
         const selectedBranchFilter = branchSel ? branchSel.value : 'current';
         const excludePresupuestado = document.getElementById('analysis-exclude-presupuestado')?.checked || false;
 
-        const validOrders = Object.values(allOrdersData || {}).filter(o => {
-            if (!o || o.status === 'Cancelado') return false;
-            if (excludePresupuestado && o.status === 'Presupuestado') return false;
+        const branchOrdersAll = Object.values(allOrdersData || {}).filter(o => {
+            if (!o) return false;
             if (selectedBranchFilter !== 'current' && selectedBranchFilter !== 'all') {
                 if ((o.branchSlug || 'espana') !== selectedBranchFilter) return false;
             }
             return true;
         });
 
+        const validOrders = branchOrdersAll.filter(o => {
+            if (o.status === 'Cancelado') return false;
+            if (excludePresupuestado && o.status === 'Presupuestado') return false;
+            return true;
+        });
+
         let totalSales = 0;
         let totalProfit = 0;
         let totalUnits = 0;
+        let totalPrintHours = 0;
         const productStats = {};
+        const clientStats = {};
         const platformStats = {};
         const shippingStats = {};
+        const filamentStats = {};
+        let totalFilamentGrams = 0;
 
         validOrders.forEach(o => {
             const price = Number(o.price || 0);
             const profit = Number(o.profit || 0);
             totalSales += price;
             totalProfit += profit;
+
+            const clientLabel = (o.customerName || o.clientName || 'Sin nombre').trim() || 'Sin nombre';
+            const clientKey = o.customerId ? `cust:${o.customerId}` : `name:${clientLabel.toLowerCase()}`;
+            if (!clientStats[clientKey]) {
+                clientStats[clientKey] = { name: clientLabel, orders: 0, sales: 0, profit: 0 };
+            }
+            clientStats[clientKey].orders += 1;
+            clientStats[clientKey].sales += price;
+            clientStats[clientKey].profit += profit;
 
             const plat = (o.platform || 'Sin especificar').trim() || 'Sin especificar';
             if (!platformStats[plat]) platformStats[plat] = { count: 0, sales: 0 };
@@ -7838,7 +7967,11 @@
             items.forEach(it => {
                 const qty = Number(it.quantity || 1);
                 const itPrice = Number(it.totalPrice || 0);
+                const itCost = Number(it.totalCost || 0);
+                const itHours = ((Number(it.hours || 0) * 60 + Number(it.mins || 0)) * qty) / 60.0;
+                const itWeight = Number(it.weight || 0) * qty;
                 totalUnits += qty;
+                totalPrintHours += itHours;
 
                 const title = (it.productName || it.description || 'Pieza sin nombre').trim();
                 const key = it.productId ? `prod:${it.productId}` : `custom:${title.toLowerCase()}`;
@@ -7848,40 +7981,117 @@
                         isCatalog: Boolean(it.productId),
                         units: 0,
                         revenue: 0,
+                        profit: 0,
+                        printHours: 0,
                         orderIds: new Set()
                     };
                 }
                 productStats[key].units += qty;
                 productStats[key].revenue += itPrice;
+                productStats[key].profit += (itPrice - itCost);
+                productStats[key].printHours += itHours;
                 productStats[key].orderIds.add(o.id);
+
+                if (itWeight > 0) {
+                    totalFilamentGrams += itWeight;
+                    const itemFils = (Array.isArray(it.filaments) && it.filaments.length > 0)
+                        ? it.filaments
+                        : (Array.isArray(o.allFilaments) && o.allFilaments.length > 0 ? o.allFilaments : []);
+                    if (itemFils.length > 0) {
+                        const shareGrams = itWeight / itemFils.length;
+                        itemFils.forEach(f => {
+                            const fKey = f.id ? `fil:${f.id}` : `fil:${(f.displayName || f.code || 'Filamento').toLowerCase()}`;
+                            const fLabel = f.displayName || `${f.brand || ''} ${f.material || ''} ${f.colorName || ''}`.trim() || f.code || 'Filamento';
+                            if (!filamentStats[fKey]) {
+                                filamentStats[fKey] = {
+                                    label: fLabel,
+                                    colorHex: f.colorHex || '#94a3b8',
+                                    grams: 0,
+                                    orderIds: new Set()
+                                };
+                            }
+                            filamentStats[fKey].grams += shareGrams;
+                            filamentStats[fKey].orderIds.add(o.id);
+                        });
+                    } else {
+                        if (!filamentStats['none']) {
+                            filamentStats['none'] = { label: 'Sin bobina asignada', colorHex: '#94a3b8', grams: 0, orderIds: new Set() };
+                        }
+                        filamentStats['none'].grams += itWeight;
+                        filamentStats['none'].orderIds.add(o.id);
+                    }
+                }
             });
         });
 
         const avgTicket = validOrders.length > 0 ? (totalSales / validOrders.length) : 0;
+        const avgHourly = totalPrintHours > 0 ? (totalProfit / totalPrintHours) : 0;
+        const confirmedCount = branchOrdersAll.filter(o => o.status !== 'Presupuestado' && o.status !== 'Cancelado').length;
+        const totalNonCancelledCount = branchOrdersAll.filter(o => o.status !== 'Cancelado').length;
+        const convRate = totalNonCancelledCount > 0 ? Math.round((confirmedCount / totalNonCancelledCount) * 100) : 0;
+
         const elOrders = document.getElementById('an-kpi-orders');
         const elUnits = document.getElementById('an-kpi-units');
         const elSales = document.getElementById('an-kpi-sales');
         const elProfit = document.getElementById('an-kpi-profit');
         const elTicket = document.getElementById('an-kpi-ticket');
+        const elHourly = document.getElementById('an-kpi-hourly');
+        const elConv = document.getElementById('an-kpi-conversion');
+        const elConvSub = document.getElementById('an-kpi-conversion-sub');
         if (elOrders) elOrders.textContent = String(validOrders.length);
         if (elUnits) elUnits.textContent = String(totalUnits);
         if (elSales) elSales.textContent = `€${totalSales.toFixed(2)}`;
         if (elProfit) elProfit.textContent = `€${totalProfit.toFixed(2)}`;
         if (elTicket) elTicket.textContent = `€${avgTicket.toFixed(2)}`;
+        if (elHourly) elHourly.textContent = `· €${avgHourly.toFixed(2)}/h`;
+        if (elConv) elConv.textContent = `${convRate}%`;
+        if (elConvSub) elConvSub.textContent = `${confirmedCount}/${totalNonCancelledCount}`;
 
-        const top10 = Object.values(productStats)
-            .sort((a, b) => b.units - a.units || b.revenue - a.revenue)
-            .slice(0, 10);
+        const prodList = Object.values(productStats).map(p => ({
+            ...p,
+            hourlyRate: p.printHours > 0 ? (p.profit / p.printHours) : 0
+        }));
+
+        let top10 = [];
+        if (analysisTop10SortMode === 'orders') {
+            top10 = prodList.sort((a, b) => b.orderIds.size - a.orderIds.size || b.units - a.units || b.revenue - a.revenue).slice(0, 10);
+        } else if (analysisTop10SortMode === 'revenue') {
+            top10 = prodList.sort((a, b) => b.revenue - a.revenue || b.units - a.units).slice(0, 10);
+        } else if (analysisTop10SortMode === 'hourly') {
+            top10 = prodList.filter(p => p.printHours > 0).sort((a, b) => b.hourlyRate - a.hourlyRate || b.profit - a.profit).slice(0, 10);
+        } else {
+            top10 = prodList.sort((a, b) => b.units - a.units || b.orderIds.size - a.orderIds.size || b.revenue - a.revenue).slice(0, 10);
+        }
 
         const top10Container = document.getElementById('analysis-top10-list');
         if (top10Container) {
             if (top10.length === 0) {
                 top10Container.innerHTML = '<div class="text-sm text-gray-500 dark:text-gray-400 py-8 text-center">No hay productos vendidos en el rango seleccionado.</div>';
             } else {
-                const maxUnits = top10[0].units || 1;
+                const getMetricVal = (p) => {
+                    if (analysisTop10SortMode === 'orders') return p.orderIds.size;
+                    if (analysisTop10SortMode === 'revenue') return p.revenue;
+                    if (analysisTop10SortMode === 'hourly') return Math.max(0, p.hourlyRate);
+                    return p.units;
+                };
+                const maxVal = Math.max(0.01, getMetricVal(top10[0]));
                 top10Container.innerHTML = top10.map((p, idx) => {
-                    const pct = Math.max(6, Math.round((p.units / maxUnits) * 100));
+                    const ordCount = p.orderIds.size;
+                    const primaryVal = getMetricVal(p);
+                    const pct = Math.max(6, Math.min(100, Math.round((primaryVal / maxVal) * 100)));
                     const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+                    let primaryLabel = `${p.units} ud${p.units === 1 ? '' : 's'}`;
+                    let secondaryLabel = `(${ordCount} ped · €${p.revenue.toFixed(0)})`;
+                    if (analysisTop10SortMode === 'orders') {
+                        primaryLabel = `${ordCount} ped${ordCount === 1 ? '' : 's'}`;
+                        secondaryLabel = `(${p.units} ud${p.units === 1 ? '' : 's'} · €${p.revenue.toFixed(0)})`;
+                    } else if (analysisTop10SortMode === 'revenue') {
+                        primaryLabel = `€${p.revenue.toFixed(2)}`;
+                        secondaryLabel = `(${p.units} ud${p.units === 1 ? '' : 's'} · ${ordCount} ped)`;
+                    } else if (analysisTop10SortMode === 'hourly') {
+                        primaryLabel = `€${p.hourlyRate.toFixed(2)}/h`;
+                        secondaryLabel = `(€${p.profit.toFixed(0)} benef · ${p.printHours.toFixed(1)}h · ${p.units} uds)`;
+                    }
                     return `
                         <div class="p-3 rounded-xl bg-white dark:bg-dark border border-gray-200/80 dark:border-gray-800 shadow-2xs">
                             <div class="flex items-center justify-between gap-2 mb-1.5">
@@ -7893,13 +8103,82 @@
                                     </span>
                                 </div>
                                 <div class="flex items-center gap-2 flex-shrink-0 text-right">
-                                    <span class="text-sm font-black text-primary">${p.units} ud${p.units === 1 ? '' : 's'}</span>
-                                    <span class="text-[11px] font-semibold text-gray-500 dark:text-gray-400">(${p.orderIds.size} ped · €${p.revenue.toFixed(0)})</span>
+                                    <span class="text-sm font-black text-primary">${primaryLabel}</span>
+                                    <span class="text-[11px] font-semibold text-gray-500 dark:text-gray-400">${secondaryLabel}</span>
                                 </div>
                             </div>
                             <div class="w-full h-1.5 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">
                                 <div class="h-full bg-gradient-to-r from-primary to-cyan-500 rounded-full" style="width: ${pct}%"></div>
                             </div>
+                        </div>`;
+                }).join('');
+            }
+        }
+
+        // Top 10 Clientes
+        const clientsContainer = document.getElementById('analysis-top10-clients-list');
+        if (clientsContainer) {
+            const isSalesSort = (analysisClientsSortMode === 'sales');
+            const topClients = Object.values(clientStats)
+                .sort((a, b) => isSalesSort
+                    ? (b.sales - a.sales || b.orders - a.orders)
+                    : (b.orders - a.orders || b.sales - a.sales))
+                .slice(0, 10);
+
+            if (topClients.length === 0) {
+                clientsContainer.innerHTML = '<div class="text-sm text-gray-500 dark:text-gray-400 py-6 text-center">No hay clientes en el rango seleccionado.</div>';
+            } else {
+                const maxClientVal = Math.max(0.01, isSalesSort ? topClients[0].sales : topClients[0].orders);
+                clientsContainer.innerHTML = topClients.map((c, idx) => {
+                    const val = isSalesSort ? c.sales : c.orders;
+                    const pct = Math.max(6, Math.min(100, Math.round((val / maxClientVal) * 100)));
+                    const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+                    const pLbl = isSalesSort ? `€${c.sales.toFixed(2)}` : `${c.orders} ped${c.orders === 1 ? '' : 's'}`;
+                    const sLbl = isSalesSort
+                        ? `(${c.orders} ped${c.orders === 1 ? '' : 's'} · +€${c.profit.toFixed(0)} benef)`
+                        : `(€${c.sales.toFixed(2)} · +€${c.profit.toFixed(0)} benef)`;
+                    return `
+                        <div class="p-3 rounded-xl bg-white dark:bg-dark border border-gray-200/80 dark:border-gray-800 shadow-2xs">
+                            <div class="flex items-center justify-between gap-2 mb-1.5">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <span class="text-sm font-black w-7 text-center flex-shrink-0 ${idx < 3 ? 'text-base' : 'text-gray-500 dark:text-gray-400'}">${medal}</span>
+                                    <span class="font-bold text-sm text-gray-900 dark:text-white truncate">${escapeHtmlSafe(c.name)}</span>
+                                </div>
+                                <div class="flex items-center gap-2 flex-shrink-0 text-right">
+                                    <span class="text-sm font-black text-emerald-600 dark:text-emerald-400">${pLbl}</span>
+                                    <span class="text-[11px] font-semibold text-gray-500 dark:text-gray-400">${sLbl}</span>
+                                </div>
+                            </div>
+                            <div class="w-full h-1.5 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">
+                                <div class="h-full bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full" style="width: ${pct}%"></div>
+                            </div>
+                        </div>`;
+                }).join('');
+            }
+        }
+
+        // Consumo de Filamento
+        const filContainer = document.getElementById('analysis-filaments-list');
+        const filTotalEl = document.getElementById('analysis-filaments-total');
+        if (filTotalEl) {
+            filTotalEl.textContent = totalFilamentGrams >= 1000
+                ? `${(totalFilamentGrams / 1000).toFixed(2)} kg`
+                : `${Math.round(totalFilamentGrams)} g`;
+        }
+        if (filContainer) {
+            const filRows = Object.values(filamentStats).sort((a, b) => b.grams - a.grams).slice(0, 12);
+            if (filRows.length === 0) {
+                filContainer.innerHTML = '<div class="text-gray-400">Sin datos de peso</div>';
+            } else {
+                filContainer.innerHTML = filRows.map(f => {
+                    const gStr = f.grams >= 1000 ? `${(f.grams / 1000).toFixed(2)} kg` : `${Math.round(f.grams)} g`;
+                    return `
+                        <div class="flex items-center justify-between gap-2 py-1 border-b border-gray-200/60 dark:border-gray-800 last:border-0">
+                            <span class="flex items-center gap-1.5 min-w-0 font-semibold text-gray-700 dark:text-gray-300">
+                                <span class="w-2.5 h-2.5 rounded-full border border-black/15 dark:border-white/20 flex-shrink-0" style="background-color: ${escapeHtmlSafe(f.colorHex)};"></span>
+                                <span class="truncate">${escapeHtmlSafe(f.label)}</span>
+                            </span>
+                            <span class="font-bold text-gray-900 dark:text-white flex-shrink-0">${gStr} <span class="text-gray-400 font-normal">(${f.orderIds.size} ped)</span></span>
                         </div>`;
                 }).join('');
             }
