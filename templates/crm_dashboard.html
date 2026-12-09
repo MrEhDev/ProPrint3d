@@ -7944,14 +7944,16 @@
             totalSales += price;
             totalProfit += profit;
 
-            const clientLabel = (o.customerName || o.clientName || 'Sin nombre').trim() || 'Sin nombre';
-            const clientKey = o.customerId ? `cust:${o.customerId}` : `name:${clientLabel.toLowerCase()}`;
-            if (!clientStats[clientKey]) {
-                clientStats[clientKey] = { name: clientLabel, orders: 0, sales: 0, profit: 0 };
+            if (o.status !== 'Presupuestado') {
+                const clientLabel = (o.customerName || o.clientName || 'Sin nombre').trim() || 'Sin nombre';
+                const clientKey = o.customerId ? `cust:${o.customerId}` : `name:${clientLabel.toLowerCase()}`;
+                if (!clientStats[clientKey]) {
+                    clientStats[clientKey] = { name: clientLabel, orders: 0, sales: 0, profit: 0 };
+                }
+                clientStats[clientKey].orders += 1;
+                clientStats[clientKey].sales += price;
+                clientStats[clientKey].profit += profit;
             }
-            clientStats[clientKey].orders += 1;
-            clientStats[clientKey].sales += price;
-            clientStats[clientKey].profit += profit;
 
             const plat = (o.platform || 'Sin especificar').trim() || 'Sin especificar';
             if (!platformStats[plat]) platformStats[plat] = { count: 0, sales: 0 };
