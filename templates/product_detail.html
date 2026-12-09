@@ -96,11 +96,11 @@
                     
                     {% if product.main_image %}
                     <img src="{{ product.main_image.url }}" alt="{{ product.title }}"
-                        class="absolute inset-0 w-full h-full object-contain p-2.5 sm:p-4 transition-opacity duration-300 opacity-100 carousel-image pointer-events-none">
+                        class="absolute inset-0 w-full h-full object-cover rounded-2xl transition-opacity duration-300 opacity-100 carousel-image pointer-events-none">
                     {% endif %}
                     {% for img in product.images.all %}
                     <img src="{{ img.image.url }}" alt="{{ product.title }}"
-                        class="absolute inset-0 w-full h-full object-contain p-2.5 sm:p-4 transition-opacity duration-300 {% if not product.main_image and forloop.first %}opacity-100{% else %}opacity-0{% endif %} carousel-image pointer-events-none">
+                        class="absolute inset-0 w-full h-full object-cover rounded-2xl transition-opacity duration-300 {% if not product.main_image and forloop.first %}opacity-100{% else %}opacity-0{% endif %} carousel-image pointer-events-none">
                     {% endfor %}
 
                     <!-- Indicador Flotante Pantalla Completa -->
@@ -140,20 +140,20 @@
                 <div class="mt-2.5 sm:mt-3 flex p-1.5 sm:p-2 gap-2 sm:gap-2.5 overflow-x-auto bg-gray-100/70 dark:bg-slate-900/60 rounded-2xl backdrop-blur-sm border border-gray-200/60 dark:border-gray-800/80 scrollbar-none">
                     {% if product.main_image %}
                     <div onclick="goToImage(0)"
-                        class="w-14 h-14 sm:w-20 sm:h-20 aspect-square flex-shrink-0 rounded-xl cursor-pointer bg-white dark:bg-slate-800 border-2 border-primary overflow-hidden carousel-thumb transition-all hover:border-primary p-1 shadow-sm">
-                        <img src="{{ product.main_image.url }}" alt="{{ product.title }}" class="js-hover-zoom w-full h-full object-contain">
+                        class="w-14 h-14 sm:w-20 sm:h-20 aspect-square flex-shrink-0 rounded-xl cursor-pointer bg-white dark:bg-slate-800 border-2 border-primary overflow-hidden carousel-thumb transition-all hover:border-primary shadow-sm">
+                        <img src="{{ product.main_image.url }}" alt="{{ product.title }}" class="js-hover-zoom w-full h-full object-cover rounded-lg">
                     </div>
                     {% for img in product.images.all %}
                     <div onclick="goToImage({{ forloop.counter }})"
-                        class="w-14 h-14 sm:w-20 sm:h-20 aspect-square flex-shrink-0 rounded-xl cursor-pointer bg-white dark:bg-slate-800 border-2 border-transparent overflow-hidden carousel-thumb transition-all hover:border-primary/50 p-1 shadow-sm">
-                        <img src="{{ img.image.url }}" alt="{{ product.title }}" class="js-hover-zoom w-full h-full object-contain">
+                        class="w-14 h-14 sm:w-20 sm:h-20 aspect-square flex-shrink-0 rounded-xl cursor-pointer bg-white dark:bg-slate-800 border-2 border-transparent overflow-hidden carousel-thumb transition-all hover:border-primary/50 shadow-sm">
+                        <img src="{{ img.image.url }}" alt="{{ product.title }}" class="js-hover-zoom w-full h-full object-cover rounded-lg">
                     </div>
                     {% endfor %}
                     {% else %}
                     {% for img in product.images.all %}
                     <div onclick="goToImage({{ forloop.counter0 }})"
-                        class="w-14 h-14 sm:w-20 sm:h-20 aspect-square flex-shrink-0 rounded-xl cursor-pointer bg-white dark:bg-slate-800 border-2 {% if forloop.first %}border-primary{% else %}border-transparent{% endif %} overflow-hidden carousel-thumb transition-all hover:border-primary/50 p-1 shadow-sm">
-                        <img src="{{ img.image.url }}" alt="{{ product.title }}" class="js-hover-zoom w-full h-full object-contain">
+                        class="w-14 h-14 sm:w-20 sm:h-20 aspect-square flex-shrink-0 rounded-xl cursor-pointer bg-white dark:bg-slate-800 border-2 {% if forloop.first %}border-primary{% else %}border-transparent{% endif %} overflow-hidden carousel-thumb transition-all hover:border-primary/50 shadow-sm">
+                        <img src="{{ img.image.url }}" alt="{{ product.title }}" class="js-hover-zoom w-full h-full object-cover rounded-lg">
                     </div>
                     {% endfor %}
                     {% endif %}
