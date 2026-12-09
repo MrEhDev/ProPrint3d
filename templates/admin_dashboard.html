@@ -210,14 +210,50 @@
                         <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
                             Imagen Principal *
                         </label>
-                        {{ product_form.main_image }}
+                        <div id="dropzone-main-image"
+                            class="relative border-2 border-dashed border-gray-300 dark:border-gray-600 hover:border-primary dark:hover:border-primary rounded-xl p-3 bg-white/70 dark:bg-gray-800/50 transition-colors cursor-pointer">
+                            <div class="flex items-center gap-3">
+                                <div id="preview-main-image" class="hidden w-14 h-14 rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700 flex-shrink-0 bg-gray-100 dark:bg-gray-900">
+                                    <img src="" alt="Vista previa" class="w-full h-full object-cover">
+                                </div>
+                                <div class="min-w-0 flex-1">
+                                    <p id="label-main-image" class="text-xs font-semibold text-gray-600 dark:text-gray-300">
+                                        📷 Arrastra una imagen aquí o haz clic para seleccionar
+                                    </p>
+                                    <p class="text-[11px] text-gray-400 mt-0.5">PNG, JPG, WEBP...</p>
+                                </div>
+                                <button type="button" id="clear-main-image" class="hidden px-2 py-1 rounded-lg text-[11px] font-bold bg-rose-100 hover:bg-rose-200 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300 transition cursor-pointer">
+                                    ✕ Quitar
+                                </button>
+                            </div>
+                            <div class="sr-only">
+                                {{ product_form.main_image }}
+                            </div>
+                        </div>
                     </div>
 
                     <div>
                         <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
                             Galería de Imágenes (Opcional - Múltiple)
                         </label>
-                        {{ product_form.gallery_images }}
+                        <div id="dropzone-gallery-images"
+                            class="relative border-2 border-dashed border-gray-300 dark:border-gray-600 hover:border-primary dark:hover:border-primary rounded-xl p-3 bg-white/70 dark:bg-gray-800/50 transition-colors cursor-pointer">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="min-w-0">
+                                    <p id="label-gallery-images" class="text-xs font-semibold text-gray-600 dark:text-gray-300">
+                                        🖼️ Arrastra una o varias imágenes aquí o haz clic para añadir
+                                    </p>
+                                    <p class="text-[11px] text-gray-400 mt-0.5">Puedes soltar imágenes en varias tandas</p>
+                                </div>
+                                <button type="button" id="clear-gallery-images" class="hidden px-2 py-1 rounded-lg text-[11px] font-bold bg-rose-100 hover:bg-rose-200 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300 transition cursor-pointer flex-shrink-0">
+                                    ✕ Vaciar
+                                </button>
+                            </div>
+                            <div id="preview-gallery-images" class="hidden grid grid-cols-4 sm:grid-cols-6 gap-2 mt-2.5"></div>
+                            <div class="sr-only">
+                                {{ product_form.gallery_images }}
+                            </div>
+                        </div>
                     </div>
 
                     <div>
@@ -566,6 +602,165 @@
             });
         }
     });
+
+    // Drag & Drop para Imagen Principal y Galería
+    (function initImageDropzones() {
+        const isImageFile = (f) => f && ((f.type && f.type.startsWith('image/')) || /\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(f.name || ''));
+
+        const setDropVisual = (zone, active) => {
+            zone.classList.toggle('border-primary', active);
+            zone.classList.toggle('bg-cyan-50/70', active);
+            zone.classList.toggle('dark:bg-cyan-950/30', active);
+        };
+
+        // 1. Imagen Principal
+        const mainZone = document.getElementById('dropzone-main-image');
+        const mainInput = document.getElementById('id_main_image');
+        const mainPreview = document.getElementById('preview-main-image');
+        const mainLabel = document.getElementById('label-main-image');
+        const mainClear = document.getElementById('clear-main-image');
+
+        if (mainZone && mainInput) {
+            const renderMain = () => {
+                const file = mainInput.files && mainInput.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        const img = mainPreview.querySelector('img');
+                        if (img) img.src = e.target.result;
+                        mainPreview.classList.remove('hidden');
+                    };
+                    reader.readAsDataURL(file);
+                    mainLabel.textContent = file.name;
+                    mainClear.classList.remove('hidden');
+                } else {
+                    mainPreview.classList.add('hidden');
+                    mainLabel.textContent = '📷 Arrastra una imagen aquí o haz clic para seleccionar';
+                    mainClear.classList.add('hidden');
+                }
+            };
+
+            mainZone.addEventListener('click', (e) => {
+                if (e.target.closest('#clear-main-image')) return;
+                mainInput.click();
+            });
+            mainClear.addEventListener('click', (e) => {
+                e.stopPropagation();
+                mainInput.value = '';
+                renderMain();
+            });
+            mainInput.addEventListener('change', renderMain);
+            mainZone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                setDropVisual(mainZone, true);
+            });
+            ['dragleave', 'dragend'].forEach(evName => {
+                mainZone.addEventListener(evName, () => setDropVisual(mainZone, false));
+            });
+            mainZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                setDropVisual(mainZone, false);
+                const files = Array.from(e.dataTransfer.files || []).filter(isImageFile);
+                if (!files.length) return;
+                const dt = new DataTransfer();
+                dt.items.add(files[0]);
+                mainInput.files = dt.files;
+                renderMain();
+            });
+        }
+
+        // 2. Galería de Imágenes (acumula múltiples archivos arrastrados o seleccionados)
+        const galZone = document.getElementById('dropzone-gallery-images');
+        const galInput = document.getElementById('id_gallery_images');
+        const galPreview = document.getElementById('preview-gallery-images');
+        const galLabel = document.getElementById('label-gallery-images');
+        const galClear = document.getElementById('clear-gallery-images');
+        let galleryFiles = [];
+
+        if (galZone && galInput) {
+            const syncGalleryInput = () => {
+                const dt = new DataTransfer();
+                galleryFiles.forEach(f => dt.items.add(f));
+                galInput.files = dt.files;
+            };
+
+            const renderGallery = () => {
+                galPreview.innerHTML = '';
+                if (!galleryFiles.length) {
+                    galPreview.classList.add('hidden');
+                    galClear.classList.add('hidden');
+                    galLabel.textContent = '🖼️ Arrastra una o varias imágenes aquí o haz clic para añadir';
+                    return;
+                }
+                galPreview.classList.remove('hidden');
+                galClear.classList.remove('hidden');
+                galLabel.textContent = `${galleryFiles.length} imagen${galleryFiles.length === 1 ? '' : 'es'} en galería (arrastra más o haz clic para añadir)`;
+
+                galleryFiles.forEach((file, idx) => {
+                    const wrap = document.createElement('div');
+                    wrap.className = 'relative aspect-square rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-900';
+                    const img = document.createElement('img');
+                    img.className = 'w-full h-full object-cover';
+                    img.alt = file.name;
+                    const reader = new FileReader();
+                    reader.onload = (ev) => { img.src = ev.target.result; };
+                    reader.readAsDataURL(file);
+
+                    const rmBtn = document.createElement('button');
+                    rmBtn.type = 'button';
+                    rmBtn.textContent = '✕';
+                    rmBtn.className = 'absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/70 text-white text-[10px] font-bold flex items-center justify-center hover:bg-rose-600 cursor-pointer';
+                    rmBtn.addEventListener('click', (ev) => {
+                        ev.stopPropagation();
+                        galleryFiles.splice(idx, 1);
+                        syncGalleryInput();
+                        renderGallery();
+                    });
+
+                    wrap.appendChild(img);
+                    wrap.appendChild(rmBtn);
+                    galPreview.appendChild(wrap);
+                });
+            };
+
+            const addGalleryFiles = (newFiles) => {
+                const imgs = Array.from(newFiles || []).filter(isImageFile);
+                if (!imgs.length) return;
+                imgs.forEach(f => {
+                    const dup = galleryFiles.some(x => x.name === f.name && x.size === f.size);
+                    if (!dup) galleryFiles.push(f);
+                });
+                syncGalleryInput();
+                renderGallery();
+            };
+
+            galZone.addEventListener('click', (e) => {
+                if (e.target.closest('button')) return;
+                galInput.click();
+            });
+            galClear.addEventListener('click', (e) => {
+                e.stopPropagation();
+                galleryFiles = [];
+                syncGalleryInput();
+                renderGallery();
+            });
+            galInput.addEventListener('change', () => {
+                addGalleryFiles(galInput.files);
+            });
+            galZone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                setDropVisual(galZone, true);
+            });
+            ['dragleave', 'dragend'].forEach(evName => {
+                galZone.addEventListener(evName, () => setDropVisual(galZone, false));
+            });
+            galZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                setDropVisual(galZone, false);
+                addGalleryFiles(e.dataTransfer.files);
+            });
+        }
+    })();
 </script>
 {% include 'partials/product_form_scripts.html' %}
 {% endblock %}
