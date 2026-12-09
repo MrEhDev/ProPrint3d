@@ -1955,8 +1955,10 @@ def crm_dashboard_view(request):
                 'totalPrice': float(it.price or 0),
                 'status': it.status or o.status,
                 'notes': it.notes or '',
-                'wallapopAdText': it.product.wallapop_ad_copy_text if it.product else '',
-                'vintedAdText': it.product.vinted_ad_copy_text if it.product else '',
+                'wallapopAdTitle': it.product.wallapop_ad_title if it.product else '',
+                'wallapopAdText': it.product.wallapop_ad_text if it.product else '',
+                'vintedAdTitle': it.product.vinted_ad_title if it.product else '',
+                'vintedAdText': it.product.vinted_ad_text if it.product else '',
                 'filaments': [{
                     'id': f.id,
                     'code': f.code,

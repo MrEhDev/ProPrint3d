@@ -711,14 +711,20 @@
     });
 })();
 
-window.copyCatalogAdText = function(btn) {
-    const text = btn ? btn.getAttribute('data-ad-text') : '';
-    if (!text) return;
-    navigator.clipboard.writeText(text).then(() => {
-        const orig = btn.textContent;
-        btn.textContent = '✅ ¡Copiado!';
-        setTimeout(() => { btn.textContent = orig; }, 1600);
-    });
+window.copyCatalogAdText = async function(btn) {
+    const desc = (btn ? btn.getAttribute('data-ad-desc') || '' : '').trim();
+    const title = (btn ? btn.getAttribute('data-ad-title') || '' : '').trim();
+    if (!desc && !title) return;
+    if (desc && title) {
+        await navigator.clipboard.writeText(desc);
+        await new Promise(r => setTimeout(r, 250));
+        await navigator.clipboard.writeText(title);
+    } else {
+        await navigator.clipboard.writeText(desc || title);
+    }
+    const orig = btn.textContent;
+    btn.textContent = (desc && title) ? '✅ ¡Copiados (2)!' : '✅ ¡Copiado!';
+    setTimeout(() => { btn.textContent = orig; }, 1600);
 };
 </script>
 

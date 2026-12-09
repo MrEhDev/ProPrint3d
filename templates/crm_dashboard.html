@@ -5097,14 +5097,16 @@
         const seen = new Set();
         const adItems = [];
         (order.items || []).forEach(it => {
+            const wTitle = (it.wallapopAdTitle || '').trim();
             const wText = (it.wallapopAdText || '').trim();
+            const vTitle = (it.vintedAdTitle || '').trim();
             const vText = (it.vintedAdText || '').trim();
-            if (!wText && !vText) return;
+            if (!wTitle && !wText && !vTitle && !vText) return;
             const label = (it.productName || it.description || 'Producto').trim();
             const key = it.productId ? `p:${it.productId}` : `n:${label.toLowerCase()}`;
             if (seen.has(key)) return;
             seen.add(key);
-            adItems.push({ label, wText, vText });
+            adItems.push({ label, wTitle, wText, vTitle, vText });
         });
 
         if (adItems.length === 0) {
@@ -5126,32 +5128,39 @@
             const btnsWrap = document.createElement('div');
             btnsWrap.className = 'flex items-center gap-1.5 flex-wrap';
 
-            const makeCopyBtn = (label, text, cls) => {
+            const makeCopyBtn = (label, desc, title, cls) => {
                 const b = document.createElement('button');
                 b.type = 'button';
                 b.className = cls;
                 b.textContent = label;
-                b.addEventListener('click', () => {
-                    navigator.clipboard.writeText(text).then(() => {
-                        const orig = b.textContent;
-                        b.textContent = '✅ ¡Copiado!';
-                        setTimeout(() => { b.textContent = orig; }, 1600);
-                    });
+                b.addEventListener('click', async () => {
+                    if (desc && title) {
+                        await navigator.clipboard.writeText(desc);
+                        await new Promise(r => setTimeout(r, 250));
+                        await navigator.clipboard.writeText(title);
+                    } else {
+                        await navigator.clipboard.writeText(desc || title);
+                    }
+                    const orig = b.textContent;
+                    b.textContent = (desc && title) ? '✅ ¡Copiados (2)!' : '✅ ¡Copiado!';
+                    setTimeout(() => { b.textContent = orig; }, 1600);
                 });
                 return b;
             };
 
-            if (item.wText) {
+            if (item.wText || item.wTitle) {
                 btnsWrap.appendChild(makeCopyBtn(
                     '🟢 Copiar Wallapop',
                     item.wText,
+                    item.wTitle,
                     'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition cursor-pointer'
                 ));
             }
-            if (item.vText) {
+            if (item.vText || item.vTitle) {
                 btnsWrap.appendChild(makeCopyBtn(
                     '🔵 Copiar Vinted',
                     item.vText,
+                    item.vTitle,
                     'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-cyan-600 hover:bg-cyan-500 text-white transition cursor-pointer'
                 ));
             }
