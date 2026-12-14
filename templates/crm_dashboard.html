@@ -2756,25 +2756,26 @@
 
 <!-- Modal Emergente de Gestión de Cobros -->
 <div id="payment-modal"
-    class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm transition-opacity">
+    class="fixed inset-0 z-50 hidden flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm transition-opacity overflow-y-auto">
     <div
-        class="bg-white dark:bg-dark border border-gray-200 dark:border-gray-800 rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden transform transition-all">
+        class="bg-white dark:bg-dark border border-gray-200 dark:border-gray-800 rounded-2xl shadow-2xl max-w-lg w-full max-h-[92vh] sm:max-h-[90vh] flex flex-col overflow-hidden transform transition-all">
         <!-- Header -->
         <div
-            class="bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 p-5 text-white flex justify-between items-center">
+            class="bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 p-4 sm:p-5 text-white flex justify-between items-center shrink-0">
             <div>
-                <h3 class="text-xl font-black flex items-center gap-2">
+                <h3 class="text-lg sm:text-xl font-black flex items-center gap-2">
                     <span>💳</span> Gestión de Cobros - Pedido <span id="modal-order-id-label">#--</span>
                 </h3>
-                <p class="text-sm text-emerald-100 mt-0.5" id="modal-client-label">Cliente: --</p>
+                <p class="text-xs sm:text-sm text-emerald-100 mt-0.5" id="modal-client-label">Cliente: --</p>
             </div>
             <button type="button" onclick="closePaymentModal(false)"
                 class="text-white/80 hover:text-white p-1 rounded-lg text-lg">✕</button>
         </div>
 
         <!-- Formulario del Modal -->
-        <form id="payment-modal-form" onsubmit="event.preventDefault()" class="p-5 space-y-4">
-            <input type="hidden" id="modal-order-id" value="">
+        <form id="payment-modal-form" onsubmit="event.preventDefault()" class="flex flex-col flex-1 min-h-0">
+            <div class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3.5 sm:space-y-4">
+                <input type="hidden" id="modal-order-id" value="">
 
             <!-- Resumen de Importes -->
             <div
@@ -2863,18 +2864,19 @@
                     placeholder="Ej. 20€ Bizum señal el 10/10, restante en mano en efectivo"
                     class="w-full text-base sm:text-sm p-3 rounded-xl border border-slate-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-slate-900 dark:text-white font-medium">
             </div>
+            </div>
 
             <!-- Botones de Acción Cómodos para Móvil -->
             <div
-                class="pt-3 border-t border-gray-200 dark:border-gray-800 flex flex-col sm:flex-row items-center justify-between gap-2.5">
+                class="shrink-0 px-4 sm:px-5 py-3.5 sm:py-4 border-t border-gray-200 dark:border-gray-800 bg-white dark:bg-dark flex flex-col-reverse sm:flex-row items-center justify-between gap-2 sm:gap-2.5">
                 <button type="button" onclick="closePaymentModal(false)"
-                    class="w-full sm:w-auto h-11 px-5 rounded-xl text-sm font-bold text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition active:scale-95">
+                    class="w-full sm:w-auto h-10 sm:h-11 px-5 rounded-xl text-sm font-bold text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition active:scale-95">
                     Cerrar
                 </button>
-                <div class="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto justify-end">
+                <div class="flex flex-col-reverse sm:flex-row items-center gap-2 w-full sm:w-auto justify-end">
                     <!-- Botón 1: Guardar solo señal (en cualquier momento) -->
                     <button type="button" id="btn-save-deposit-only" onclick="submitDepositOnly()"
-                        class="w-full sm:w-auto h-11 px-4 rounded-xl text-sm font-black bg-amber-500 hover:bg-amber-600 text-white shadow-sm transition active:scale-95 flex items-center justify-center gap-1.5"
+                        class="w-full sm:w-auto h-10 sm:h-11 px-4 rounded-xl text-sm font-black bg-amber-500 hover:bg-amber-600 text-white shadow-sm transition active:scale-95 flex items-center justify-center gap-1.5"
                         title="Guarda la señal/adelanto sin cambiar el estado actual del pedido">
                         <span>🤝</span> Guardar Señal
                     </button>
