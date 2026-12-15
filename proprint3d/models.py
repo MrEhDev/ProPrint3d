@@ -909,6 +909,7 @@ class Order(models.Model):
     shipped_date = models.DateField(null=True, blank=True, help_text="Fecha de Envío")
     delivered_date = models.DateField(null=True, blank=True, help_text="Fecha de Entrega")
     paid_date = models.DateField(null=True, blank=True, help_text="Fecha de Cobro")
+    is_paid = models.BooleanField(default=False, db_index=True, help_text="Indica si el pedido está cobrado al 100% aunque siga en otra fase")
     
     platform = models.CharField(max_length=50, choices=PLATFORM_CHOICES, blank=True, null=True, default='', help_text="Plataforma de venta")
     shipping = models.CharField(max_length=50, choices=SHIPPING_CHOICES, blank=True, null=True, default='', help_text="Método de envío")
@@ -939,6 +940,7 @@ class Order(models.Model):
             if not self.shipped_date:
                 self.shipped_date = today
         elif current == 'Cobrado':
+            self.is_paid = True
             if not self.paid_date:
                 self.paid_date = today
             if not self.delivered_date:
@@ -1431,6 +1433,61 @@ class Order(models.Model):
         return max(decimal.Decimal('0.00'), rem)
 
     @property
+    def is_fully_paid(self):
+        """Devuelve True si el pedido está cobrado (marcado como cobrado o en fase Cobrado)."""
+        return bool(self.is_paid or self.status == 'Cobrado')
+
+    @property
+    def shipping_badge_info(self):
+        """Metadatos visuales (color e icono) según la empresa de envío asignada."""
+        ship = (self.shipping or '').strip()
+        palette = {
+            'Correos': {
+                'label': 'Correos',
+                'icon': '📮',
+                'css': 'bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-900/50 dark:text-amber-300 dark:border-amber-700 hover:bg-amber-200 dark:hover:bg-amber-900/80',
+            },
+            'Vinted Go': {
+                'label': 'Vinted Go',
+                'icon': '📦',
+                'css': 'bg-teal-100 text-teal-800 border-teal-300 dark:bg-teal-900/50 dark:text-teal-300 dark:border-teal-700 hover:bg-teal-200 dark:hover:bg-teal-900/80',
+            },
+            'Inpost': {
+                'label': 'Inpost',
+                'icon': '🟠',
+                'css': 'bg-orange-100 text-orange-800 border-orange-300 dark:bg-orange-900/50 dark:text-orange-300 dark:border-orange-700 hover:bg-orange-200 dark:hover:bg-orange-900/80',
+            },
+            'GLS': {
+                'label': 'GLS',
+                'icon': '🔵',
+                'css': 'bg-blue-100 text-blue-800 border-blue-300 dark:bg-blue-900/50 dark:text-blue-300 dark:border-blue-700 hover:bg-blue-200 dark:hover:bg-blue-900/80',
+            },
+            'En mano': {
+                'label': 'En mano',
+                'icon': '🤝',
+                'css': 'bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-900/50 dark:text-emerald-300 dark:border-emerald-700 hover:bg-emerald-200 dark:hover:bg-emerald-900/80',
+            },
+            'Otro': {
+                'label': 'Otro',
+                'icon': '📦',
+                'css': 'bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-600 hover:bg-slate-200 dark:hover:bg-slate-700',
+            },
+        }
+        if ship in palette:
+            return palette[ship]
+        if ship:
+            return {
+                'label': ship,
+                'icon': '🚚',
+                'css': 'bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-600 hover:bg-slate-200 dark:hover:bg-slate-700',
+            }
+        return {
+            'label': 'Sin envío',
+            'icon': '🚚',
+            'css': 'bg-gray-100 text-gray-500 border-dashed border-gray-300 dark:bg-gray-800/70 dark:text-gray-400 dark:border-gray-700 hover:bg-gray-200 dark:hover:bg-gray-800',
+        }
+
+    @property
     def payment_summary_text(self):
         """Genera un texto resumen amigable de cómo se ha cobrado el pedido."""
         import decimal
@@ -1439,7 +1496,7 @@ class Order(models.Model):
         dep_method = self.deposit_method or 'Adelanto'
         final_method = self.final_payment_method or 'Cobro'
 
-        if d > 0 and self.status == 'Cobrado':
+        if d > 0 and self.is_fully_paid:
             rem = max(decimal.Decimal('0.00'), p - d)
             if rem > 0:
                 return f"€{d:.2f} ({dep_method}) + €{rem:.2f} ({final_method})"
@@ -1448,9 +1505,9 @@ class Order(models.Model):
         elif d > 0:
             rem = max(decimal.Decimal('0.00'), p - d)
             return f"Señal: €{d:.2f} ({dep_method}) · Pendiente: €{rem:.2f}"
-        elif self.status == 'Cobrado' and self.final_payment_method:
+        elif self.is_fully_paid and self.final_payment_method:
             return f"€{p:.2f} ({final_method})"
-        elif self.status == 'Cobrado':
+        elif self.is_fully_paid:
             return f"€{p:.2f} (Cobrado)"
         return "Pendiente de cobro"
 

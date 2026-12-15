@@ -1902,6 +1902,7 @@ def crm_dashboard_view(request):
             'depositAmount': float(o.deposit_amount or 0),
             'depositMethod': o.deposit_method or '',
             'finalPaymentMethod': o.final_payment_method or '',
+            'isPaid': bool(o.is_fully_paid),
             'paymentNotes': o.payment_notes or '',
             'customerId': o.customer_id,
             'customerName': o.customer.name if o.customer else '',
@@ -2276,13 +2277,23 @@ def update_order_payment_api(request, order_id):
             data = json.loads(request.body)
             order = Order.objects.get(id=order_id)
             
-            # Actualizar estado si se indica (por ejemplo al cobrar)
+            # Actualizar estado si se indica (por ejemplo al cobrar y finalizar)
             new_status = data.get('status')
             if new_status and new_status in dict(Order.STATUS_CHOICES):
                 order.status = new_status
                 order.update_status_dates(new_status)
                 # Cascada a todas sus piezas
                 order.items.all().update(status=new_status)
+            elif data.get('mark_paid'):
+                # Marcar como cobrado sin cambiar la fase actual del pedido
+                order.is_paid = True
+                if not order.paid_date:
+                    order.paid_date = datetime.date.today()
+
+            if 'is_paid' in data and isinstance(data['is_paid'], bool):
+                order.is_paid = data['is_paid']
+                if order.is_paid and not order.paid_date:
+                    order.paid_date = datetime.date.today()
             
             # Datos de pagos
             if 'deposit_amount' in data:
@@ -2306,6 +2317,7 @@ def update_order_payment_api(request, order_id):
                 'deposit_amount': float(order.deposit_amount or 0),
                 'deposit_method': order.deposit_method or '',
                 'final_payment_method': order.final_payment_method or '',
+                'is_paid': bool(order.is_fully_paid),
                 'remaining_amount': float(order.remaining_amount),
                 'payment_summary': order.payment_summary_text,
                 'paid_date': order.paid_date.strftime('%d/%m/%Y') if order.paid_date else ''

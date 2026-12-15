@@ -732,6 +732,7 @@
                         data-deposit-amount="{{ group.order.deposit_amount|default:0|unlocalize }}"
                         data-deposit-method="{{ group.order.deposit_method|default:''|escapejs }}"
                         data-final-method="{{ group.order.final_payment_method|default:''|escapejs }}"
+                        data-is-paid="{% if group.order.is_fully_paid %}1{% else %}0{% endif %}"
                         data-payment-notes="{{ group.order.payment_notes|default:''|escapejs }}"
                         data-hide-until-approved="{% if group.order.hide_until_approved %}1{% else %}0{% endif %}"
                         data-col-status="{{ status_name }}"
@@ -774,21 +775,42 @@
                                 </a>
                                 {% endif %}
                                 <div class="flex items-center gap-1 flex-shrink-0">
-                                    {% if status_name == 'Cobrado' or group.order.status == 'Cobrado' %}
-                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-black bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300 border border-emerald-500/30">
+                                    {% if status_name == 'Cobrado' or group.order.is_fully_paid %}
+                                    <button type="button"
+                                        onclick="event.stopPropagation(); openPaymentModal({{ group.order.id }}, 'direct_btn')"
+                                        class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-black bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300 border border-emerald-500/30 hover:bg-emerald-200 dark:hover:bg-emerald-900/80 transition active:scale-95"
+                                        title="Pedido cobrado{% if group.order.final_payment_method %} ({{ group.order.final_payment_method }}){% endif %}. Clic para ver o editar">
                                         💰 Cobrado
-                                    </span>
+                                    </button>
                                     {% elif group.order.deposit_amount > 0 %}
-                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300 border border-amber-300/40" title="Señal registrada: €{{ group.order.deposit_amount|floatformat:2 }}">
+                                    <button type="button"
+                                        onclick="event.stopPropagation(); openPaymentModal({{ group.order.id }}, 'direct_btn')"
+                                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300 border border-amber-300/40 hover:bg-amber-200 dark:hover:bg-amber-900/80 transition active:scale-95"
+                                        title="Señal registrada: €{{ group.order.deposit_amount|floatformat:2 }}. Clic para gestionar cobro">
                                         🤝 Señal €{{ group.order.deposit_amount|floatformat:0 }}
-                                    </span>
+                                    </button>
                                     {% else %}
-                                    <span class="text-xs text-gray-400 dark:text-gray-500 font-medium">
+                                    <button type="button"
+                                        onclick="event.stopPropagation(); openPaymentModal({{ group.order.id }}, 'direct_btn')"
+                                        class="text-xs text-gray-400 dark:text-gray-500 hover:text-emerald-600 dark:hover:text-emerald-400 font-medium transition"
+                                        title="Clic para registrar cobro o señal">
                                         ⏳ Pte. cobro
-                                    </span>
+                                    </button>
                                     {% endif %}
                                 </div>
                             </div>
+
+                            {% if status_name == 'Realizado' or status_name == 'Enviado' %}
+                            <div class="my-1 flex items-center gap-1.5 flex-wrap">
+                                <button type="button"
+                                    onclick="event.stopPropagation(); openQuickCarrierModal({{ group.order.id }})"
+                                    class="carrier-badge-order-{{ group.order.id }} inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold border transition active:scale-95 {{ group.order.shipping_badge_info.css }}"
+                                    title="Empresa de envío: {{ group.order.shipping_badge_info.label }}. Clic para cambiar">
+                                    <span>{{ group.order.shipping_badge_info.icon }}</span>
+                                    <span>{{ group.order.shipping_badge_info.label }}</span>
+                                </button>
+                            </div>
+                            {% endif %}
 
                             {% if group.order.deadline_info %}
                             <div class="my-1.5">
@@ -973,16 +995,27 @@
                                     {% if group.order.platform %}
                                     <span class="font-medium text-gray-600 dark:text-gray-300">· {{ group.order.platform }}</span>
                                     {% endif %}
+                                    {% if status_name == 'Realizado' or status_name == 'Enviado' %}
+                                    <button type="button"
+                                        onclick="event.stopPropagation(); openQuickCarrierModal({{ group.order.id }})"
+                                        class="carrier-badge-order-{{ group.order.id }} inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold border transition active:scale-95 {{ group.order.shipping_badge_info.css }}"
+                                        title="Empresa de envío: {{ group.order.shipping_badge_info.label }}. Clic para cambiar">
+                                        <span>{{ group.order.shipping_badge_info.icon }}</span>
+                                        <span>{{ group.order.shipping_badge_info.label }}</span>
+                                    </button>
+                                    {% endif %}
                                 </div>
                             </div>
 
                             <!-- Badge de Estado / Completado -->
                             <div>
-                                {% if status_name == 'Cobrado' or group.order.status == 'Cobrado' %}
-                                <span
-                                    class="inline-flex items-center gap-1 px-3 py-0.5 rounded-full text-xs font-black bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300 border border-emerald-500/30">
+                                {% if status_name == 'Cobrado' or group.order.is_fully_paid %}
+                                <button type="button"
+                                    onclick="event.stopPropagation(); openPaymentModal({{ group.order.id }}, 'direct_btn')"
+                                    class="inline-flex items-center gap-1 px-3 py-0.5 rounded-full text-xs font-black bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300 border border-emerald-500/30 hover:bg-emerald-200 dark:hover:bg-emerald-900/80 transition active:scale-95"
+                                    title="Pedido cobrado{% if group.order.final_payment_method %} ({{ group.order.final_payment_method }}){% endif %}. Clic para ver o editar">
                                     💰 Cobrado
-                                </span>
+                                </button>
                                 {% elif status_name == 'Realizado' and group.are_all_items_realizado %}
                                 <span
                                     class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-black bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300 border border-emerald-500/30 animate-pulse">
@@ -998,7 +1031,7 @@
                         </div>
 
                         <!-- Badge de Señal / Adelanto pendiente de cobro completo -->
-                        {% if group.order.deposit_amount > 0 and group.order.status != 'Cobrado' %}
+                        {% if group.order.deposit_amount > 0 and not group.order.is_fully_paid %}
                         <div class="mb-2">
                             <button type="button"
                                 onclick="event.stopPropagation(); openPaymentModal({{ group.order.id }})"
@@ -1223,12 +1256,22 @@
                             </div>
                             {% elif status_name == 'Enviado' %}
                             <div class="flex items-center gap-1.5 sm:gap-2">
+                                {% if group.order.is_fully_paid %}
                                 <button type="button"
-                                    onclick="event.stopPropagation(); openPaymentModal({{ group.order.id }}, 'order_drag')"
-                                    class="flex-1 h-10 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 transition active:scale-95 shadow-sm"
-                                    title="Registrar cobro y marcar como Cobrado">
-                                    <span>💰 Cobrado</span>
+                                    onclick="event.stopPropagation(); quickStepOrder({{ group.order.id }}, 'Enviado', 1)"
+                                    class="flex-1 h-10 px-3 rounded-xl bg-primary hover:bg-secondary text-white font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 transition active:scale-95 shadow-sm"
+                                    title="Marcar pedido como Entregado">
+                                    <span>✅ Entregado</span>
+                                    <span class="font-black text-sm leading-none">➔</span>
                                 </button>
+                                {% else %}
+                                <button type="button"
+                                    onclick="event.stopPropagation(); openPaymentModal({{ group.order.id }}, 'direct_btn')"
+                                    class="flex-1 h-10 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 transition active:scale-95 shadow-sm"
+                                    title="Registrar cobro (puedes mantenerlo en Enviado o pasarlo a Cobrado)">
+                                    <span>💰 Cobrar</span>
+                                </button>
+                                {% endif %}
                                 <button type="button"
                                     onclick="event.stopPropagation(); openMobileMoveModal('order', {{ group.order.id }}, '{{ status_name|escapejs }}', '{{ group.order.client_name|escapejs }}')"
                                     class="h-10 px-3 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 font-bold text-xs sm:text-sm flex items-center justify-center gap-1 transition active:scale-95 border border-gray-200 dark:border-gray-700 shadow-2xs"
@@ -2864,6 +2907,17 @@
                     placeholder="Ej. 20€ Bizum señal el 10/10, restante en mano en efectivo"
                     class="w-full text-base sm:text-sm p-3 rounded-xl border border-slate-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-slate-900 dark:text-white font-medium">
             </div>
+
+            <!-- Opción para marcar cobrado sin mover a la columna Finalizado / Cobrado -->
+            <label id="modal-keep-status-wrapper"
+                class="flex items-start gap-2.5 p-3 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/40 dark:bg-emerald-950/20 cursor-pointer select-none">
+                <input type="checkbox" id="modal-keep-status"
+                    class="mt-0.5 w-4 h-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500">
+                <span class="text-xs leading-snug text-gray-700 dark:text-gray-300">
+                    <strong class="block text-emerald-800 dark:text-emerald-300">Mantener en su fase actual (solo marcar cobrado)</strong>
+                    No mueve el pedido a Finalizado / Cobrado (útil si ya está cobrado pero aún no se ha enviado o entregado).
+                </span>
+            </label>
             </div>
 
             <!-- Botones de Acción Cómodos para Móvil -->
@@ -2888,6 +2942,67 @@
                 </div>
             </div>
         </form>
+    </div>
+</div>
+
+<!-- ========================================== -->
+<!-- MODAL RÁPIDO: SELECTOR DE EMPRESA DE ENVÍO -->
+<!-- ========================================== -->
+<div id="quick-carrier-modal" onclick="if(event.target === this) closeQuickCarrierModal()"
+    class="fixed inset-0 z-[65] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm hidden">
+    <div class="bg-white dark:bg-dark border border-gray-200 dark:border-gray-800 rounded-2xl max-w-sm w-full p-5 shadow-2xl relative">
+        <div class="flex items-center justify-between pb-3 border-b border-gray-200 dark:border-gray-800">
+            <div>
+                <h3 class="text-base font-black text-gray-900 dark:text-white flex items-center gap-1.5">
+                    <span>🚚</span> Empresa de Envío <span id="quick-carrier-order-label" class="text-primary">#0</span>
+                </h3>
+                <p id="quick-carrier-client-label" class="text-xs text-gray-500 dark:text-gray-400 font-medium truncate max-w-[230px]">Cliente</p>
+            </div>
+            <button type="button" onclick="closeQuickCarrierModal()"
+                class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 text-xl font-bold p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition">
+                &times;
+            </button>
+        </div>
+
+        <input type="hidden" id="quick-carrier-order-id" value="">
+
+        <div class="grid grid-cols-2 gap-2.5 my-4">
+            <button type="button" data-carrier="Correos" onclick="selectQuickCarrier('Correos')"
+                class="quick-carrier-chip flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-black bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-900/50 dark:text-amber-300 dark:border-amber-700 hover:bg-amber-200 dark:hover:bg-amber-900/80 transition active:scale-95">
+                <span>📮</span> <span>Correos</span>
+            </button>
+            <button type="button" data-carrier="Vinted Go" onclick="selectQuickCarrier('Vinted Go')"
+                class="quick-carrier-chip flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-black bg-teal-100 text-teal-800 border-teal-300 dark:bg-teal-900/50 dark:text-teal-300 dark:border-teal-700 hover:bg-teal-200 dark:hover:bg-teal-900/80 transition active:scale-95">
+                <span>📦</span> <span>Vinted Go</span>
+            </button>
+            <button type="button" data-carrier="Inpost" onclick="selectQuickCarrier('Inpost')"
+                class="quick-carrier-chip flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-black bg-orange-100 text-orange-800 border-orange-300 dark:bg-orange-900/50 dark:text-orange-300 dark:border-orange-700 hover:bg-orange-200 dark:hover:bg-orange-900/80 transition active:scale-95">
+                <span>🟠</span> <span>Inpost</span>
+            </button>
+            <button type="button" data-carrier="GLS" onclick="selectQuickCarrier('GLS')"
+                class="quick-carrier-chip flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-black bg-blue-100 text-blue-800 border-blue-300 dark:bg-blue-900/50 dark:text-blue-300 dark:border-blue-700 hover:bg-blue-200 dark:hover:bg-blue-900/80 transition active:scale-95">
+                <span>🔵</span> <span>GLS</span>
+            </button>
+            <button type="button" data-carrier="En mano" onclick="selectQuickCarrier('En mano')"
+                class="quick-carrier-chip flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-black bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-900/50 dark:text-emerald-300 dark:border-emerald-700 hover:bg-emerald-200 dark:hover:bg-emerald-900/80 transition active:scale-95">
+                <span>🤝</span> <span>En mano</span>
+            </button>
+            <button type="button" data-carrier="Otro" onclick="selectQuickCarrier('Otro')"
+                class="quick-carrier-chip flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-black bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-600 hover:bg-slate-200 dark:hover:bg-slate-700 transition active:scale-95">
+                <span>📦</span> <span>Otro</span>
+            </button>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 pt-3 border-t border-gray-200 dark:border-gray-800">
+            <button type="button" data-carrier="" onclick="selectQuickCarrier('')"
+                class="quick-carrier-chip px-3 py-2 rounded-xl border border-dashed border-gray-300 dark:border-gray-700 text-xs font-bold text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition active:scale-95">
+                Sin envío
+            </button>
+            <button type="button" onclick="openFullShippingFromCarrierModal()"
+                class="px-3 py-2 rounded-xl bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 text-xs font-bold transition active:scale-95">
+                📦 Tracking / Etiqueta
+            </button>
+        </div>
     </div>
 </div>
 
@@ -2999,6 +3114,67 @@
                 </div>
             </div>
         </form>
+    </div>
+</div>
+
+<!-- ========================================== -->
+<!-- MODAL RÁPIDO: SELECTOR DE EMPRESA DE ENVÍO -->
+<!-- ========================================== -->
+<div id="quick-carrier-modal" onclick="if(event.target === this) closeQuickCarrierModal()"
+    class="fixed inset-0 z-[65] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm hidden">
+    <div class="bg-white dark:bg-dark border border-gray-200 dark:border-gray-800 rounded-2xl max-w-sm w-full p-5 shadow-2xl relative">
+        <div class="flex items-center justify-between pb-3 border-b border-gray-200 dark:border-gray-800">
+            <div>
+                <h3 class="text-base font-black text-gray-900 dark:text-white flex items-center gap-1.5">
+                    <span>🚚</span> Empresa de Envío <span id="quick-carrier-order-label" class="text-primary">#0</span>
+                </h3>
+                <p id="quick-carrier-client-label" class="text-xs text-gray-500 dark:text-gray-400 font-medium truncate max-w-[230px]">Cliente</p>
+            </div>
+            <button type="button" onclick="closeQuickCarrierModal()"
+                class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 text-xl font-bold p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition">
+                &times;
+            </button>
+        </div>
+
+        <input type="hidden" id="quick-carrier-order-id" value="">
+
+        <div class="grid grid-cols-2 gap-2.5 my-4">
+            <button type="button" data-carrier="Correos" onclick="selectQuickCarrier('Correos')"
+                class="quick-carrier-chip flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-black bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-900/50 dark:text-amber-300 dark:border-amber-700 hover:bg-amber-200 dark:hover:bg-amber-900/80 transition active:scale-95">
+                <span>📮</span> <span>Correos</span>
+            </button>
+            <button type="button" data-carrier="Vinted Go" onclick="selectQuickCarrier('Vinted Go')"
+                class="quick-carrier-chip flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-black bg-teal-100 text-teal-800 border-teal-300 dark:bg-teal-900/50 dark:text-teal-300 dark:border-teal-700 hover:bg-teal-200 dark:hover:bg-teal-900/80 transition active:scale-95">
+                <span>📦</span> <span>Vinted Go</span>
+            </button>
+            <button type="button" data-carrier="Inpost" onclick="selectQuickCarrier('Inpost')"
+                class="quick-carrier-chip flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-black bg-orange-100 text-orange-800 border-orange-300 dark:bg-orange-900/50 dark:text-orange-300 dark:border-orange-700 hover:bg-orange-200 dark:hover:bg-orange-900/80 transition active:scale-95">
+                <span>🟠</span> <span>Inpost</span>
+            </button>
+            <button type="button" data-carrier="GLS" onclick="selectQuickCarrier('GLS')"
+                class="quick-carrier-chip flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-black bg-blue-100 text-blue-800 border-blue-300 dark:bg-blue-900/50 dark:text-blue-300 dark:border-blue-700 hover:bg-blue-200 dark:hover:bg-blue-900/80 transition active:scale-95">
+                <span>🔵</span> <span>GLS</span>
+            </button>
+            <button type="button" data-carrier="En mano" onclick="selectQuickCarrier('En mano')"
+                class="quick-carrier-chip flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-black bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-900/50 dark:text-emerald-300 dark:border-emerald-700 hover:bg-emerald-200 dark:hover:bg-emerald-900/80 transition active:scale-95">
+                <span>🤝</span> <span>En mano</span>
+            </button>
+            <button type="button" data-carrier="Otro" onclick="selectQuickCarrier('Otro')"
+                class="quick-carrier-chip flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-black bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-600 hover:bg-slate-200 dark:hover:bg-slate-700 transition active:scale-95">
+                <span>📦</span> <span>Otro</span>
+            </button>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 pt-3 border-t border-gray-200 dark:border-gray-800">
+            <button type="button" data-carrier="" onclick="selectQuickCarrier('')"
+                class="quick-carrier-chip px-3 py-2 rounded-xl border border-dashed border-gray-300 dark:border-gray-700 text-xs font-bold text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition active:scale-95">
+                Sin envío
+            </button>
+            <button type="button" onclick="openFullShippingFromCarrierModal()"
+                class="px-3 py-2 rounded-xl bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 text-xs font-bold transition active:scale-95">
+                📦 Tracking / Etiqueta
+            </button>
+        </div>
     </div>
 </div>
 
@@ -3562,8 +3738,147 @@
 
         recalcModalAmounts();
 
+        const keepStatusWrapper = document.getElementById('modal-keep-status-wrapper');
+        const keepStatusCheckbox = document.getElementById('modal-keep-status');
+        if (keepStatusWrapper && keepStatusCheckbox) {
+            if (order.status === 'Cobrado') {
+                keepStatusWrapper.classList.add('hidden');
+                keepStatusCheckbox.checked = false;
+            } else {
+                keepStatusWrapper.classList.remove('hidden');
+                keepStatusCheckbox.checked = (source === 'direct_btn');
+            }
+        }
+
         const modal = document.getElementById('payment-modal');
         modal.classList.remove('hidden');
+    }
+
+    function isOrderAlreadyPaid(orderId) {
+        const raw = allOrdersData[orderId];
+        if (raw && typeof raw.isPaid !== 'undefined') {
+            return Boolean(raw.isPaid);
+        }
+        const cardEl = document.querySelector(`.kanban-card[data-order-id="${orderId}"]`);
+        return cardEl ? cardEl.dataset.isPaid === '1' : false;
+    }
+
+    const CARRIER_BADGE_MAP = {
+        'Correos': {
+            label: 'Correos',
+            icon: '📮',
+            css: 'bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-900/50 dark:text-amber-300 dark:border-amber-700 hover:bg-amber-200 dark:hover:bg-amber-900/80'
+        },
+        'Vinted Go': {
+            label: 'Vinted Go',
+            icon: '📦',
+            css: 'bg-teal-100 text-teal-800 border-teal-300 dark:bg-teal-900/50 dark:text-teal-300 dark:border-teal-700 hover:bg-teal-200 dark:hover:bg-teal-900/80'
+        },
+        'Inpost': {
+            label: 'Inpost',
+            icon: '🟠',
+            css: 'bg-orange-100 text-orange-800 border-orange-300 dark:bg-orange-900/50 dark:text-orange-300 dark:border-orange-700 hover:bg-orange-200 dark:hover:bg-orange-900/80'
+        },
+        'GLS': {
+            label: 'GLS',
+            icon: '🔵',
+            css: 'bg-blue-100 text-blue-800 border-blue-300 dark:bg-blue-900/50 dark:text-blue-300 dark:border-blue-700 hover:bg-blue-200 dark:hover:bg-blue-900/80'
+        },
+        'En mano': {
+            label: 'En mano',
+            icon: '🤝',
+            css: 'bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-900/50 dark:text-emerald-300 dark:border-emerald-700 hover:bg-emerald-200 dark:hover:bg-emerald-900/80'
+        },
+        'Otro': {
+            label: 'Otro',
+            icon: '📦',
+            css: 'bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-600 hover:bg-slate-200 dark:hover:bg-slate-700'
+        }
+    };
+
+    function getCarrierBadgeMeta(carrier) {
+        const key = (carrier || '').trim();
+        if (CARRIER_BADGE_MAP[key]) return CARRIER_BADGE_MAP[key];
+        if (key) {
+            return {
+                label: key,
+                icon: '🚚',
+                css: 'bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-600 hover:bg-slate-200 dark:hover:bg-slate-700'
+            };
+        }
+        return {
+            label: 'Sin envío',
+            icon: '🚚',
+            css: 'bg-gray-100 text-gray-500 border-dashed border-gray-300 dark:bg-gray-800/70 dark:text-gray-400 dark:border-gray-700 hover:bg-gray-200 dark:hover:bg-gray-800'
+        };
+    }
+
+    function openQuickCarrierModal(orderId) {
+        const rawOrder = allOrdersData[orderId];
+        const cardEl = document.querySelector(`.kanban-card[data-order-id="${orderId}"]`);
+        const clientName = (rawOrder && rawOrder.clientName) || (cardEl && cardEl.dataset.clientName) || '';
+        const currentCarrier = (rawOrder && rawOrder.shipping) || '';
+
+        document.getElementById('quick-carrier-order-id').value = orderId;
+        document.getElementById('quick-carrier-order-label').textContent = `#${orderId}`;
+        document.getElementById('quick-carrier-client-label').textContent = clientName || 'Cliente';
+
+        document.querySelectorAll('#quick-carrier-modal .quick-carrier-chip').forEach(btn => {
+            const isSelected = (btn.dataset.carrier || '') === currentCarrier;
+            btn.classList.toggle('ring-2', isSelected);
+            btn.classList.toggle('ring-primary', isSelected);
+            btn.classList.toggle('ring-offset-1', isSelected);
+        });
+
+        document.getElementById('quick-carrier-modal').classList.remove('hidden');
+    }
+
+    function closeQuickCarrierModal() {
+        document.getElementById('quick-carrier-modal').classList.add('hidden');
+    }
+
+    function openFullShippingFromCarrierModal() {
+        const orderId = document.getElementById('quick-carrier-order-id').value;
+        closeQuickCarrierModal();
+        if (orderId) {
+            openQuickShippingModal(orderId);
+        }
+    }
+
+    function selectQuickCarrier(carrier) {
+        const orderId = document.getElementById('quick-carrier-order-id').value;
+        if (!orderId) return;
+
+        fetch(`/crm/api/order/${orderId}/shipping/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify({ shipping: carrier })
+        })
+            .then(res => res.json())
+            .then(data => {
+                if (!data.success) {
+                    alert('Error al actualizar empresa de envío: ' + (data.error || ''));
+                    return;
+                }
+                const updatedCarrier = data.shipping || '';
+                if (allOrdersData[orderId]) {
+                    allOrdersData[orderId].shipping = updatedCarrier;
+                }
+                const meta = getCarrierBadgeMeta(updatedCarrier);
+                const baseClasses = `carrier-badge-order-${orderId} inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold border transition active:scale-95`;
+                document.querySelectorAll(`.carrier-badge-order-${orderId}`).forEach(badge => {
+                    badge.className = `${baseClasses} ${meta.css}`;
+                    badge.title = `Empresa de envío: ${meta.label}. Clic para cambiar`;
+                    badge.innerHTML = `<span>${meta.icon}</span> <span>${escapeHtml(meta.label)}</span>`;
+                });
+                closeQuickCarrierModal();
+            })
+            .catch(() => {
+                alert('Error de conexión al guardar la empresa de envío.');
+            });
     }
 
     function closePaymentModal(confirmed = false) {
@@ -3657,6 +3972,19 @@
 
         const effectiveFinalMethod = finalMethod || (rem === 0 ? depMethod : '');
 
+        const keepStatus = Boolean(document.getElementById('modal-keep-status')?.checked);
+        const payload = {
+            deposit_amount: depAmount || 0,
+            deposit_method: depMethod,
+            final_payment_method: effectiveFinalMethod,
+            payment_notes: notes
+        };
+        if (keepStatus) {
+            payload.mark_paid = true;
+        } else {
+            payload.status = 'Cobrado';
+        }
+
         const btn = document.getElementById('btn-save-full-payment');
         const oldHtml = btn.innerHTML;
         btn.disabled = true;
@@ -3668,18 +3996,14 @@
                 'Content-Type': 'application/json',
                 'X-CSRFToken': '{{ csrf_token }}'
             },
-            body: JSON.stringify({
-                status: 'Cobrado',
-                deposit_amount: depAmount || 0,
-                deposit_method: depMethod,
-                final_payment_method: effectiveFinalMethod,
-                payment_notes: notes
-            })
+            body: JSON.stringify(payload)
         })
             .then(res => res.json())
             .then(data => {
                 if (data.success) {
-                    queuePendingAutoWhatsAppPopup(orderId, 'Cobrado');
+                    if (!keepStatus) {
+                        queuePendingAutoWhatsAppPopup(orderId, 'Cobrado');
+                    }
                     closePaymentModal(true);
                     reloadDashboardPreservingScroll();
                 } else {
@@ -3700,7 +4024,7 @@
     // ==========================================
     function onOrderStatusSelectChange(orderId, newStatus, selectElement) {
         const prevStatus = selectElement.dataset.currentStatus || 'Presupuestado';
-        if (newStatus === 'Cobrado') {
+        if (newStatus === 'Cobrado' && !isOrderAlreadyPaid(orderId)) {
             openPaymentModal(orderId, 'table_select', prevStatus, selectElement);
         } else {
             updateOrderStatus(orderId, newStatus);
@@ -3772,14 +4096,18 @@
 
         if (!id || !newStatus) return;
 
-        // Si se mueve a Cobrado, abrir el modal emergente de cobro
+        // Si se mueve a Cobrado y aún no está cobrado, abrir el modal emergente de cobro
         if (newStatus === 'Cobrado') {
             if (dragType === 'order') {
-                openPaymentModal(id, 'order_drag');
+                if (isOrderAlreadyPaid(id)) {
+                    updateOrderStatus(id, 'Cobrado');
+                } else {
+                    openPaymentModal(id, 'order_drag');
+                }
                 return;
             } else if (dragType === 'item') {
                 const orderId = ev.dataTransfer.getData("orderId");
-                if (orderId) {
+                if (orderId && !isOrderAlreadyPaid(orderId)) {
                     openPaymentModal(orderId, 'order_drag');
                 } else {
                     updateItemStatus(id, 'Cobrado');
@@ -6646,8 +6974,10 @@
         
         if (targetStatus === 'Cobrado') {
             const orderIdToPay = type === 'order' ? id : (orderId || id);
-            openPaymentModal(orderIdToPay, 'order_drag');
-            return;
+            if (!isOrderAlreadyPaid(orderIdToPay)) {
+                openPaymentModal(orderIdToPay, 'order_drag');
+                return;
+            }
         }
         
         if (type === 'order') {
@@ -6665,7 +6995,7 @@
         if (nextIdx < 0 || nextIdx >= stages.length) return;
         const nextStatus = stages[nextIdx];
         
-        if (nextStatus === 'Cobrado') {
+        if (nextStatus === 'Cobrado' && !isOrderAlreadyPaid(orderId)) {
             openPaymentModal(orderId, 'order_drag');
             return;
         }

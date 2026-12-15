@@ -2750,6 +2750,104 @@ class PrivateCategoryTestCase(TestCase):
                 self.assertTrue(os.path.exists(prod.main_image.path))
 
 
+class KanbanPaidAndCarrierBadgeTestCase(TestCase):
+    """Tests para marcar cobrado sin mover de columna y badge de empresa de envío en Kanban."""
+
+    def setUp(self):
+        from django.urls import reverse as _reverse
+        import json as _json
+        self._reverse = _reverse
+        self._json = _json
+        self.staff_user = User.objects.create_user(
+            username='crm_staff_test',
+            password='password123',
+            is_staff=True,
+        )
+        self.client.force_login(self.staff_user)
+
+    def test_mark_paid_without_moving_status(self):
+        order = Order.objects.create(
+            order_date=datetime.date.today(),
+            client_name='Cliente Enviado Cobrado',
+            description='Pieza test',
+            price=Decimal('25.00'),
+            status='Enviado',
+        )
+        url = self._reverse('update_order_payment_api', args=[order.id])
+        resp = self.client.post(
+            url,
+            data=self._json.dumps({
+                'mark_paid': True,
+                'final_payment_method': 'Bizum',
+                'payment_notes': 'Pagado antes de llegar',
+            }),
+            content_type='application/json',
+        )
+        self.assertEqual(resp.status_code, 200)
+        payload = resp.json()
+        self.assertTrue(payload['success'])
+        self.assertTrue(payload['is_paid'])
+        self.assertEqual(payload['status'], 'Enviado')
+
+        order.refresh_from_db()
+        self.assertTrue(order.is_paid)
+        self.assertTrue(order.is_fully_paid)
+        self.assertIsNotNone(order.paid_date)
+        self.assertEqual(order.status, 'Enviado')
+        self.assertEqual(order.final_payment_method, 'Bizum')
+
+        dash = self.client.get(self._reverse('crm_dashboard'))
+        self.assertEqual(dash.status_code, 200)
+        html = dash.content.decode('utf-8')
+        self.assertIn('💰 Cobrado', html)
+        self.assertIn('modal-keep-status', html)
+
+    def test_quick_carrier_update_and_badge_rendering(self):
+        order_realizado = Order.objects.create(
+            order_date=datetime.date.today(),
+            client_name='Cliente Realizado',
+            description='Pieza 1',
+            price=Decimal('15.00'),
+            status='Realizado',
+            shipping='Vinted Go',
+        )
+        order_enviado = Order.objects.create(
+            order_date=datetime.date.today(),
+            client_name='Cliente Enviado',
+            description='Pieza 2',
+            price=Decimal('18.00'),
+            status='Enviado',
+            shipping='Correos',
+        )
+
+        self.assertEqual(order_realizado.shipping_badge_info['label'], 'Vinted Go')
+        self.assertIn('bg-teal-100', order_realizado.shipping_badge_info['css'])
+        self.assertEqual(order_enviado.shipping_badge_info['label'], 'Correos')
+        self.assertIn('bg-amber-100', order_enviado.shipping_badge_info['css'])
+
+        url = self._reverse('api_update_order_shipping', args=[order_realizado.id])
+        resp = self.client.post(
+            url,
+            data=self._json.dumps({'shipping': 'En mano'}),
+            content_type='application/json',
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertTrue(resp.json()['success'])
+        self.assertEqual(resp.json()['shipping'], 'En mano')
+
+        order_realizado.refresh_from_db()
+        self.assertEqual(order_realizado.shipping, 'En mano')
+        self.assertEqual(order_realizado.status, 'Realizado')
+
+        dash = self.client.get(self._reverse('crm_dashboard'))
+        self.assertEqual(dash.status_code, 200)
+        html = dash.content.decode('utf-8')
+        self.assertIn(f'openQuickCarrierModal({order_realizado.id})', html)
+        self.assertIn(f'openQuickCarrierModal({order_enviado.id})', html)
+        self.assertIn('quick-carrier-modal', html)
+
+
+
 
 
 
