@@ -2904,6 +2904,13 @@ class KanbanPaidAndCarrierBadgeTestCase(TestCase):
         self.assertIn('quick-platform-modal', html)
         self.assertIn('edit-order-customer-notes', html)
         self.assertIn('Prefiere entrega por la tarde', html)
+        self.assertIn('getDefaultFinalPaymentMethod', html)
+
+        label_resp = self.client.get(self._reverse('order_thermal_label', args=[order.id]))
+        self.assertEqual(label_resp.status_code, 200)
+        label_html = label_resp.content.decode('utf-8')
+        self.assertIn(f'<title>#{order.id} - {customer.name}</title>', label_html)
+        self.assertIn('<input type="checkbox" id="chk-section-internal" onchange="syncLabelSections()">', label_html)
 
 
 

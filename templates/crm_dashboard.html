@@ -3831,6 +3831,14 @@
     // ==========================================
     // MODAL DE COBRO
     // ==========================================
+    function getDefaultFinalPaymentMethod(platform, shipping) {
+        if (platform === 'Wallapop') return 'Wallapop';
+        if (platform === 'Wallapop Elyest') return 'Wallapop Elyest';
+        if (platform === 'Vinted') return 'Vinted';
+        if (shipping === 'En mano') return 'Efectivo';
+        return '';
+    }
+
     function openPaymentModal(orderId, source = 'direct_btn', previousStatus = null, selectElement = null) {
         const rawOrder = allOrdersData[orderId];
         let order = null;
@@ -3843,7 +3851,9 @@
                 depositMethod: rawOrder.depositMethod || '',
                 finalMethod: rawOrder.finalPaymentMethod || '',
                 paymentNotes: rawOrder.paymentNotes || '',
-                status: rawOrder.status || 'Presupuestado'
+                status: rawOrder.status || 'Presupuestado',
+                platform: rawOrder.platform || '',
+                shipping: rawOrder.shipping || ''
             };
         } else {
             const cardEl = document.querySelector(`.kanban-card[data-order-id="${orderId}"]`);
@@ -3856,7 +3866,9 @@
                     depositMethod: cardEl.dataset.depositMethod || '',
                     finalMethod: cardEl.dataset.finalMethod || '',
                     paymentNotes: cardEl.dataset.paymentNotes || '',
-                    status: cardEl.dataset.currentStatus || 'Presupuestado'
+                    status: cardEl.dataset.currentStatus || 'Presupuestado',
+                    platform: cardEl.dataset.platform || '',
+                    shipping: cardEl.dataset.shipping || ''
                 };
             }
         }
@@ -3883,7 +3895,7 @@
 
         depAmountInput.value = order.depositAmount > 0 ? order.depositAmount.toFixed(2) : '';
         depMethodSelect.value = order.depositMethod || '';
-        finalMethodSelect.value = order.finalMethod || '';
+        finalMethodSelect.value = order.finalMethod || getDefaultFinalPaymentMethod(order.platform, order.shipping);
         notesInput.value = order.paymentNotes || '';
 
         recalcModalAmounts();

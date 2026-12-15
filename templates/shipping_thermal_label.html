@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Etiqueta Térmica 58mm - Pedido #{{ order.id }}</title>
+    <title>#{{ order.id }} - {{ order.client_name }}</title>
     <!-- Librería html2canvas para convertir la etiqueta en imagen PNG nítida sin diálogo de impresora -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <style>
@@ -397,7 +397,7 @@
                 <span>Envío</span>
             </label>
             <label class="chunk-toggle" title="Incluir resumen de piezas y notas del pedido">
-                <input type="checkbox" id="chk-section-internal" checked onchange="syncLabelSections()">
+                <input type="checkbox" id="chk-section-internal" onchange="syncLabelSections()">
                 <span>Piezas y Notas</span>
             </label>
         </div>
@@ -639,6 +639,10 @@
                 divInt.classList.toggle('is-hidden-section', !(showInternal && (showPromo || showShipping)));
             }
         }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            syncLabelSections();
+        });
 
         function showToast(text) {
             const toast = document.getElementById('toast-msg');
