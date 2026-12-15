@@ -2563,6 +2563,20 @@ def update_order_full_api(request, order_id):
                 
             # 3. Recalcular totales desde las piezas
             order.update_totals_from_items()
+
+            # Permitir precio total personalizado o con descuento manual desde el editor
+            raw_custom_total = data.get('custom_total_price')
+            if raw_custom_total is not None and str(raw_custom_total).strip() != '':
+                try:
+                    custom_p = decimal.Decimal(str(raw_custom_total).strip().replace(',', '.'))
+                    if custom_p >= 0:
+                        custom_p = round(custom_p, 2)
+                        u_p = round(custom_p / order.quantity, 2) if order.quantity and order.quantity > 0 else custom_p
+                        Order.objects.filter(pk=order.pk).update(price=custom_p, unit_price=u_p)
+                        order.refresh_from_db()
+                        order._clear_cached_properties()
+                except Exception:
+                    pass
             
             # Ajustar estado consolidado del pedido según sus piezas
             all_piece_statuses = list(order.items.values_list('status', flat=True))
@@ -3036,6 +3050,17 @@ def order_create_view(request):
                             new_item.filaments.set(filament_ids)
 
                     order.update_totals_from_items()
+
+                    raw_custom_total = request.POST.get('custom_total_price', '').strip()
+                    if raw_custom_total:
+                        try:
+                            custom_p = decimal.Decimal(raw_custom_total.replace(',', '.'))
+                            if custom_p >= 0:
+                                custom_p = round(custom_p, 2)
+                                u_p = round(custom_p / order.quantity, 2) if order.quantity and order.quantity > 0 else custom_p
+                                Order.objects.filter(pk=order.pk).update(price=custom_p, unit_price=u_p)
+                        except Exception:
+                            pass
             except IntegrityError:
                 if submission_token:
                     existing_order = Order.objects.select_related('branch').filter(submission_token=submission_token).first()

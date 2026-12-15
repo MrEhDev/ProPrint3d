@@ -3699,15 +3699,19 @@
                         <p class="text-xs text-gray-500 dark:text-gray-400">Añade, modifica o elimina piezas. Los
                             costes, precio y rentabilidad se recalculan en tiempo real.</p>
                     </div>
-                    <button type="button" onclick="addNewEditPieceRow()"
-                        class="px-4 py-2.5 rounded-xl text-sm font-bold bg-primary hover:bg-secondary text-white shadow transition flex items-center gap-1.5">
-                        <span>➕</span> Añadir Pieza
-                    </button>
                 </div>
 
                 <!-- Lista de piezas -->
                 <div id="edit-pieces-container" class="space-y-3">
                     <!-- Renderizado dinámicamente -->
+                </div>
+
+                <!-- Botón Añadir Pieza debajo de la última pieza -->
+                <div class="pt-2">
+                    <button type="button" onclick="addNewEditPieceRow()"
+                        class="w-full py-2.5 border-2 border-dashed border-gray-300 dark:border-gray-700 hover:border-primary dark:hover:border-primary text-gray-600 dark:text-gray-300 hover:text-primary dark:hover:text-primary rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">
+                        <span>➕</span> Añadir otra pieza a este pedido
+                    </button>
                 </div>
             </div>
 
@@ -3745,6 +3749,41 @@
                     <div class="p-2 rounded-lg bg-cyan-50 dark:bg-cyan-950/40 border border-cyan-200 dark:border-cyan-800/40 flex flex-col justify-center">
                         <p class="text-[10px] text-cyan-800 dark:text-cyan-300 font-bold uppercase tracking-wider">⚡ €/h Máq.</p>
                         <p id="edit-summary-hourly-rate" class="text-base font-black text-cyan-700 dark:text-cyan-300 mt-0.5">--</p>
+                    </div>
+                </div>
+
+                <!-- Total Final Editable y Descuentos Rápidos -->
+                <div class="mt-3 pt-3 border-t border-gray-200 dark:border-gray-700/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <div>
+                        <label for="edit-order-custom-total-input" class="text-xs font-black text-gray-800 dark:text-gray-200 flex items-center gap-1.5">
+                            <span>💶</span> Modificar Total del Pedido (€)
+                        </label>
+                        <span id="edit-order-discount-badge" class="hidden inline-block mt-1 px-2 py-0.5 rounded-full text-[11px] font-black bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300 border border-amber-300 dark:border-amber-700"></span>
+                    </div>
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <div class="relative w-28 sm:w-32">
+                            <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-black text-gray-500">€</span>
+                            <input type="number" step="0.01" min="0" id="edit-order-custom-total-input"
+                                oninput="onEditOrderCustomTotalInput(this.value)"
+                                class="w-full pl-6 pr-2 py-1.5 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm font-black text-primary focus:ring-2 focus:ring-primary/30 focus:border-primary">
+                        </div>
+                        <button type="button" onclick="applyEditOrderDiscount(10)"
+                            class="px-2.5 py-1.5 rounded-lg text-xs font-black bg-amber-100 hover:bg-amber-200 text-amber-900 dark:bg-amber-900/40 dark:hover:bg-amber-900/70 dark:text-amber-200 border border-amber-300 dark:border-amber-700 transition active:scale-95">
+                            -10%
+                        </button>
+                        <button type="button" onclick="applyEditOrderDiscount(15)"
+                            class="px-2.5 py-1.5 rounded-lg text-xs font-black bg-orange-100 hover:bg-orange-200 text-orange-900 dark:bg-orange-900/40 dark:hover:bg-orange-900/70 dark:text-orange-200 border border-orange-300 dark:border-orange-700 transition active:scale-95">
+                            -15%
+                        </button>
+                        <button type="button" onclick="applyEditOrderDiscount(20)"
+                            class="px-2.5 py-1.5 rounded-lg text-xs font-black bg-rose-100 hover:bg-rose-200 text-rose-900 dark:bg-rose-900/40 dark:hover:bg-rose-900/70 dark:text-rose-200 border border-rose-300 dark:border-rose-700 transition active:scale-95">
+                            -20%
+                        </button>
+                        <button type="button" onclick="resetEditOrderCustomTotal()"
+                            class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-gray-100 hover:bg-gray-200 text-gray-700 dark:bg-gray-800 dark:hover:bg-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700 transition active:scale-95"
+                            title="Volver al total calculado automáticamente desde las piezas">
+                            ↺ Auto
+                        </button>
                     </div>
                 </div>
             </div>
@@ -5295,6 +5334,8 @@
     // ==========================================
     let currentEditOrderId = null;
     let editModalPieces = [];
+    let editCustomTotalPrice = null;
+    let editLastAutoTotal = 0;
 
     const orderStatuses = [
         'Presupuestado',
@@ -6139,6 +6180,18 @@
         const saveCustBox = document.getElementById('edit-order-save-as-customer');
         if (saveCustBox) saveCustBox.checked = false;
 
+        // Detectar si el pedido ya tenía un precio total personalizado o con descuento
+        const sumPiecesInit = editModalPieces.reduce((acc, p) => acc + (parseFloat(p.totalPrice) || 0), 0);
+        const initBaseTotal = order.hasVat ? Math.round(sumPiecesInit * 1.21 * 100) / 100 : Math.round(sumPiecesInit * 100) / 100;
+        const initShipCost = order.includeShippingInTotal ? (parseFloat(order.shippingCostEstimated) || 0) : 0;
+        const initAutoTotal = Math.round((initBaseTotal + initShipCost) * 100) / 100;
+        const storedPrice = parseFloat(order.price) || 0;
+        if (Math.abs(storedPrice - initAutoTotal) > 0.01 && storedPrice > 0) {
+            editCustomTotalPrice = Math.round(storedPrice * 100) / 100;
+        } else {
+            editCustomTotalPrice = null;
+        }
+
         renderEditPieces();
         autoCalculateCorreosRates('edit');
 
@@ -6827,10 +6880,32 @@
 
         // Si incluye IVA, aumenta un 21% a la base imponible de las piezas
         const basePiecesTotal = hasVat ? Math.round(sumBasePrice * 1.21 * 100) / 100 : Math.round(sumBasePrice * 100) / 100;
-        const finalPrice = Math.round((basePiecesTotal + shippingCost) * 100) / 100;
+        const autoTotalPrice = Math.round((basePiecesTotal + shippingCost) * 100) / 100;
+        editLastAutoTotal = autoTotalPrice;
+
+        const finalPrice = editCustomTotalPrice !== null ? Math.max(0, Math.round(editCustomTotalPrice * 100) / 100) : autoTotalPrice;
+        const customInput = document.getElementById('edit-order-custom-total-input');
+        if (customInput && document.activeElement !== customInput) {
+            customInput.value = finalPrice.toFixed(2);
+        }
+        const editDiscountBadge = document.getElementById('edit-order-discount-badge');
+        if (editDiscountBadge) {
+            if (editCustomTotalPrice !== null) {
+                editDiscountBadge.classList.remove('hidden');
+                if (autoTotalPrice > 0 && finalPrice < autoTotalPrice) {
+                    const pct = Math.round(((autoTotalPrice - finalPrice) / autoTotalPrice) * 100);
+                    editDiscountBadge.textContent = `-${pct}% aplicado (Auto: €${autoTotalPrice.toFixed(2)})`;
+                } else {
+                    editDiscountBadge.textContent = `Precio manual (Auto: €${autoTotalPrice.toFixed(2)})`;
+                }
+            } else {
+                editDiscountBadge.classList.add('hidden');
+            }
+        }
 
         // La ganancia base no aumenta con el IVA (el IVA no es ganancia)
-        const baseProfit = Math.round((sumBasePrice - sumCost) * 100) / 100;
+        const effectiveRevenueExVat = hasVat ? Math.max(0, (finalPrice - shippingCost) / 1.21) : Math.max(0, finalPrice - shippingCost);
+        const baseProfit = Math.round((effectiveRevenueExVat - sumCost) * 100) / 100;
 
         // Si descuenta IRPF, descuenta un 21% de la ganancia total
         const finalProfit = hasIrpf ? (baseProfit > 0 ? Math.round(baseProfit * 0.79 * 100) / 100 : baseProfit) : baseProfit;
@@ -6889,6 +6964,30 @@
 
         autoCalculateCorreosRates('edit');
         updateEditWallapopEstimator(finalPrice, sumWeight);
+    }
+
+    function onEditOrderCustomTotalInput(val) {
+        const trimmed = String(val || '').trim();
+        if (trimmed === '') {
+            editCustomTotalPrice = null;
+        } else {
+            const parsed = parseFloat(trimmed.replace(',', '.'));
+            editCustomTotalPrice = (!isNaN(parsed) && parsed >= 0) ? Math.round(parsed * 100) / 100 : null;
+        }
+        updateEditModalSummary();
+    }
+
+    function applyEditOrderDiscount(percent) {
+        const baseAuto = editLastAutoTotal || 0;
+        editCustomTotalPrice = Math.max(0, Math.round(baseAuto * (1 - percent / 100) * 100) / 100);
+        const customInput = document.getElementById('edit-order-custom-total-input');
+        if (customInput) customInput.value = editCustomTotalPrice.toFixed(2);
+        updateEditModalSummary();
+    }
+
+    function resetEditOrderCustomTotal() {
+        editCustomTotalPrice = null;
+        updateEditModalSummary();
     }
 
     function submitEditOrderModal() {
@@ -6974,6 +7073,7 @@
             notes: notes,
             has_vat: hasVat,
             has_irpf: hasIrpf,
+            custom_total_price: editCustomTotalPrice !== null ? editCustomTotalPrice : null,
             pieces: editModalPieces.map(p => ({
                 id: p.id || null,
                 product_id: p.productId || null,

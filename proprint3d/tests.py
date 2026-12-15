@@ -2912,6 +2912,56 @@ class KanbanPaidAndCarrierBadgeTestCase(TestCase):
         self.assertIn(f'<title>#{order.id} - {customer.name}</title>', label_html)
         self.assertIn('<input type="checkbox" id="chk-section-internal" onchange="syncLabelSections()">', label_html)
 
+    def test_custom_total_price_and_discount_ui(self):
+        order = Order.objects.create(
+            order_date=datetime.date.today(),
+            client_name='Cliente Descuento',
+            description='Pieza 20 euros',
+            price=Decimal('20.00'),
+            status='Presupuestado',
+        )
+        url_full = self._reverse('update_order_full_api', args=[order.id])
+        resp_full = self.client.post(
+            url_full,
+            data=self._json.dumps({
+                'client_name': 'Cliente Descuento',
+                'order_date': order.order_date.isoformat(),
+                'custom_total_price': '17.00',
+                'pieces': [{'description': 'Pieza 20 euros', 'quantity': 1, 'unit_price': 20, 'price': 20}],
+            }),
+            content_type='application/json',
+        )
+        self.assertEqual(resp_full.status_code, 200)
+        order.refresh_from_db()
+        self.assertEqual(order.price, Decimal('17.00'))
+
+        create_resp = self.client.post(
+            self._reverse('order_create'),
+            data={
+                'client_name': 'Nuevo Descuento',
+                'order_date': datetime.date.today().isoformat(),
+                'pieces_json': self._json.dumps([
+                    {'description': 'Pieza 30', 'quantity': 1, 'unit_price': 30, 'price': 30}
+                ]),
+                'custom_total_price': '25.50',
+            },
+        )
+        self.assertEqual(create_resp.status_code, 302)
+        new_order = Order.objects.get(client_name='Nuevo Descuento')
+        self.assertEqual(new_order.price, Decimal('25.50'))
+
+        form_html = self.client.get(self._reverse('order_create')).content.decode('utf-8')
+        self.assertIn('new-order-custom-total-input', form_html)
+        self.assertIn('applyNewOrderDiscount(10)', form_html)
+        self.assertIn('applyNewOrderDiscount(15)', form_html)
+        self.assertIn('applyNewOrderDiscount(20)', form_html)
+
+        dash_html = self.client.get(self._reverse('crm_dashboard')).content.decode('utf-8')
+        self.assertIn('edit-order-custom-total-input', dash_html)
+        self.assertIn('applyEditOrderDiscount(10)', dash_html)
+        self.assertIn('applyEditOrderDiscount(15)', dash_html)
+        self.assertIn('applyEditOrderDiscount(20)', dash_html)
+
 
 
 
