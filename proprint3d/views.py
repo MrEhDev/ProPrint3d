@@ -1906,6 +1906,7 @@ def crm_dashboard_view(request):
             'paymentNotes': o.payment_notes or '',
             'customerId': o.customer_id,
             'customerName': o.customer.name if o.customer else '',
+            'customerNotes': o.customer.notes if o.customer and o.customer.notes else '',
             'shippingAddress': o.shipping_address or '',
             'shippingPostalCode': o.shipping_postal_code or '',
             'shippingCity': o.shipping_city or '',
@@ -2454,8 +2455,13 @@ def update_order_full_api(request, order_id):
                     cust.city = order.shipping_city
                 if order.shipping_province:
                     cust.province = order.shipping_province
+                if 'customer_notes' in data:
+                    cust.notes = (data.get('customer_notes') or '').strip()
                 cust.save()
                 order.customer = cust
+            elif order.customer and 'customer_notes' in data:
+                order.customer.notes = (data.get('customer_notes') or '').strip()
+                order.customer.save(update_fields=['notes', 'updated_at'])
 
             if 'order_date' in data and data['order_date']:
                 order.order_date = datetime.date.fromisoformat(data['order_date'])
@@ -2876,6 +2882,7 @@ def order_create_view(request):
             ship_cost_val = decimal.Decimal('0.00')
 
         save_as_cust = request.POST.get('save_as_customer') in ['true', 'on', '1', True]
+        customer_notes = request.POST.get('customer_notes', '').strip()
         submission_token = request.POST.get('submission_token', '').strip() or None
         uploaded_shipping_label = request.FILES.get('shipping_label')
 
@@ -2938,7 +2945,12 @@ def order_create_view(request):
                 customer.city = shipping_city
             if shipping_province:
                 customer.province = shipping_province
+            if 'customer_notes' in request.POST:
+                customer.notes = customer_notes
             customer.save()
+        elif customer and 'customer_notes' in request.POST:
+            customer.notes = customer_notes
+            customer.save(update_fields=['notes', 'updated_at'])
 
         if client_name and order_date and parsed_pieces:
             try:
@@ -3569,6 +3581,36 @@ def api_customer_save(request):
 
 
 @staff_member_required
+def api_update_order_platform(request, order_id):
+    """
+    API rápida para actualizar la plataforma de venta de un pedido desde el Kanban.
+    """
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'error': 'Método no permitido.'}, status=405)
+
+    try:
+        data = json.loads(request.body)
+        order = get_object_or_404(Order, id=order_id)
+        platform_val = str(data.get('platform') or '').strip()
+        if platform_val == 'Directo':
+            platform_val = 'WhatsApp'
+        valid_platforms = dict(Order.PLATFORM_CHOICES)
+        if platform_val and platform_val not in valid_platforms:
+            return JsonResponse({'success': False, 'error': 'Plataforma no válida.'}, status=400)
+
+        order.platform = platform_val
+        order.save(update_fields=['platform'])
+
+        return JsonResponse({
+            'success': True,
+            'order_id': order.id,
+            'platform': order.platform or '',
+        })
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+
+
+@staff_member_required
 def api_calculate_shipping_rates(request):
     """
     API JSON para cotizar tarifas oficiales de Correos España 2026 en tiempo real.
@@ -3702,6 +3744,36 @@ def api_update_order_shipping(request, order_id):
             'tracking_carrier_label': order.tracking_carrier_label,
             'status': order.status,
             'formatted_shipping_address': order.formatted_shipping_address,
+        })
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+
+
+@staff_member_required
+def api_update_order_platform(request, order_id):
+    """
+    API rápida para actualizar la plataforma de venta de un pedido desde el Kanban.
+    """
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'error': 'Método no permitido.'}, status=405)
+
+    try:
+        data = json.loads(request.body)
+        order = get_object_or_404(Order, id=order_id)
+        platform_val = str(data.get('platform') or '').strip()
+        if platform_val == 'Directo':
+            platform_val = 'WhatsApp'
+        valid_platforms = dict(Order.PLATFORM_CHOICES)
+        if platform_val and platform_val not in valid_platforms:
+            return JsonResponse({'success': False, 'error': 'Plataforma no válida.'}, status=400)
+
+        order.platform = platform_val
+        order.save(update_fields=['platform'])
+
+        return JsonResponse({
+            'success': True,
+            'order_id': order.id,
+            'platform': order.platform or '',
         })
     except Exception as e:
         return JsonResponse({'success': False, 'error': str(e)}, status=500)

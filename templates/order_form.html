@@ -279,6 +279,16 @@
             </div>
           </div>
         </div>
+
+        <!-- Notas internas del cliente (ficha de agenda) -->
+        <div class="mt-3">
+          <label for="id_customer_notes" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+            📝 Notas del Cliente (agenda)
+          </label>
+          <textarea name="customer_notes" id="id_customer_notes" rows="2"
+            placeholder="Apunta observaciones del cliente para este o futuros pedidos (preferencias, horarios de entrega, detalles...)"
+            class="of-input text-xs sm:text-sm"></textarea>
+        </div>
       </div>
 
       <!-- SECCIÓN 2: PIEZAS DEL PEDIDO (MULTILÍNEA DINÁMICA CON BÚSQUEDA VISUAL) -->
@@ -1808,6 +1818,7 @@
                     ${c.city ? `<span>📍 ${escapeHtml(c.city)}${c.postal_code ? ` (${escapeHtml(c.postal_code)})` : ''}</span>` : ''}
                     ${c.address ? `<span class="truncate max-w-[220px]">🏠 ${escapeHtml(c.address)}</span>` : ''}
                   </div>
+                  ${c.notes ? `<div class="mt-1 text-[11px] text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 rounded border border-amber-200/70 dark:border-amber-800/50 truncate">📝 ${escapeHtml(c.notes)}</div>` : ''}
                 </div>
                 <span class="text-xs text-primary font-bold shrink-0">Usar ↵</span>
               </div>
@@ -1876,6 +1887,9 @@
     const provField = document.getElementById('id_shipping_province');
     if (provField && cust.province) provField.value = cust.province;
 
+    const custNotesField = document.getElementById('id_customer_notes');
+    if (custNotesField) custNotesField.value = cust.notes || '';
+
     const badge = document.getElementById('selected-customer-badge');
     if (badge) {
       badge.classList.remove('hidden');
@@ -1896,6 +1910,8 @@
     if (custIdField) custIdField.value = '';
     const searchInput = document.getElementById('new-customer-search-input');
     if (searchInput) searchInput.value = '';
+    const custNotesField = document.getElementById('id_customer_notes');
+    if (custNotesField) custNotesField.value = '';
     const badge = document.getElementById('selected-customer-badge');
     if (badge) badge.classList.add('hidden');
     const dropdown = document.getElementById('new-customer-dropdown');

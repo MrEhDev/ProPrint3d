@@ -800,8 +800,15 @@
                                 </div>
                             </div>
 
-                            {% if status_name == 'Realizado' or status_name == 'Enviado' %}
                             <div class="my-1 flex items-center gap-1.5 flex-wrap">
+                                <button type="button"
+                                    onclick="event.stopPropagation(); openQuickPlatformModal({{ group.order.id }})"
+                                    class="platform-badge-order-{{ group.order.id }} inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold border transition active:scale-95 {{ group.order.platform_badge_info.css }}"
+                                    title="Plataforma: {{ group.order.platform_badge_info.label }}. Clic para cambiar">
+                                    <span>{{ group.order.platform_badge_info.icon }}</span>
+                                    <span>{{ group.order.platform_badge_info.label }}</span>
+                                </button>
+                                {% if status_name == 'Realizado' or status_name == 'Enviado' %}
                                 <button type="button"
                                     onclick="event.stopPropagation(); openQuickCarrierModal({{ group.order.id }})"
                                     class="carrier-badge-order-{{ group.order.id }} inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold border transition active:scale-95 {{ group.order.shipping_badge_info.css }}"
@@ -809,8 +816,8 @@
                                     <span>{{ group.order.shipping_badge_info.icon }}</span>
                                     <span>{{ group.order.shipping_badge_info.label }}</span>
                                 </button>
+                                {% endif %}
                             </div>
-                            {% endif %}
 
                             {% if group.order.deadline_info %}
                             <div class="my-1.5">
@@ -992,9 +999,13 @@
                                         <span class="text-[10px] opacity-80">({{ group.order.deadline_info.text }})</span>
                                     </span>
                                     {% endif %}
-                                    {% if group.order.platform %}
-                                    <span class="font-medium text-gray-600 dark:text-gray-300">· {{ group.order.platform }}</span>
-                                    {% endif %}
+                                    <button type="button"
+                                        onclick="event.stopPropagation(); openQuickPlatformModal({{ group.order.id }})"
+                                        class="platform-badge-order-{{ group.order.id }} inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold border transition active:scale-95 {{ group.order.platform_badge_info.css }}"
+                                        title="Plataforma: {{ group.order.platform_badge_info.label }}. Clic para cambiar">
+                                        <span>{{ group.order.platform_badge_info.icon }}</span>
+                                        <span>{{ group.order.platform_badge_info.label }}</span>
+                                    </button>
                                     {% if status_name == 'Realizado' or status_name == 'Enviado' %}
                                     <button type="button"
                                         onclick="event.stopPropagation(); openQuickCarrierModal({{ group.order.id }})"
@@ -2540,6 +2551,15 @@
         <!-- Contenido Desplazable del Modal -->
         <div class="p-5 sm:p-6 overflow-y-auto space-y-6">
 
+            <!-- NOTAS INTERNAS DEL CLIENTE (AGENDA) -->
+            <div id="sm-modal-customer-notes-box" class="hidden p-3 rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 text-xs sm:text-sm text-amber-900 dark:text-amber-200 flex items-start gap-2">
+                <span class="text-base leading-none mt-0.5">📝</span>
+                <div class="min-w-0 flex-1">
+                    <span class="font-black uppercase text-[10px] tracking-wider text-amber-700 dark:text-amber-400 block">Notas del Cliente (Agenda)</span>
+                    <p id="sm-modal-customer-notes-text" class="whitespace-pre-line font-medium mt-0.5"></p>
+                </div>
+            </div>
+
             <!-- BARRA RÁPIDA DE LOGÍSTICA Y TRACKING -->
             <div class="flex items-center justify-between gap-2 flex-wrap p-3 rounded-xl bg-cyan-50/60 dark:bg-cyan-950/20 border border-cyan-200/80 dark:border-cyan-800/50">
                 <div class="flex items-center gap-2 flex-wrap">
@@ -3007,6 +3027,67 @@
 </div>
 
 <!-- ========================================== -->
+<!-- MODAL RÁPIDO: SELECTOR DE PLATAFORMA -->
+<!-- ========================================== -->
+<div id="quick-platform-modal" onclick="if(event.target === this) closeQuickPlatformModal()"
+    class="fixed inset-0 z-[65] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm hidden">
+    <div class="bg-white dark:bg-dark border border-gray-200 dark:border-gray-800 rounded-2xl max-w-sm w-full p-5 shadow-2xl relative">
+        <div class="flex items-center justify-between pb-3 border-b border-gray-200 dark:border-gray-800">
+            <div>
+                <h3 class="text-base font-black text-gray-900 dark:text-white flex items-center gap-1.5">
+                    <span>🛒</span> Plataforma <span id="quick-platform-order-label" class="text-primary">#0</span>
+                </h3>
+                <p id="quick-platform-client-label" class="text-xs text-gray-500 dark:text-gray-400 font-medium truncate max-w-[230px]">Cliente</p>
+            </div>
+            <button type="button" onclick="closeQuickPlatformModal()"
+                class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 text-xl font-bold p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition">
+                &times;
+            </button>
+        </div>
+
+        <input type="hidden" id="quick-platform-order-id" value="">
+
+        <div class="grid grid-cols-2 gap-2.5 my-4">
+            <button type="button" data-platform="Wallapop" onclick="selectQuickPlatform('Wallapop')"
+                class="quick-platform-chip flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-black bg-cyan-100 text-cyan-800 border-cyan-300 dark:bg-cyan-900/50 dark:text-cyan-300 dark:border-cyan-700 hover:bg-cyan-200 dark:hover:bg-cyan-900/80 transition active:scale-95">
+                <span>🛍️</span> <span>Wallapop</span>
+            </button>
+            <button type="button" data-platform="Wallapop Elyest" onclick="selectQuickPlatform('Wallapop Elyest')"
+                class="quick-platform-chip flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-black bg-purple-100 text-purple-800 border-purple-300 dark:bg-purple-900/50 dark:text-purple-300 dark:border-purple-700 hover:bg-purple-200 dark:hover:bg-purple-900/80 transition active:scale-95">
+                <span>✨</span> <span>Wallapop Elyest</span>
+            </button>
+            <button type="button" data-platform="Vinted" onclick="selectQuickPlatform('Vinted')"
+                class="quick-platform-chip flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-black bg-teal-100 text-teal-800 border-teal-300 dark:bg-teal-900/50 dark:text-teal-300 dark:border-teal-700 hover:bg-teal-200 dark:hover:bg-teal-900/80 transition active:scale-95">
+                <span>👗</span> <span>Vinted</span>
+            </button>
+            <button type="button" data-platform="WhatsApp" onclick="selectQuickPlatform('WhatsApp')"
+                class="quick-platform-chip flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-black bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-900/50 dark:text-emerald-300 dark:border-emerald-700 hover:bg-emerald-200 dark:hover:bg-emerald-900/80 transition active:scale-95">
+                <span>💬</span> <span>WhatsApp</span>
+            </button>
+            <button type="button" data-platform="Web" onclick="selectQuickPlatform('Web')"
+                class="quick-platform-chip flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-black bg-indigo-100 text-indigo-800 border-indigo-300 dark:bg-indigo-900/50 dark:text-indigo-300 dark:border-indigo-700 hover:bg-indigo-200 dark:hover:bg-indigo-900/80 transition active:scale-95">
+                <span>🌐</span> <span>Web</span>
+            </button>
+            <button type="button" data-platform="Otro" onclick="selectQuickPlatform('Otro')"
+                class="quick-platform-chip flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-black bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-600 hover:bg-slate-200 dark:hover:bg-slate-700 transition active:scale-95">
+                <span>🏷️</span> <span>Otro</span>
+            </button>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 pt-3 border-t border-gray-200 dark:border-gray-800">
+            <button type="button" data-platform="" onclick="selectQuickPlatform('')"
+                class="quick-platform-chip px-3 py-2 rounded-xl border border-dashed border-gray-300 dark:border-gray-700 text-xs font-bold text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition active:scale-95">
+                Sin plataforma
+            </button>
+            <button type="button" onclick="closeQuickPlatformModal()"
+                class="px-3 py-2 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 text-xs font-bold transition active:scale-95">
+                Cerrar
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ========================================== -->
 <!-- MODAL RÁPIDO: LOGÍSTICA & TRACKING CORREOS / INPOST -->
 <!-- ========================================== -->
 <div id="quick-shipping-modal"
@@ -3173,6 +3254,67 @@
             <button type="button" onclick="openFullShippingFromCarrierModal()"
                 class="px-3 py-2 rounded-xl bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 text-xs font-bold transition active:scale-95">
                 📦 Tracking / Etiqueta
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ========================================== -->
+<!-- MODAL RÁPIDO: SELECTOR DE PLATAFORMA -->
+<!-- ========================================== -->
+<div id="quick-platform-modal" onclick="if(event.target === this) closeQuickPlatformModal()"
+    class="fixed inset-0 z-[65] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm hidden">
+    <div class="bg-white dark:bg-dark border border-gray-200 dark:border-gray-800 rounded-2xl max-w-sm w-full p-5 shadow-2xl relative">
+        <div class="flex items-center justify-between pb-3 border-b border-gray-200 dark:border-gray-800">
+            <div>
+                <h3 class="text-base font-black text-gray-900 dark:text-white flex items-center gap-1.5">
+                    <span>🛒</span> Plataforma <span id="quick-platform-order-label" class="text-primary">#0</span>
+                </h3>
+                <p id="quick-platform-client-label" class="text-xs text-gray-500 dark:text-gray-400 font-medium truncate max-w-[230px]">Cliente</p>
+            </div>
+            <button type="button" onclick="closeQuickPlatformModal()"
+                class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 text-xl font-bold p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition">
+                &times;
+            </button>
+        </div>
+
+        <input type="hidden" id="quick-platform-order-id" value="">
+
+        <div class="grid grid-cols-2 gap-2.5 my-4">
+            <button type="button" data-platform="Wallapop" onclick="selectQuickPlatform('Wallapop')"
+                class="quick-platform-chip flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-black bg-cyan-100 text-cyan-800 border-cyan-300 dark:bg-cyan-900/50 dark:text-cyan-300 dark:border-cyan-700 hover:bg-cyan-200 dark:hover:bg-cyan-900/80 transition active:scale-95">
+                <span>🛍️</span> <span>Wallapop</span>
+            </button>
+            <button type="button" data-platform="Wallapop Elyest" onclick="selectQuickPlatform('Wallapop Elyest')"
+                class="quick-platform-chip flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-black bg-purple-100 text-purple-800 border-purple-300 dark:bg-purple-900/50 dark:text-purple-300 dark:border-purple-700 hover:bg-purple-200 dark:hover:bg-purple-900/80 transition active:scale-95">
+                <span>✨</span> <span>Wallapop Elyest</span>
+            </button>
+            <button type="button" data-platform="Vinted" onclick="selectQuickPlatform('Vinted')"
+                class="quick-platform-chip flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-black bg-teal-100 text-teal-800 border-teal-300 dark:bg-teal-900/50 dark:text-teal-300 dark:border-teal-700 hover:bg-teal-200 dark:hover:bg-teal-900/80 transition active:scale-95">
+                <span>👗</span> <span>Vinted</span>
+            </button>
+            <button type="button" data-platform="WhatsApp" onclick="selectQuickPlatform('WhatsApp')"
+                class="quick-platform-chip flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-black bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-900/50 dark:text-emerald-300 dark:border-emerald-700 hover:bg-emerald-200 dark:hover:bg-emerald-900/80 transition active:scale-95">
+                <span>💬</span> <span>WhatsApp</span>
+            </button>
+            <button type="button" data-platform="Web" onclick="selectQuickPlatform('Web')"
+                class="quick-platform-chip flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-black bg-indigo-100 text-indigo-800 border-indigo-300 dark:bg-indigo-900/50 dark:text-indigo-300 dark:border-indigo-700 hover:bg-indigo-200 dark:hover:bg-indigo-900/80 transition active:scale-95">
+                <span>🌐</span> <span>Web</span>
+            </button>
+            <button type="button" data-platform="Otro" onclick="selectQuickPlatform('Otro')"
+                class="quick-platform-chip flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-black bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-600 hover:bg-slate-200 dark:hover:bg-slate-700 transition active:scale-95">
+                <span>🏷️</span> <span>Otro</span>
+            </button>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 pt-3 border-t border-gray-200 dark:border-gray-800">
+            <button type="button" data-platform="" onclick="selectQuickPlatform('')"
+                class="quick-platform-chip px-3 py-2 rounded-xl border border-dashed border-gray-300 dark:border-gray-700 text-xs font-bold text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition active:scale-95">
+                Sin plataforma
+            </button>
+            <button type="button" onclick="closeQuickPlatformModal()"
+                class="px-3 py-2 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 text-xs font-bold transition active:scale-95">
+                Cerrar
             </button>
         </div>
     </div>
@@ -3395,6 +3537,14 @@
                                 <input type="text" id="edit-order-shipping-province" placeholder="Ej. Barcelona"
                                     class="w-full text-xs sm:text-sm p-2 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white">
                             </div>
+                        </div>
+
+                        <!-- Notas internas del cliente (ficha de agenda) -->
+                        <div class="pt-2 border-t border-cyan-200/60 dark:border-cyan-800/60">
+                            <label class="block text-[11px] font-bold text-gray-700 dark:text-gray-300 mb-1">📝 Notas del Cliente (agenda)</label>
+                            <textarea id="edit-order-customer-notes" rows="2"
+                                placeholder="Apunta observaciones del cliente para este o futuros pedidos..."
+                                class="w-full text-xs sm:text-sm p-2 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white"></textarea>
                         </div>
 
                         <!-- Selector Servicio Correos y Tarifa -->
@@ -3878,6 +4028,118 @@
             })
             .catch(() => {
                 alert('Error de conexión al guardar la empresa de envío.');
+            });
+    }
+
+    const PLATFORM_BADGE_MAP = {
+        'Wallapop': {
+            label: 'Wallapop',
+            icon: '🛍️',
+            css: 'bg-cyan-100 text-cyan-800 border-cyan-300 dark:bg-cyan-900/50 dark:text-cyan-300 dark:border-cyan-700 hover:bg-cyan-200 dark:hover:bg-cyan-900/80'
+        },
+        'Wallapop Elyest': {
+            label: 'Wallapop Elyest',
+            icon: '✨',
+            css: 'bg-purple-100 text-purple-800 border-purple-300 dark:bg-purple-900/50 dark:text-purple-300 dark:border-purple-700 hover:bg-purple-200 dark:hover:bg-purple-900/80'
+        },
+        'Vinted': {
+            label: 'Vinted',
+            icon: '👗',
+            css: 'bg-teal-100 text-teal-800 border-teal-300 dark:bg-teal-900/50 dark:text-teal-300 dark:border-teal-700 hover:bg-teal-200 dark:hover:bg-teal-900/80'
+        },
+        'Web': {
+            label: 'Web',
+            icon: '🌐',
+            css: 'bg-indigo-100 text-indigo-800 border-indigo-300 dark:bg-indigo-900/50 dark:text-indigo-300 dark:border-indigo-700 hover:bg-indigo-200 dark:hover:bg-indigo-900/80'
+        },
+        'WhatsApp': {
+            label: 'WhatsApp',
+            icon: '💬',
+            css: 'bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-900/50 dark:text-emerald-300 dark:border-emerald-700 hover:bg-emerald-200 dark:hover:bg-emerald-900/80'
+        },
+        'Otro': {
+            label: 'Otro',
+            icon: '🏷️',
+            css: 'bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-600 hover:bg-slate-200 dark:hover:bg-slate-700'
+        }
+    };
+
+    function getPlatformBadgeMeta(platform) {
+        let key = (platform || '').trim();
+        if (key === 'Directo') key = 'WhatsApp';
+        if (PLATFORM_BADGE_MAP[key]) return PLATFORM_BADGE_MAP[key];
+        if (key) {
+            return {
+                label: key,
+                icon: '🏷️',
+                css: 'bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-600 hover:bg-slate-200 dark:hover:bg-slate-700'
+            };
+        }
+        return {
+            label: 'Sin plataforma',
+            icon: '🏷️',
+            css: 'bg-gray-100 text-gray-500 border-dashed border-gray-300 dark:bg-gray-800/70 dark:text-gray-400 dark:border-gray-700 hover:bg-gray-200 dark:hover:bg-gray-800'
+        };
+    }
+
+    function openQuickPlatformModal(orderId) {
+        const rawOrder = allOrdersData[orderId];
+        const cardEl = document.querySelector(`.kanban-card[data-order-id="${orderId}"]`);
+        const clientName = (rawOrder && rawOrder.clientName) || (cardEl && cardEl.dataset.clientName) || '';
+        let currentPlatform = (rawOrder && rawOrder.platform) || '';
+        if (currentPlatform === 'Directo') currentPlatform = 'WhatsApp';
+
+        document.getElementById('quick-platform-order-id').value = orderId;
+        document.getElementById('quick-platform-order-label').textContent = `#${orderId}`;
+        document.getElementById('quick-platform-client-label').textContent = clientName || 'Cliente';
+
+        document.querySelectorAll('#quick-platform-modal .quick-platform-chip').forEach(btn => {
+            const isSelected = (btn.dataset.platform || '') === currentPlatform;
+            btn.classList.toggle('ring-2', isSelected);
+            btn.classList.toggle('ring-primary', isSelected);
+            btn.classList.toggle('ring-offset-1', isSelected);
+        });
+
+        document.getElementById('quick-platform-modal').classList.remove('hidden');
+    }
+
+    function closeQuickPlatformModal() {
+        document.getElementById('quick-platform-modal').classList.add('hidden');
+    }
+
+    function selectQuickPlatform(platform) {
+        const orderId = document.getElementById('quick-platform-order-id').value;
+        if (!orderId) return;
+
+        fetch(`/crm/api/order/${orderId}/platform/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify({ platform: platform })
+        })
+            .then(res => res.json())
+            .then(data => {
+                if (!data.success) {
+                    alert('Error al actualizar la plataforma: ' + (data.error || ''));
+                    return;
+                }
+                const updatedPlatform = data.platform || '';
+                if (allOrdersData[orderId]) {
+                    allOrdersData[orderId].platform = updatedPlatform;
+                }
+                const meta = getPlatformBadgeMeta(updatedPlatform);
+                const baseClasses = `platform-badge-order-${orderId} inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold border transition active:scale-95`;
+                document.querySelectorAll(`.platform-badge-order-${orderId}`).forEach(badge => {
+                    badge.className = `${baseClasses} ${meta.css}`;
+                    badge.title = `Plataforma: ${meta.label}. Clic para cambiar`;
+                    badge.innerHTML = `<span>${meta.icon}</span> <span>${escapeHtml(meta.label)}</span>`;
+                });
+                closeQuickPlatformModal();
+            })
+            .catch(() => {
+                alert('Error de conexión al guardar la plataforma.');
             });
     }
 
@@ -5192,8 +5454,21 @@
             elStatus.className = 'px-3 py-0.5 rounded-full text-xs font-black ' + getStatusBadgeClass(order.status);
         }
 
-        if (elPlatform) elPlatform.textContent = order.platform || 'Directo / Taller';
+        if (elPlatform) elPlatform.textContent = (order.platform === 'Directo' ? 'WhatsApp' : order.platform) || 'WhatsApp / Taller';
         if (elShipping) elShipping.textContent = order.shipping || 'Estándar';
+
+        const custNotesBox = document.getElementById('sm-modal-customer-notes-box');
+        const custNotesText = document.getElementById('sm-modal-customer-notes-text');
+        if (custNotesBox && custNotesText) {
+            const cNotes = (order.customerNotes || '').trim();
+            if (cNotes) {
+                custNotesText.textContent = cNotes;
+                custNotesBox.classList.remove('hidden');
+            } else {
+                custNotesText.textContent = '';
+                custNotesBox.classList.add('hidden');
+            }
+        }
 
         // Cálculos del pedido y piezas
         const items = order.items || [];
@@ -5796,6 +6071,8 @@
         if (shipCityInput) shipCityInput.value = order.shippingCity || '';
         const shipProvInput = document.getElementById('edit-order-shipping-province');
         if (shipProvInput) shipProvInput.value = order.shippingProvince || '';
+        const custNotesInput = document.getElementById('edit-order-customer-notes');
+        if (custNotesInput) custNotesInput.value = order.customerNotes || '';
 
         const corrServInput = document.getElementById('edit-order-correos-service');
         if (corrServInput) corrServInput.value = order.correosService || 'carta_certificada';
@@ -6653,6 +6930,7 @@
         const shippingPostalCode = document.getElementById('edit-order-shipping-postal-code') ? document.getElementById('edit-order-shipping-postal-code').value.trim() : '';
         const shippingCity = document.getElementById('edit-order-shipping-city') ? document.getElementById('edit-order-shipping-city').value.trim() : '';
         const shippingProvince = document.getElementById('edit-order-shipping-province') ? document.getElementById('edit-order-shipping-province').value.trim() : '';
+        const customerNotes = document.getElementById('edit-order-customer-notes') ? document.getElementById('edit-order-customer-notes').value.trim() : '';
         const correosService = document.getElementById('edit-order-correos-service') ? document.getElementById('edit-order-correos-service').value : 'carta_certificada';
         const correosTracking = document.getElementById('edit-order-correos-tracking') ? document.getElementById('edit-order-correos-tracking').value.trim() : '';
         const shippingCostEstimated = document.getElementById('edit-order-shipping-cost-estimated') ? document.getElementById('edit-order-shipping-cost-estimated').value : '';
@@ -6670,6 +6948,7 @@
             shipping_postal_code: shippingPostalCode,
             shipping_city: shippingCity,
             shipping_province: shippingProvince,
+            customer_notes: customerNotes,
             correos_service: correosService,
             correos_tracking_number: correosTracking,
             shipping_cost_estimated: shippingCostEstimated || 0,
@@ -7433,6 +7712,7 @@
                                     ${c.phone ? `<span>📞 ${c.phone}</span>` : ''}
                                     ${c.city ? `<span>📍 ${c.city}</span>` : ''}
                                 </div>
+                                ${c.notes ? `<div class="mt-1 text-[11px] text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 rounded border border-amber-200/70 dark:border-amber-800/50 truncate">📝 ${escapeHtml(c.notes)}</div>` : ''}
                             </div>
                         `).join('');
                         dropdown.classList.remove('hidden');
@@ -7483,6 +7763,9 @@
 
         const provField = document.getElementById(`${mode}-order-shipping-province`);
         if (provField && cust.province) provField.value = cust.province;
+
+        const custNotesField = document.getElementById(`${mode}-order-customer-notes`);
+        if (custNotesField) custNotesField.value = cust.notes || '';
 
         const badge = document.getElementById(`${mode}-selected-customer-badge`);
         const badgeName = document.getElementById(`${mode}-selected-customer-badge-name`);

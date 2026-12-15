@@ -2846,6 +2846,65 @@ class KanbanPaidAndCarrierBadgeTestCase(TestCase):
         self.assertIn(f'openQuickCarrierModal({order_enviado.id})', html)
         self.assertIn('quick-carrier-modal', html)
 
+    def test_quick_platform_update_and_customer_notes(self):
+        customer = Customer.objects.create(
+            name='Cliente Notas Test',
+            phone='612345678',
+            platform='WhatsApp',
+            notes='Prefiere entrega por la tarde',
+        )
+        order = Order.objects.create(
+            order_date=datetime.date.today(),
+            client_name=customer.name,
+            customer=customer,
+            description='Pieza plataforma',
+            price=Decimal('22.00'),
+            status='En proceso',
+            platform='Wallapop',
+        )
+
+        self.assertEqual(order.platform_badge_info['label'], 'Wallapop')
+        self.assertIn('bg-cyan-100', order.platform_badge_info['css'])
+
+        url_plat = self._reverse('api_update_order_platform', args=[order.id])
+        resp = self.client.post(
+            url_plat,
+            data=self._json.dumps({'platform': 'WhatsApp'}),
+            content_type='application/json',
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertTrue(resp.json()['success'])
+        self.assertEqual(resp.json()['platform'], 'WhatsApp')
+
+        order.refresh_from_db()
+        self.assertEqual(order.platform, 'WhatsApp')
+        self.assertIn('bg-emerald-100', order.platform_badge_info['css'])
+
+        # Actualizar notas del cliente desde update_order_full_api
+        url_full = self._reverse('update_order_full_api', args=[order.id])
+        resp_full = self.client.post(
+            url_full,
+            data=self._json.dumps({
+                'client_name': customer.name,
+                'order_date': order.order_date.isoformat(),
+                'customer_id': customer.id,
+                'customer_notes': 'Prefiere entrega por la tarde · Paga por Bizum',
+                'pieces': [{'description': 'Pieza plataforma', 'quantity': 1, 'unit_price': 22, 'price': 22}],
+            }),
+            content_type='application/json',
+        )
+        self.assertEqual(resp_full.status_code, 200, resp_full.content.decode('utf-8'))
+        customer.refresh_from_db()
+        self.assertEqual(customer.notes, 'Prefiere entrega por la tarde · Paga por Bizum')
+
+        dash = self.client.get(self._reverse('crm_dashboard'))
+        self.assertEqual(dash.status_code, 200)
+        html = dash.content.decode('utf-8')
+        self.assertIn(f'openQuickPlatformModal({order.id})', html)
+        self.assertIn('quick-platform-modal', html)
+        self.assertIn('edit-order-customer-notes', html)
+        self.assertIn('Prefiere entrega por la tarde', html)
+
 
 
 

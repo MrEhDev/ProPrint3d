@@ -685,7 +685,7 @@ class Customer(models.Model):
     province = models.CharField(max_length=100, blank=True, null=True, default='', help_text="Provincia")
     delivery_notes = models.CharField(max_length=250, blank=True, null=True, default='', help_text="Notas para el repartidor (opcional)")
     
-    platform = models.CharField(max_length=50, blank=True, null=True, default='Directo', help_text="Canal habitual (Wallapop, Vinted, Directo, etc.)")
+    platform = models.CharField(max_length=50, blank=True, null=True, default='WhatsApp', help_text="Canal habitual (Wallapop, Vinted, WhatsApp, etc.)")
     platform_username = models.CharField(max_length=100, blank=True, null=True, default='', help_text="Usuario en la plataforma (ej. @usuario)")
     notes = models.TextField(blank=True, null=True, default='', help_text="Notas internas sobre el cliente")
     branch = models.ForeignKey(Branch, on_delete=models.SET_NULL, null=True, blank=True, related_name='customers', help_text="Sede habitual del cliente")
@@ -831,7 +831,7 @@ class Order(models.Model):
         ('Wallapop Elyest', 'Wallapop Elyest'),
         ('Vinted', 'Vinted'),
         ('Web', 'Web'),
-        ('Directo', 'Directo'),
+        ('WhatsApp', 'WhatsApp'),
         ('Otro', 'Otro')
     ]
     
@@ -1436,6 +1436,58 @@ class Order(models.Model):
     def is_fully_paid(self):
         """Devuelve True si el pedido está cobrado (marcado como cobrado o en fase Cobrado)."""
         return bool(self.is_paid or self.status == 'Cobrado')
+
+    @property
+    def platform_badge_info(self):
+        """Metadatos visuales (color e icono) según la plataforma de venta."""
+        plat = (self.platform or '').strip()
+        if plat == 'Directo':
+            plat = 'WhatsApp'
+        palette = {
+            'Wallapop': {
+                'label': 'Wallapop',
+                'icon': '🛍️',
+                'css': 'bg-cyan-100 text-cyan-800 border-cyan-300 dark:bg-cyan-900/50 dark:text-cyan-300 dark:border-cyan-700 hover:bg-cyan-200 dark:hover:bg-cyan-900/80',
+            },
+            'Wallapop Elyest': {
+                'label': 'Wallapop Elyest',
+                'icon': '✨',
+                'css': 'bg-purple-100 text-purple-800 border-purple-300 dark:bg-purple-900/50 dark:text-purple-300 dark:border-purple-700 hover:bg-purple-200 dark:hover:bg-purple-900/80',
+            },
+            'Vinted': {
+                'label': 'Vinted',
+                'icon': '👗',
+                'css': 'bg-teal-100 text-teal-800 border-teal-300 dark:bg-teal-900/50 dark:text-teal-300 dark:border-teal-700 hover:bg-teal-200 dark:hover:bg-teal-900/80',
+            },
+            'Web': {
+                'label': 'Web',
+                'icon': '🌐',
+                'css': 'bg-indigo-100 text-indigo-800 border-indigo-300 dark:bg-indigo-900/50 dark:text-indigo-300 dark:border-indigo-700 hover:bg-indigo-200 dark:hover:bg-indigo-900/80',
+            },
+            'WhatsApp': {
+                'label': 'WhatsApp',
+                'icon': '💬',
+                'css': 'bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-900/50 dark:text-emerald-300 dark:border-emerald-700 hover:bg-emerald-200 dark:hover:bg-emerald-900/80',
+            },
+            'Otro': {
+                'label': 'Otro',
+                'icon': '🏷️',
+                'css': 'bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-600 hover:bg-slate-200 dark:hover:bg-slate-700',
+            },
+        }
+        if plat in palette:
+            return palette[plat]
+        if plat:
+            return {
+                'label': plat,
+                'icon': '🏷️',
+                'css': 'bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-600 hover:bg-slate-200 dark:hover:bg-slate-700',
+            }
+        return {
+            'label': 'Sin plataforma',
+            'icon': '🏷️',
+            'css': 'bg-gray-100 text-gray-500 border-dashed border-gray-300 dark:bg-gray-800/70 dark:text-gray-400 dark:border-gray-700 hover:bg-gray-200 dark:hover:bg-gray-800',
+        }
 
     @property
     def shipping_badge_info(self):
