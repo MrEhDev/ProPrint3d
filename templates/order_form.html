@@ -1631,10 +1631,15 @@
       if (hasCustomTotal) {
         discountBadge.classList.remove('hidden');
         if (autoTotalPrice > 0 && totalPrice < autoTotalPrice) {
-          const pct = Math.round(((autoTotalPrice - totalPrice) / autoTotalPrice) * 100);
-          discountBadge.textContent = `-${pct}% aplicado (Auto: €${autoTotalPrice.toFixed(2)})`;
+          const rawPct = ((autoTotalPrice - totalPrice) / autoTotalPrice) * 100;
+          const pctStr = rawPct % 1 === 0 ? rawPct.toFixed(0) : rawPct.toFixed(1);
+          discountBadge.textContent = `-${pctStr}% aplicado (Original: €${autoTotalPrice.toFixed(2)})`;
+        } else if (autoTotalPrice > 0 && totalPrice > autoTotalPrice) {
+          const rawPct = ((totalPrice - autoTotalPrice) / autoTotalPrice) * 100;
+          const pctStr = rawPct % 1 === 0 ? rawPct.toFixed(0) : rawPct.toFixed(1);
+          discountBadge.textContent = `+${pctStr}% (Original: €${autoTotalPrice.toFixed(2)})`;
         } else {
-          discountBadge.textContent = `Precio manual (Auto: €${autoTotalPrice.toFixed(2)})`;
+          discountBadge.textContent = `Precio manual (Original: €${autoTotalPrice.toFixed(2)})`;
         }
       } else {
         discountBadge.classList.add('hidden');
@@ -1739,7 +1744,9 @@
 
   function resetNewOrderCustomTotal() {
     const customTotalHidden = document.getElementById('id_custom_total_price');
+    const customTotalInput = document.getElementById('new-order-custom-total-input');
     if (customTotalHidden) customTotalHidden.value = '';
+    if (customTotalInput) customTotalInput.value = (window._lastNewOrderAutoTotal || 0).toFixed(2);
     updateGlobalSummary();
   }
 

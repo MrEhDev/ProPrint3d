@@ -6922,10 +6922,15 @@
             if (editCustomTotalPrice !== null) {
                 editDiscountBadge.classList.remove('hidden');
                 if (autoTotalPrice > 0 && finalPrice < autoTotalPrice) {
-                    const pct = Math.round(((autoTotalPrice - finalPrice) / autoTotalPrice) * 100);
-                    editDiscountBadge.textContent = `-${pct}% aplicado (Auto: €${autoTotalPrice.toFixed(2)})`;
+                    const rawPct = ((autoTotalPrice - finalPrice) / autoTotalPrice) * 100;
+                    const pctStr = rawPct % 1 === 0 ? rawPct.toFixed(0) : rawPct.toFixed(1);
+                    editDiscountBadge.textContent = `-${pctStr}% aplicado (Original: €${autoTotalPrice.toFixed(2)})`;
+                } else if (autoTotalPrice > 0 && finalPrice > autoTotalPrice) {
+                    const rawPct = ((finalPrice - autoTotalPrice) / autoTotalPrice) * 100;
+                    const pctStr = rawPct % 1 === 0 ? rawPct.toFixed(0) : rawPct.toFixed(1);
+                    editDiscountBadge.textContent = `+${pctStr}% (Original: €${autoTotalPrice.toFixed(2)})`;
                 } else {
-                    editDiscountBadge.textContent = `Precio manual (Auto: €${autoTotalPrice.toFixed(2)})`;
+                    editDiscountBadge.textContent = `Precio manual (Original: €${autoTotalPrice.toFixed(2)})`;
                 }
             } else {
                 editDiscountBadge.classList.add('hidden');
@@ -7003,7 +7008,7 @@
             const parsed = parseFloat(trimmed.replace(',', '.'));
             editCustomTotalPrice = (!isNaN(parsed) && parsed >= 0) ? Math.round(parsed * 100) / 100 : null;
         }
-        updateEditModalSummary();
+        recalcEditModalTotals();
     }
 
     function applyEditOrderDiscount(percent) {
@@ -7011,12 +7016,14 @@
         editCustomTotalPrice = Math.max(0, Math.round(baseAuto * (1 - percent / 100) * 100) / 100);
         const customInput = document.getElementById('edit-order-custom-total-input');
         if (customInput) customInput.value = editCustomTotalPrice.toFixed(2);
-        updateEditModalSummary();
+        recalcEditModalTotals();
     }
 
     function resetEditOrderCustomTotal() {
         editCustomTotalPrice = null;
-        updateEditModalSummary();
+        const customInput = document.getElementById('edit-order-custom-total-input');
+        if (customInput) customInput.value = (editLastAutoTotal || 0).toFixed(2);
+        recalcEditModalTotals();
     }
 
     function submitEditOrderModal() {
