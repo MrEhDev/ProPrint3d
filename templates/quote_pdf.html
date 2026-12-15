@@ -274,6 +274,12 @@
                 <td class="text-right" style="border: none; padding: 5px;">€{{ quote.tax_amount }}</td>
             </tr>
             {% endif %}
+            {% if quote.discount_amount %}
+            <tr>
+                <td style="border: none; padding: 5px; color: #b45309; font-weight: bold;">Descuento aplicado ({{ quote.discount_percent }}%):</td>
+                <td class="text-right" style="border: none; padding: 5px; color: #b45309; font-weight: bold;">-€{{ quote.discount_amount }}</td>
+            </tr>
+            {% endif %}
             <tr>
                 <td class="total-final" style="border: none; padding: 5px;"><strong>TOTAL:</strong></td>
                 <td class="total-final text-right" style="border: none; padding: 5px;"><strong>€{{ quote.total_price }}</strong></td>

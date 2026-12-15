@@ -933,12 +933,22 @@ def generate_order_quote_pdf_view(request, order_id):
         tax_amount_val = round(subtotal_val * 0.21, 2)
         tax_name = "IVA incl."
         tax_percentage = 21.00
-        total_val = round(subtotal_val + tax_amount_val + (shipping_cost_val if has_shipping else 0.00), 2)
+        calculated_total_val = round(subtotal_val + tax_amount_val + (shipping_cost_val if has_shipping else 0.00), 2)
     else:
         tax_amount_val = 0.00
         tax_name = "Sin IVA"
         tax_percentage = 0.00
-        total_val = round(subtotal_val + (shipping_cost_val if has_shipping else 0.00), 2)
+        calculated_total_val = round(subtotal_val + (shipping_cost_val if has_shipping else 0.00), 2)
+
+    discount_amount_val = 0.00
+    discount_percent_val = 0
+    if order.price is not None and (calculated_total_val - float(order.price)) > 0.01:
+        total_val = round(float(order.price), 2)
+        discount_amount_val = round(calculated_total_val - total_val, 2)
+        if calculated_total_val > 0:
+            discount_percent_val = int(round((discount_amount_val / calculated_total_val) * 100))
+    else:
+        total_val = calculated_total_val
 
     tracking_num = (order.tracking_number or '').strip()
     tracking_url = order.correos_tracking_url if tracking_num else None
@@ -976,6 +986,8 @@ def generate_order_quote_pdf_view(request, order_id):
         'tax_name': tax_name,
         'tax_percentage': tax_percentage,
         'tax_amount': f"{tax_amount_val:.2f}",
+        'discount_amount': f"{discount_amount_val:.2f}" if discount_amount_val > 0 else None,
+        'discount_percent': discount_percent_val,
         'total_price': f"{total_val:.2f}",
         'branch': quote_branch,
     }

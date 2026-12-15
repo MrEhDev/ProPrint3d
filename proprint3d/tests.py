@@ -2934,6 +2934,14 @@ class KanbanPaidAndCarrierBadgeTestCase(TestCase):
         self.assertEqual(resp_full.status_code, 200)
         order.refresh_from_db()
         self.assertEqual(order.price, Decimal('17.00'))
+        self.assertIsNotNone(order.discount_info)
+        self.assertEqual(order.discount_info['discount_percent'], 15)
+        self.assertEqual(order.discount_info['discount_amount'], Decimal('3.00'))
+        self.assertEqual(order.discount_info['original_price'], Decimal('20.00'))
+
+        pdf_resp = self.client.get(self._reverse('generate_order_quote_pdf', args=[order.id]))
+        self.assertEqual(pdf_resp.status_code, 200)
+        self.assertEqual(pdf_resp['Content-Type'], 'application/pdf')
 
         create_resp = self.client.post(
             self._reverse('order_create'),
@@ -2961,6 +2969,8 @@ class KanbanPaidAndCarrierBadgeTestCase(TestCase):
         self.assertIn('applyEditOrderDiscount(10)', dash_html)
         self.assertIn('applyEditOrderDiscount(15)', dash_html)
         self.assertIn('applyEditOrderDiscount(20)', dash_html)
+        self.assertIn('Precio original', dash_html)
+        self.assertIn('-15%', dash_html)
 
 
 

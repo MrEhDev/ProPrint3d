@@ -1438,6 +1438,41 @@ class Order(models.Model):
         return bool(self.is_paid or self.status == 'Cobrado')
 
     @property
+    def original_price_calc(self):
+        """Calcula el precio original sumando piezas (+ IVA + envío si procede) antes de descuentos."""
+        import decimal
+        items = list(self.items.all())
+        if not items:
+            return self.price or decimal.Decimal('0.00')
+        sum_pieces_p = sum((i.price or decimal.Decimal('0.00')) for i in items)
+        if self.has_vat:
+            total_p = round(sum_pieces_p * decimal.Decimal('1.21'), 2)
+        else:
+            total_p = round(sum_pieces_p, 2)
+        if self.include_shipping_in_total and self.shipping_cost:
+            total_p += decimal.Decimal(str(self.shipping_cost))
+        return round(total_p, 2)
+
+    @property
+    def discount_info(self):
+        """Devuelve metadatos del descuento aplicado si order.price es menor al precio original."""
+        import decimal
+        orig = self.original_price_calc
+        final = self.price
+        if orig is None or final is None:
+            return None
+        diff = round(orig - final, 2)
+        if diff <= decimal.Decimal('0.01') or orig <= decimal.Decimal('0.00'):
+            return None
+        pct = int(round((diff / orig) * 100))
+        return {
+            'original_price': orig,
+            'final_price': final,
+            'discount_amount': diff,
+            'discount_percent': pct,
+        }
+
+    @property
     def platform_badge_info(self):
         """Metadatos visuales (color e icono) según la plataforma de venta."""
         plat = (self.platform or '').strip()

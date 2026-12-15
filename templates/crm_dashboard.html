@@ -856,7 +856,16 @@
                             <div class="flex items-center justify-between pt-2 border-t border-gray-100 dark:border-gray-800 mt-2 text-sm">
                                 <div class="flex items-baseline gap-1.5 flex-wrap">
                                     <span class="text-xs text-gray-400 uppercase font-semibold">Total:</span>
+                                    {% if group.order.discount_info %}
+                                    <span class="text-xs text-gray-400 line-through font-semibold">€{{ group.order.discount_info.original_price|floatformat:2 }}</span>
+                                    <span class="text-base font-black text-emerald-600 dark:text-emerald-400">€{{ group.order.price|floatformat:2 }}</span>
+                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-black bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300 border border-amber-300/60 dark:border-amber-700"
+                                        title="Descuento aplicado: -€{{ group.order.discount_info.discount_amount|floatformat:2 }} (-{{ group.order.discount_info.discount_percent }}%)">
+                                        -{{ group.order.discount_info.discount_percent }}%
+                                    </span>
+                                    {% else %}
                                     <span class="text-base font-black text-emerald-600 dark:text-emerald-400">€{{ group.order.price }}</span>
+                                    {% endif %}
                                     {% if group.order.hourly_rate_info %}
                                     <span class="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded text-[10px] font-bold border {{ group.order.hourly_rate_info.badge_css }}"
                                         title="{{ group.order.hourly_rate_info.tooltip }}">
@@ -1172,11 +1181,31 @@
                                 <span
                                     class="text-xs text-emerald-600 dark:text-emerald-400 uppercase font-black tracking-wider block">Total
                                     Pedido</span>
-                                <span class="text-lg font-black text-emerald-600 dark:text-emerald-400">€{{ group.order.price }}</span>
+                                <div class="flex items-baseline gap-1.5 flex-wrap">
+                                    {% if group.order.discount_info %}
+                                    <span class="text-xs text-gray-400 line-through font-semibold">€{{ group.order.discount_info.original_price|floatformat:2 }}</span>
+                                    <span class="text-lg font-black text-emerald-600 dark:text-emerald-400">€{{ group.order.price|floatformat:2 }}</span>
+                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-black bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300 border border-amber-300/60 dark:border-amber-700"
+                                        title="Descuento aplicado: -€{{ group.order.discount_info.discount_amount|floatformat:2 }} (-{{ group.order.discount_info.discount_percent }}%)">
+                                        -{{ group.order.discount_info.discount_percent }}%
+                                    </span>
+                                    {% else %}
+                                    <span class="text-lg font-black text-emerald-600 dark:text-emerald-400">€{{ group.order.price }}</span>
+                                    {% endif %}
+                                </div>
+                                {% elif group.all_items_in_this_col and group.order.discount_info %}
+                                <div class="flex items-baseline gap-1.5 flex-wrap">
+                                    <span class="text-xs text-gray-400 line-through font-semibold">€{{ group.order.discount_info.original_price|floatformat:2 }}</span>
+                                    <span class="text-sm font-black text-primary">€{{ group.order.price|floatformat:2 }}</span>
+                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-black bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300 border border-amber-300/60 dark:border-amber-700"
+                                        title="Descuento aplicado: -€{{ group.order.discount_info.discount_amount|floatformat:2 }} (-{{ group.order.discount_info.discount_percent }}%)">
+                                        -{{ group.order.discount_info.discount_percent }}%
+                                    </span>
+                                </div>
                                 {% else %}
                                 <span class="text-sm font-bold text-primary">€{{ group.group_price|floatformat:2 }}</span>
                                 {% if group.total_items_in_order > 1 and not group.all_items_in_this_col %}
-                                <span class="block text-xs text-gray-400">(de €{{ group.order.price }}) · ⏱️ {{ group.group_print_time_str }}</span>
+                                <span class="block text-xs text-gray-400">(de €{{ group.order.price }}{% if group.order.discount_info %} · -{{ group.order.discount_info.discount_percent }}%{% endif %}) · ⏱️ {{ group.group_print_time_str }}</span>
                                 {% endif %}
                                 {% endif %}
                             </div>
@@ -3781,8 +3810,8 @@
                         </button>
                         <button type="button" onclick="resetEditOrderCustomTotal()"
                             class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-gray-100 hover:bg-gray-200 text-gray-700 dark:bg-gray-800 dark:hover:bg-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-700 transition active:scale-95"
-                            title="Volver al total calculado automáticamente desde las piezas">
-                            ↺ Auto
+                            title="Restablecer el precio original calculado desde las piezas">
+                            ↺ Precio original
                         </button>
                     </div>
                 </div>
