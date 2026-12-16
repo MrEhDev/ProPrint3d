@@ -974,13 +974,17 @@
                                     </label>
                                     {% endif %}
                                     {% if group.order.notes %}
-                                    <span class="relative group/note inline-flex items-center text-sm text-amber-500 hover:text-amber-600 cursor-help select-none flex-shrink-0" onclick="event.stopPropagation();">
-                                        📝
+                                    <span class="relative group/note inline-flex items-center text-sm text-amber-500 hover:text-amber-600 cursor-pointer select-none flex-shrink-0"
+                                        data-note-text="{{ group.order.notes }}"
+                                        onclick="copyKanbanNoteText(this, event);"
+                                        title="Clic para copiar nota del pedido">
+                                        <span class="js-note-icon">📝</span>
                                         <span class="pointer-events-none absolute top-full left-0 mt-1 hidden group-hover/note:flex flex-col items-start z-[9999] min-w-[160px] max-w-[280px]">
                                             <span class="w-2 h-2 ml-3 -mb-1 bg-gray-900 border-l border-t border-gray-700/80 rotate-45 z-10"></span>
                                             <span class="bg-gray-900 text-white rounded-lg p-2 shadow-2xl border border-gray-700/80 w-full text-left leading-tight">
-                                                <span class="block text-xs font-bold uppercase tracking-wider text-amber-400 border-b border-gray-700/80 pb-1 mb-1 flex items-center gap-1">
-                                                    <span>📝</span> Notas del Pedido
+                                                <span class="block text-xs font-bold uppercase tracking-wider text-amber-400 border-b border-gray-700/80 pb-1 mb-1 flex items-center justify-between gap-2">
+                                                    <span>📝 Notas del Pedido</span>
+                                                    <span class="js-note-copy-hint text-[10px] font-semibold text-gray-400 normal-case">Clic para copiar</span>
                                                 </span>
                                                 <span class="block text-sm font-normal text-gray-200 whitespace-pre-line break-words leading-snug">{{ group.order.notes }}</span>
                                             </span>
@@ -1104,12 +1108,17 @@
                                         </span>
 
                                         {% if item.display_notes %}
-                                        <span class="relative group/note inline-flex items-center text-sm text-amber-500 hover:text-amber-600 cursor-help select-none flex-shrink-0" onclick="event.stopPropagation();" data-no-card-nav>
-                                            📝
+                                        <span class="relative group/note inline-flex items-center text-sm text-amber-500 hover:text-amber-600 cursor-pointer select-none flex-shrink-0"
+                                            data-note-text="{{ item.display_notes }}"
+                                            onclick="copyKanbanNoteText(this, event);"
+                                            title="Clic para copiar nota de la pieza"
+                                            data-no-card-nav>
+                                            <span class="js-note-icon">📝</span>
                                             <span class="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 hidden group-hover/note:flex flex-col items-center z-[9999] min-w-[150px] max-w-[260px]">
                                                 <span class="bg-gray-900 text-white rounded-lg p-2 shadow-2xl border border-gray-700/80 w-full text-left leading-tight">
-                                                    <span class="block text-xs font-bold uppercase tracking-wider text-amber-400 border-b border-gray-700/80 pb-1 mb-1 flex items-center gap-1">
-                                                        <span>📝</span> Notas de la Pieza
+                                                    <span class="block text-xs font-bold uppercase tracking-wider text-amber-400 border-b border-gray-700/80 pb-1 mb-1 flex items-center justify-between gap-2">
+                                                        <span>📝 Notas de la Pieza</span>
+                                                        <span class="js-note-copy-hint text-[10px] font-semibold text-gray-400 normal-case">Clic para copiar</span>
                                                     </span>
                                                     <span class="block text-sm font-normal text-gray-200 whitespace-pre-line break-words leading-snug">{{ item.display_notes }}</span>
                                                 </span>
@@ -1615,8 +1624,11 @@
             </div>
 
             {% if order.notes %}
-            <div class="mb-2.5 p-2 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200/60 dark:border-amber-800/40 text-xs text-amber-800 dark:text-amber-300">
-                📝 <span class="font-medium">{{ order.notes }}</span>
+            <div onclick="copyKanbanNoteText(this, event);" data-note-text="{{ order.notes }}"
+                class="mb-2.5 p-2 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200/60 dark:border-amber-800/40 text-xs text-amber-800 dark:text-amber-300 cursor-pointer active:scale-[0.99] transition flex items-start justify-between gap-2"
+                title="Clic para copiar nota">
+                <div><span class="js-note-icon">📝</span> <span class="font-medium">{{ order.notes }}</span></div>
+                <span class="js-note-copy-hint text-[10px] font-bold opacity-70 shrink-0">Copiar</span>
             </div>
             {% endif %}
 
@@ -3894,6 +3906,59 @@
                 if (arrow) arrow.textContent = '▶';
             }
         }
+    }
+
+    // ==========================================
+    // COPIAR NOTA DE TARJETA KANBAN AL PORTAPAPELES
+    // ==========================================
+    function copyKanbanNoteText(el, ev) {
+        if (ev) {
+            ev.stopPropagation();
+            ev.preventDefault();
+        }
+        const text = (el && el.dataset && el.dataset.noteText) ? el.dataset.noteText : '';
+        if (!text) return;
+
+        const showCopiedFeedback = () => {
+            const iconEl = el.querySelector('.js-note-icon');
+            const hintEl = el.querySelector('.js-note-copy-hint');
+            if (iconEl) {
+                const origIcon = iconEl.textContent;
+                iconEl.textContent = '✅';
+                setTimeout(() => { iconEl.textContent = origIcon; }, 1400);
+            }
+            if (hintEl) {
+                const origHint = hintEl.textContent;
+                hintEl.textContent = '¡Copiado!';
+                hintEl.classList.add('text-emerald-400');
+                setTimeout(() => {
+                    hintEl.textContent = origHint;
+                    hintEl.classList.remove('text-emerald-400');
+                }, 1400);
+            }
+        };
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(showCopiedFeedback).catch(() => {
+                fallbackCopyText(text);
+                showCopiedFeedback();
+            });
+        } else {
+            fallbackCopyText(text);
+            showCopiedFeedback();
+        }
+    }
+
+    function fallbackCopyText(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta);
     }
 
     // ==========================================
