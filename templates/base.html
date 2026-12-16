@@ -173,6 +173,10 @@
         html.dark body {
             position: relative;
         }
+        html, body {
+            overflow-x: clip;
+            max-width: 100%;
+        }
         html:not(.dark) body::before,
         html.dark body::before {
             content: "";

@@ -169,7 +169,7 @@
         </div>
 
         <!-- Filtro por Categorías (Fila Inferior - Ancho Completo) -->
-        <div class="flex items-center justify-start md:justify-center gap-2.5 overflow-x-auto pb-2 scrollbar-none flex-wrap">
+        <div class="flex items-center justify-start md:justify-center gap-2.5 pb-2 flex-wrap">
             <a href="{% url 'catalog' %}{% if search_query %}?q={{ search_query|urlencode }}{% endif %}" 
                data-category-link
                data-category-slug=""
