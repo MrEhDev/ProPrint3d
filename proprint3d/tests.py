@@ -3072,6 +3072,37 @@ class ProductMediaRenamingTestCase(TestCase):
                 self.assertTrue(os.path.exists(os.path.join(priv_dir, 'products/gallery/figura-exclusiva-1.jpg')))
                 self.assertTrue(os.path.exists(os.path.join(media_dir, 'models_3d/figura-exclusiva-1.3mf')))
 
+    def test_compressed_product_image_strips_exif_and_ai_metadata(self):
+        import io
+        import tempfile
+        from PIL import Image
+        from PIL.PngImagePlugin import PngInfo
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from django.test import override_settings
+
+        png_meta = PngInfo()
+        png_meta.add_text('parameters', 'prompt: 3d printed trophy, AI generated')
+        png_meta.add_text('Software', 'ComfyUI')
+
+        buf = io.BytesIO()
+        Image.new('RGBA', (60, 60), color=(200, 100, 50, 255)).save(buf, format='PNG', pnginfo=png_meta)
+        uploaded = SimpleUploadedFile('ai_render.png', buf.getvalue(), content_type='image/png')
+
+        with tempfile.TemporaryDirectory() as media_dir, tempfile.TemporaryDirectory() as priv_dir:
+            with override_settings(MEDIA_ROOT=media_dir, PRIVATE_MEDIA_ROOT=priv_dir):
+                prod = Product.objects.create(
+                    title='Copa Limpia',
+                    description='Sin metadatos',
+                    price=Decimal('15.00'),
+                    main_image=uploaded,
+                )
+                with Image.open(prod.main_image.path) as saved_img:
+                    self.assertEqual(len(saved_img.getexif()), 0)
+                    self.assertNotIn('parameters', saved_img.info)
+                    self.assertNotIn('Software', saved_img.info)
+                    self.assertNotIn('exif', saved_img.info)
+
+
 
 
 

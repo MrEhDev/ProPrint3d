@@ -11,7 +11,7 @@ import io
 import os
 import re
 from urllib.parse import quote
-from PIL import Image
+from PIL import Image, ImageOps
 
 
 def _get_product_file_base_name(product):
@@ -92,19 +92,23 @@ def compress_image_field(image_field, max_width=1200, quality=80):
         return False
         
     try:
-        # Abrir imagen original
+        # Abrir imagen original, aplicar orientación EXIF y descartar metadatos
         img = Image.open(image_field)
-        
-        # Convertir a RGB si es PNG con transparencia para guardar como JPEG
-        if img.mode in ('RGBA', 'P'):
+        img = ImageOps.exif_transpose(img)
+
+        # Convertir cualquier modo no compatible con JPEG (RGBA, P, LA, CMYK, etc.) a RGB
+        if img.mode != 'RGB':
             img = img.convert('RGB')
-            
+
         # Redimensionar si es muy grande
         if img.width > max_width:
-            output_size = (max_width, int((max_width/img.width) * img.height))
+            output_size = (max_width, int((max_width / img.width) * img.height))
             img = img.resize(output_size, Image.Resampling.LANCZOS)
-            
-        # Guardar en memoria
+
+        # Limpiar cualquier metadato residual (EXIF, XMP, IPTC, C2PA, info de IA/software)
+        img.info.clear()
+
+        # Guardar en memoria como JPEG limpio sin metadatos
         output_io = io.BytesIO()
         img.save(output_io, format='JPEG', quality=quality, optimize=True)
         
