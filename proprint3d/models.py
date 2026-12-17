@@ -8,9 +8,80 @@ from django.utils.text import slugify
 from django.core.files.base import ContentFile
 from .storage import media_or_private_storage, move_stored_file_privacy
 import io
+import os
 import re
 from urllib.parse import quote
 from PIL import Image
+
+
+def _get_product_file_base_name(product):
+    """Devuelve el nombre base (slug seguro) para los archivos de un producto."""
+    base = ''
+    if product is not None:
+        base = (getattr(product, 'slug', '') or '').strip()
+        if not base:
+            base = slugify(getattr(product, 'title', '') or '')
+        if not base and getattr(product, 'pk', None):
+            base = f"producto-{product.pk}"
+    base = (base or 'producto')[:120].rstrip('-')
+    return base or 'producto'
+
+
+def _build_unique_product_path(folder, base_name, ext, storage, numbered=False):
+    """
+    Construye una ruta única dentro de `folder` usando `base_name` y `ext`.
+    Si `numbered=True`, empieza en `-1`, `-2`, ...; si `False`, intenta primero sin número.
+    """
+    from .storage import PRIVATE_PREFIX
+
+    clean_ext = (ext or '').lower()
+    if clean_ext and not clean_ext.startswith('.'):
+        clean_ext = f'.{clean_ext}'
+
+    def _exists_anywhere(rel_path):
+        if storage.exists(rel_path):
+            return True
+        if storage is media_or_private_storage and storage.exists(f"{PRIVATE_PREFIX}{rel_path}"):
+            return True
+        return False
+
+    if not numbered:
+        candidate = f"{folder}/{base_name}{clean_ext}"
+        if not _exists_anywhere(candidate):
+            return candidate
+
+    counter = 1
+    while True:
+        candidate = f"{folder}/{base_name}-{counter}{clean_ext}"
+        if not _exists_anywhere(candidate):
+            return candidate
+        counter += 1
+
+
+def product_main_image_upload_to(instance, filename):
+    _, ext = os.path.splitext(filename or '')
+    base_name = _get_product_file_base_name(instance)
+    return _build_unique_product_path('products', base_name, ext or '.jpg', media_or_private_storage, numbered=False)
+
+
+def product_model_file_upload_to(instance, filename):
+    _, ext = os.path.splitext(filename or '')
+    base_name = _get_product_file_base_name(instance)
+    storage = instance._meta.get_field('model_file').storage
+    return _build_unique_product_path('models_3d', base_name, ext, storage, numbered=False)
+
+
+def product_file_upload_to(instance, filename):
+    _, ext = os.path.splitext(filename or '')
+    base_name = _get_product_file_base_name(getattr(instance, 'product', None))
+    storage = instance._meta.get_field('file').storage
+    return _build_unique_product_path('models_3d', base_name, ext, storage, numbered=True)
+
+
+def product_gallery_image_upload_to(instance, filename):
+    _, ext = os.path.splitext(filename or '')
+    base_name = _get_product_file_base_name(getattr(instance, 'product', None))
+    return _build_unique_product_path('products/gallery', base_name, ext or '.jpg', media_or_private_storage, numbered=True)
 
 def compress_image_field(image_field, max_width=1200, quality=80):
     """
@@ -38,7 +109,7 @@ def compress_image_field(image_field, max_width=1200, quality=80):
         img.save(output_io, format='JPEG', quality=quality, optimize=True)
         
         # Cambiar el archivo en el campo (con extensión .jpg)
-        file_name = image_field.name.split('.')[0] + '.jpg'
+        file_name = os.path.splitext(image_field.name)[0] + '.jpg'
         image_field.save(file_name, ContentFile(output_io.getvalue()), save=False)
         return True
     except Exception as e:
@@ -176,7 +247,7 @@ class Product(models.Model):
     title = models.CharField(max_length=200)
     slug = models.SlugField(max_length=200, unique=True, blank=True)
     description = models.TextField()
-    main_image = models.ImageField(upload_to='products/', storage=media_or_private_storage, blank=True, null=True)
+    main_image = models.ImageField(upload_to=product_main_image_upload_to, storage=media_or_private_storage, blank=True, null=True)
     dimensions = models.CharField(max_length=100, blank=True, null=True, help_text="Ej: 10x10x15 cm")
     
     # Precios y métricas
@@ -198,7 +269,7 @@ class Product(models.Model):
     
     # Archivo 3D privado (STL, 3MF, STEP, etc) accesible solo por administradores
     model_file = models.FileField(
-        upload_to='models_3d/', 
+        upload_to=product_model_file_upload_to, 
         blank=True, 
         null=True, 
         help_text="Archivo 3D (.stl, .3mf, .step, .zip) accesible solo por administradores"
@@ -431,7 +502,7 @@ class ProductFile(models.Model):
     ARCHIVE_EXTENSIONS = {'zip', 'rar', '7z'}
 
     product = models.ForeignKey(Product, related_name='files', on_delete=models.CASCADE)
-    file = models.FileField(upload_to='models_3d/')
+    file = models.FileField(upload_to=product_file_upload_to)
     original_name = models.CharField(max_length=255, blank=True, default='')
     file_type = models.CharField(max_length=20, choices=FILE_TYPE_CHOICES, default='3d')
     label = models.CharField(max_length=120, blank=True, default='')
@@ -472,11 +543,14 @@ class ProductFile(models.Model):
         return 'other'
 
     def save(self, *args, **kwargs):
-        import os
-        if self.file and not self.original_name:
-            self.original_name = os.path.basename(self.file.name)
-        self.file_type = self.detect_file_type(self.original_name or (self.file.name if self.file else ''))
+        raw_name = self.original_name or (self.file.name if self.file else '')
+        self.file_type = self.detect_file_type(raw_name)
         super().save(*args, **kwargs)
+        if self.file and self.file.name:
+            final_name = os.path.basename(self.file.name)
+            if self.original_name != final_name:
+                self.original_name = final_name
+                ProductFile.objects.filter(pk=self.pk).update(original_name=final_name)
 
     def __str__(self):
         return f"{self.file_name} ({self.product.title})"
@@ -488,7 +562,7 @@ class ProductFile(models.Model):
 # =====================================================================
 class ProductImage(models.Model):
     product = models.ForeignKey(Product, related_name='images', on_delete=models.CASCADE)
-    image = models.ImageField(upload_to='products/gallery/', storage=media_or_private_storage)
+    image = models.ImageField(upload_to=product_gallery_image_upload_to, storage=media_or_private_storage)
     is_cover = models.BooleanField(default=False, help_text="¿Es la imagen principal?")
     created_at = models.DateTimeField(auto_now_add=True)
 

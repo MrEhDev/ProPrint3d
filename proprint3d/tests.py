@@ -1953,16 +1953,16 @@ class Phase3FilesPendingCatalogAndShippingLabelsTestCase(TestCase):
         files = list(prod.files.all())
         self.assertEqual(len(files), 3)
         types_by_name = {f.file_name: f.file_type for f in files}
-        self.assertEqual(types_by_name['base_trofeo.3mf'], '3d')
-        self.assertEqual(types_by_name['placa_frontal.stl'], '3d')
-        self.assertEqual(types_by_name['FuenteEvento.ttf'], 'font')
+        self.assertEqual(types_by_name['trofeo-personalizable-1.3mf'], '3d')
+        self.assertEqual(types_by_name['trofeo-personalizable-1.stl'], '3d')
+        self.assertEqual(types_by_name['trofeo-personalizable-1.ttf'], 'font')
 
         # Detalle muestra los archivos
         detail_resp = self.client.get(f'/product/{prod.slug}/')
         self.assertEqual(detail_resp.status_code, 200)
         detail_html = detail_resp.content.decode('utf-8')
-        self.assertIn('base_trofeo.3mf', detail_html)
-        self.assertIn('FuenteEvento.ttf', detail_html)
+        self.assertIn('trofeo-personalizable-1.3mf', detail_html)
+        self.assertIn('trofeo-personalizable-1.ttf', detail_html)
 
         # Descarga protegida para staff y bloqueada para anónimos
         font_file = next(f for f in files if f.file_type == 'font')
@@ -2971,6 +2971,107 @@ class KanbanPaidAndCarrierBadgeTestCase(TestCase):
         self.assertIn('applyEditOrderDiscount(20)', dash_html)
         self.assertIn('Precio original', dash_html)
         self.assertIn('-15%', dash_html)
+
+
+class ProductMediaRenamingTestCase(TestCase):
+    def _make_image(self, name='foto.png'):
+        import io
+        from PIL import Image
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        buf = io.BytesIO()
+        Image.new('RGB', (40, 40), color=(120, 180, 220)).save(buf, format='PNG')
+        return SimpleUploadedFile(name, buf.getvalue(), content_type='image/png')
+
+    def test_new_uploads_are_renamed_with_product_slug_and_simple_numbering(self):
+        import tempfile
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from django.test import override_settings
+        from .models import ProductFile, ProductImage
+
+        with tempfile.TemporaryDirectory() as media_dir, tempfile.TemporaryDirectory() as priv_dir:
+            with override_settings(MEDIA_ROOT=media_dir, PRIVATE_MEDIA_ROOT=priv_dir):
+                prod = Product.objects.create(
+                    title='Llavero Personalizado',
+                    description='Prueba de renombrado',
+                    price=Decimal('9.50'),
+                    main_image=self._make_image('IMG_20261217.png'),
+                    model_file=SimpleUploadedFile('archivo_original.3mf', b'3mf-legacy'),
+                )
+                self.assertEqual(prod.main_image.name, 'products/llavero-personalizado.jpg')
+                self.assertEqual(prod.model_file.name, 'models_3d/llavero-personalizado.3mf')
+
+                g1 = ProductImage.objects.create(product=prod, image=self._make_image('WhatsApp1.png'))
+                g2 = ProductImage.objects.create(product=prod, image=self._make_image('WhatsApp2.png'))
+                self.assertEqual(g1.image.name, 'products/gallery/llavero-personalizado-1.jpg')
+                self.assertEqual(g2.image.name, 'products/gallery/llavero-personalizado-2.jpg')
+
+                f1 = ProductFile.objects.create(product=prod, file=SimpleUploadedFile('pieza_a.3mf', b'3mf-1'))
+                f2 = ProductFile.objects.create(product=prod, file=SimpleUploadedFile('pieza_b.3mf', b'3mf-2'))
+                self.assertEqual(f1.file.name, 'models_3d/llavero-personalizado-1.3mf')
+                self.assertEqual(f1.original_name, 'llavero-personalizado-1.3mf')
+                self.assertEqual(f2.file.name, 'models_3d/llavero-personalizado-2.3mf')
+                self.assertEqual(f2.original_name, 'llavero-personalizado-2.3mf')
+
+    def test_rename_product_media_command_renames_existing_public_and_private_files(self):
+        import os
+        import tempfile
+        from django.core.management import call_command
+        from django.test import override_settings
+        from .models import Category, ProductFile, ProductImage
+
+        with tempfile.TemporaryDirectory() as media_dir, tempfile.TemporaryDirectory() as priv_dir:
+            with override_settings(MEDIA_ROOT=media_dir, PRIVATE_MEDIA_ROOT=priv_dir):
+                priv_cat = Category.objects.create(name='Privada Test', is_private=True)
+                prod = Product.objects.create(
+                    title='Figura Exclusiva',
+                    description='Con archivos antiguos',
+                    price=Decimal('25.00'),
+                )
+                prod.categories.add(priv_cat)
+
+                # Simular archivos antiguos en disco y en BD
+                old_main = 'private/products/DSC_9999.jpg'
+                old_gal = 'private/products/gallery/IMG_8888.jpg'
+                old_pf = 'models_3d/modelo_viejo.3mf'
+
+                for root, rel, data in [
+                    (priv_dir, 'products/DSC_9999.jpg', b'img-main'),
+                    (priv_dir, 'products/gallery/IMG_8888.jpg', b'img-gal'),
+                    (media_dir, old_pf, b'3mf-data'),
+                ]:
+                    full = os.path.join(root, rel)
+                    os.makedirs(os.path.dirname(full), exist_ok=True)
+                    with open(full, 'wb') as fh:
+                        fh.write(data)
+
+                Product.objects.filter(pk=prod.pk).update(main_image=old_main)
+                g = ProductImage(product=prod)
+                g.image.name = old_gal
+                ProductImage.objects.bulk_create([g])
+                g = ProductImage.objects.get(product=prod)
+
+                pf = ProductFile(product=prod, original_name='modelo_viejo.3mf', file_type='3d')
+                pf.file.name = old_pf
+                ProductFile.objects.bulk_create([pf])
+                pf = ProductFile.objects.get(product=prod)
+
+                call_command('rename_product_media')
+
+                prod.refresh_from_db()
+                g.refresh_from_db()
+                pf.refresh_from_db()
+
+                self.assertEqual(prod.main_image.name, 'private/products/figura-exclusiva.jpg')
+                self.assertEqual(g.image.name, 'private/products/gallery/figura-exclusiva-1.jpg')
+                self.assertEqual(pf.file.name, 'models_3d/figura-exclusiva-1.3mf')
+                self.assertEqual(pf.original_name, 'figura-exclusiva-1.3mf')
+
+                self.assertTrue(os.path.exists(os.path.join(priv_dir, 'products/figura-exclusiva.jpg')))
+                self.assertFalse(os.path.exists(os.path.join(priv_dir, 'products/DSC_9999.jpg')))
+                self.assertTrue(os.path.exists(os.path.join(priv_dir, 'products/gallery/figura-exclusiva-1.jpg')))
+                self.assertTrue(os.path.exists(os.path.join(media_dir, 'models_3d/figura-exclusiva-1.3mf')))
+
 
 
 

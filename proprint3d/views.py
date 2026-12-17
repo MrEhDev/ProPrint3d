@@ -320,12 +320,13 @@ def _save_uploaded_product_files(product, request):
     """Guarda archivos múltiples (3MF, STL, tipografías, etc.) asociados a un producto."""
     created_names = set()
     for uploaded in request.FILES.getlist('extra_files'):
-        pf = ProductFile.objects.create(
+        orig_name = os.path.basename(getattr(uploaded, 'name', '') or '')
+        if orig_name:
+            created_names.add(orig_name)
+        ProductFile.objects.create(
             product=product,
             file=uploaded,
-            original_name=os.path.basename(getattr(uploaded, 'name', '') or ''),
         )
-        created_names.add(pf.original_name)
 
     legacy_upload = request.FILES.get('model_file')
     if legacy_upload:
@@ -334,7 +335,7 @@ def _save_uploaded_product_files(product, request):
             ProductFile.objects.create(
                 product=product,
                 file=product.model_file.name,
-                original_name=orig_name,
+                original_name=os.path.basename(product.model_file.name),
             )
 
 
