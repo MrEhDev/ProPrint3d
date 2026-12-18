@@ -8,10 +8,8 @@
 {% block og_description %}{{ product.description|truncatewords:20|striptags }}{% endblock %}
 {% block canonical_url %}https://proprint3d.shop{{ product.get_absolute_url }}{% endblock %}
 {% block og_url %}https://proprint3d.shop{{ product.get_absolute_url }}{% endblock %}
-{% block og_image %}{% if product.main_image %}https://proprint3d.shop{{ product.main_image.url }}{% else
-%}https://proprint3d.shop{% static 'images/hero_3d_render.png' %}{% endif %}{% endblock %}
-{% block twitter_image %}{% if product.main_image %}https://proprint3d.shop{{ product.main_image.url }}{% else
-%}https://proprint3d.shop{% static 'images/hero_3d_render.png' %}{% endif %}{% endblock %}
+{% block og_image %}{% if product.main_image %}https://proprint3d.shop{{ product.main_image.url }}{% else %}https://proprint3d.shop{% static 'images/hero_3d_render.png' %}{% endif %}{% endblock %}
+{% block twitter_image %}{% if product.main_image %}https://proprint3d.shop{{ product.main_image.url }}{% else %}https://proprint3d.shop{% static 'images/hero_3d_render.png' %}{% endif %}{% endblock %}
 
 {% block extra_head %}
 <!-- Schema.org Product para Google Search -->
@@ -140,8 +138,7 @@
                         class="absolute bottom-3 left-3 z-10 px-2.5 py-1 rounded-xl bg-black/55 text-white text-[11px] font-bold backdrop-blur-md shadow-sm sm:hidden pointer-events-none flex items-center gap-1">
                         <span id="mobile-photo-indicator">1</span>
                         <span>/</span>
-                        <span>{% if product.main_image %}{{ product.images.all.count|add:1 }}{% else %}{{
-                            product.images.all.count }}{% endif %}</span>
+                        <span>{% if product.main_image %}{{ product.images.all.count|add:1 }}{% else %}{{ product.images.all.count }}{% endif %}</span>
                     </div>
                     {% endif %}
                 </div>
@@ -364,8 +361,7 @@
                     <a href="#included-in-packs-section"
                         class="inline-flex items-center gap-1 text-xs font-black uppercase tracking-wider px-3.5 py-1.5 rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-400/30 hover:bg-indigo-600 hover:text-white transition-all shadow-sm">
                         <span>📦</span>
-                        <span>{% if parent_pack_entries|length == 1 %}Incluida en Pack{% else %}En {{
-                            parent_pack_entries|length }} Packs{% endif %}</span>
+                        <span>{% if parent_pack_entries|length == 1 %}Incluida en Pack{% else %}En {{ parent_pack_entries|length }} Packs{% endif %}</span>
                     </a>
                     {% endif %}
                     {% for cat in product.categories.all %}
@@ -395,8 +391,7 @@
                             de venta</span>
                         {% if product.is_on_sale and product.sale_price %}
                         <div class="flex items-baseline gap-3">
-                            <span class="text-3xl sm:text-4xl font-black text-red-600 dark:text-red-400">€{{
-                                product.sale_price }}</span>
+                            <span class="text-3xl sm:text-4xl font-black text-red-600 dark:text-red-400">€{{ product.sale_price }}</span>
                             <span class="text-xl font-medium text-gray-400 line-through">€{{ product.price }}</span>
                         </div>
                         {% else %}
@@ -447,8 +442,7 @@
                                 <div class="min-w-0">
                                     <div class="flex items-center gap-1.5 min-w-0">
                                         <span
-                                            class="text-xs font-black px-1.5 py-0.5 rounded bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 shrink-0">{{
-                                            p_item.quantity }}x</span>
+                                            class="text-xs font-black px-1.5 py-0.5 rounded bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 shrink-0">{{ p_item.quantity }}x</span>
                                         {% if p_item.product and p_item.product.slug and p_item.product.is_active %}
                                         <a href="{% url 'product_detail' p_item.product.slug %}"
                                             class="text-sm font-bold text-gray-900 dark:text-white hover:text-primary hover:underline truncate">
@@ -460,8 +454,7 @@
                                             {{ p_item.title }}
                                         </a>
                                         {% else %}
-                                        <span class="text-sm font-bold text-gray-900 dark:text-white truncate">{{
-                                            p_item.title }}</span>
+                                        <span class="text-sm font-bold text-gray-900 dark:text-white truncate">{{ p_item.title }}</span>
                                         {% endif %}
                                     </div>
                                 </div>
@@ -479,8 +472,7 @@
                     <div class="flex items-center justify-between gap-2 flex-wrap">
                         <h2
                             class="text-xs font-black uppercase tracking-wider text-indigo-800 dark:text-indigo-300 flex items-center gap-1.5">
-                            <span>📦</span> Esta pieza pertenece {% if parent_pack_entries|length == 1 %}al Pack{% else
-                            %}a {{ parent_pack_entries|length }} Packs{% endif %}
+                            <span>📦</span> Esta pieza pertenece {% if parent_pack_entries|length == 1 %}al Pack{% else %}a {{ parent_pack_entries|length }} Packs{% endif %}
                         </h2>
                         <span class="text-[11px] font-semibold text-indigo-700/80 dark:text-indigo-300/80">
                             Ahorra comprando el conjunto
@@ -502,22 +494,19 @@
                                     <div class="min-w-0">
                                         <div class="flex items-center gap-1.5 flex-wrap">
                                             <span
-                                                class="text-sm font-bold text-gray-900 dark:text-white group-hover:text-primary transition truncate">{{
-                                                p_entry.pack.title }}</span>
+                                                class="text-sm font-bold text-gray-900 dark:text-white group-hover:text-primary transition truncate">{{ p_entry.pack.title }}</span>
                                             {% if not p_entry.pack.is_active %}
                                             <span
                                                 class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-300">Oculto</span>
                                             {% endif %}
                                         </div>
                                         <p class="text-xs text-gray-500 dark:text-gray-400">
-                                            Incluye <strong class="text-indigo-600 dark:text-indigo-400">{{
-                                                p_entry.quantity }}x</strong> de esta pieza
+                                            Incluye <strong class="text-indigo-600 dark:text-indigo-400">{{ p_entry.quantity }}x</strong> de esta pieza
                                         </p>
                                     </div>
                                 </div>
                                 <div class="text-right shrink-0">
-                                    <div class="text-sm font-black text-primary">€{{
-                                        p_entry.pack.effective_price|floatformat:2 }}</div>
+                                    <div class="text-sm font-black text-primary">€{{ p_entry.pack.effective_price|floatformat:2 }}</div>
                                     {% if p_entry.pack.pack_savings %}
                                     <div class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">Ahorras
                                         €{{ p_entry.pack.pack_savings|floatformat:2 }}</div>
@@ -544,8 +533,7 @@
                     <div>
                         <span class="block text-[11px] font-bold uppercase tracking-wider text-gray-400">Dimensiones de
                             la pieza</span>
-                        <span class="block text-sm font-bold text-gray-900 dark:text-white">{{ product.dimensions
-                            }}</span>
+                        <span class="block text-sm font-bold text-gray-900 dark:text-white">{{ product.dimensions }}</span>
                     </div>
                 </div>
                 {% endif %}
@@ -651,8 +639,7 @@
                     <h4
                         class="font-bold text-gray-900 dark:text-white line-clamp-1 text-sm group-hover:text-primary transition-colors">
                         {{ related.title }}</h4>
-                    <p class="text-primary font-black mt-1 text-sm">€{% if related.is_on_sale and related.sale_price
-                        %}{{ related.sale_price }}{% else %}{{ related.price }}{% endif %}</p>
+                    <p class="text-primary font-black mt-1 text-sm">€{% if related.is_on_sale and related.sale_price %}{{ related.sale_price }}{% else %}{{ related.price }}{% endif %}</p>
                 </div>
             </a>
             {% endfor %}
@@ -813,20 +800,17 @@
                             <label
                                 class="flex items-center text-sm font-bold text-amber-900 dark:text-amber-300 cursor-pointer">
                                 <input type="checkbox" name="is_on_sale" onchange="this.form.submit()"
-                                    class="form-checkbox h-5 w-5 text-amber-600 rounded mr-2" {% if product.is_on_sale
-                                    %} checked {% endif %}>
+                                    class="form-checkbox h-5 w-5 text-amber-600 rounded mr-2" {% if product.is_on_sale %} checked {% endif %}>
                                 Activar Oferta
                             </label>
                         </div>
-                        <p class="text-xs text-gray-500 mt-2">Precio oferta actual guardado: <strong>€{{
-                                product.sale_price|default:"No definido" }}</strong>. Modifícalo en "Editar Producto".
+                        <p class="text-xs text-gray-500 mt-2">Precio oferta actual guardado: <strong>€{{ product.sale_price|default:"No definido" }}</strong>. Modifícalo en "Editar Producto".
                         </p>
                     </form>
 
                     <h4 class="font-bold mb-4">Metadatos Internos</h4>
                     <p class="text-sm text-gray-600 dark:text-gray-400 mb-2"><strong>ID:</strong> {{ product.id }}</p>
-                    <p class="text-sm text-gray-600 dark:text-gray-400 mb-2"><strong>Creado:</strong> {{
-                        product.created_at|date:"d/m/Y H:i" }}</p>
+                    <p class="text-sm text-gray-600 dark:text-gray-400 mb-2"><strong>Creado:</strong> {{ product.created_at|date:"d/m/Y H:i" }}</p>
                 </div>
 
                 {% if product.makerworld_url %}
@@ -961,8 +945,7 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                         </svg>
-                        {% if not product_files and not legacy_model_file %}Subir Archivos{% else %}Gestionar Archivos{%
-                        endif %}
+                        {% if not product_files and not legacy_model_file %}Subir Archivos{% else %}Gestionar Archivos{% endif %}
                     </a>
                 </div>
             </div>
@@ -975,11 +958,9 @@
                     <div class="flex items-center gap-2.5 min-w-0">
                         <span
                             class="text-[10px] font-black px-2 py-1 rounded uppercase shrink-0 {% if pf.file_type == 'font' %}bg-amber-500/20 text-amber-300 border border-amber-500/40{% else %}bg-cyan-500/20 text-cyan-300 border border-cyan-500/40{% endif %}">
-                            {% if pf.file_type == 'font' %}🔤 {{ pf.extension|default:"FONT" }}{% else %}{{
-                            pf.extension|default:"3D" }}{% endif %}
+                            {% if pf.file_type == 'font' %}🔤 {{ pf.extension|default:"FONT" }}{% else %}{{ pf.extension|default:"3D" }}{% endif %}
                         </span>
-                        <span class="text-xs font-semibold text-gray-200 truncate" title="{{ pf.file_name }}">{{
-                            pf.file_name }}</span>
+                        <span class="text-xs font-semibold text-gray-200 truncate" title="{{ pf.file_name }}">{{ pf.file_name }}</span>
                     </div>
                     <a href="{% url 'download_product_extra_file' product.slug pf.id %}"
                         class="inline-flex items-center gap-1 px-3 py-1.5 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-bold text-xs rounded-lg transition shrink-0">
@@ -1102,8 +1083,7 @@
     {% endif %}
 
     <div class="absolute bottom-6 text-white/50 text-xs hidden sm:block">
-        Presiona <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-white font-mono">Esc</kbd> para salir {% if
-        product.images.all.count > 0 %}o usa las flechas del teclado <kbd
+        Presiona <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-white font-mono">Esc</kbd> para salir {% if product.images.all.count > 0 %}o usa las flechas del teclado <kbd
             class="px-1.5 py-0.5 rounded bg-white/10 text-white font-mono">&larr;</kbd> <kbd
             class="px-1.5 py-0.5 rounded bg-white/10 text-white font-mono">&rarr;</kbd>{% endif %}
     </div>
