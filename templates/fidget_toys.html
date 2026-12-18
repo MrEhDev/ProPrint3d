@@ -340,11 +340,15 @@
 
     function scoreProduct(p) {
         let score = 0;
-        if (p.fidget_type === answers.fidget_type) score += 4;
-        if (p.noise_level === answers.noise_level) score += 3;
-        else if (answers.noise_level === 'soft' && p.noise_level === 'silent') score += 1;
-        if (p.use_case === answers.use_case || p.use_case === 'both' || answers.use_case === 'both') score += 2;
-        if (p.focus_goal === answers.focus_goal) score += 2;
+        const types = p.fidget_types || [];
+        const noises = p.noise_levels || [];
+        const uses = p.use_cases || [];
+        const goals = p.focus_goals || [];
+        if (types.includes(answers.fidget_type)) score += 4;
+        if (noises.includes(answers.noise_level)) score += 3;
+        else if (answers.noise_level === 'soft' && noises.includes('silent')) score += 1;
+        if (uses.includes(answers.use_case) || uses.includes('both') || answers.use_case === 'both') score += 2;
+        if (goals.includes(answers.focus_goal)) score += 2;
         return score;
     }
 
@@ -365,8 +369,8 @@
                 <div class="p-4 flex-1 flex flex-col justify-between gap-3">
                     <div>
                         <div class="flex flex-wrap gap-1.5 mb-2">
-                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">${NOISE_LABELS[p.noise_level] || ''}</span>
-                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary">${USE_LABELS[p.use_case] || ''}</span>
+                            ${(p.noise_levels || []).map(n => `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">${NOISE_LABELS[n] || ''}</span>`).join('')}
+                            ${(p.use_cases || []).map(u => `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary">${USE_LABELS[u] || ''}</span>`).join('')}
                         </div>
                         <a href="${escapeHtml(p.url)}" class="font-black text-sm text-gray-900 dark:text-white hover:text-primary transition line-clamp-2">${escapeHtml(p.title)}</a>
                         ${p.description ? `<p class="text-xs text-gray-500 dark:text-gray-400 mt-1 line-clamp-2">${escapeHtml(p.description)}</p>` : ''}
@@ -435,11 +439,14 @@
         const grid = document.getElementById('fc-products-grid');
         const empty = document.getElementById('fc-products-empty');
         const filtered = fidgetProducts.filter(p => {
+            const types = p.fidget_types || [];
+            const noises = p.noise_levels || [];
+            const uses = p.use_cases || [];
             if (currentCatalogFilter === 'all') return true;
-            if (currentCatalogFilter === 'silent') return p.noise_level === 'silent';
-            if (currentCatalogFilter === 'loud') return p.noise_level === 'loud' || p.fidget_type === 'clicker';
-            if (currentCatalogFilter === 'pocket') return p.use_case === 'pocket' || p.use_case === 'both';
-            if (currentCatalogFilter === 'passthrough') return p.fidget_type === 'passthrough' || p.fidget_type === 'articulated';
+            if (currentCatalogFilter === 'silent') return noises.includes('silent');
+            if (currentCatalogFilter === 'loud') return noises.includes('loud') || types.includes('clicker');
+            if (currentCatalogFilter === 'pocket') return uses.includes('pocket') || uses.includes('both');
+            if (currentCatalogFilter === 'passthrough') return types.includes('passthrough') || types.includes('articulated');
             return true;
         });
 

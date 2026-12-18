@@ -271,51 +271,55 @@ def trophies_medals_view(request):
     })
 
 
+def _split_fidget_csv(raw_val):
+    return [v.strip() for v in (raw_val or '').split(',') if v.strip()]
+
+
 def _infer_fidget_attrs(product):
-    """Devuelve metadatos fidget del producto con heurística de respaldo si no están etiquetados."""
+    """Devuelve listas de metadatos fidget del producto con heurística de respaldo si no están etiquetados."""
     text = f"{product.title or ''} {product.description or ''}".lower()
 
-    ftype = product.fidget_type
-    if not ftype:
+    ftypes = _split_fidget_csv(product.fidget_type)
+    if not ftypes:
         if any(k in text for k in ['click', 'tecla', 'keyboard', 'switch', 'mecánic']):
-            ftype = 'clicker'
+            ftypes = ['clicker']
         elif any(k in text for k in ['passthrough', 'espiral', 'spiral', 'cone', 'cono', 'ilusión', 'hipnót']):
-            ftype = 'passthrough'
+            ftypes = ['passthrough']
         elif any(k in text for k in ['engranaje', 'gear', 'spinner', 'giro', 'ruleta']):
-            ftype = 'gear_spinner'
+            ftypes = ['gear_spinner']
         elif any(k in text for k in ['flexi', 'articulad', 'dragón', 'dragon', 'pulpo', 'serpiente', 'gusano']):
-            ftype = 'articulated'
+            ftypes = ['articulated']
         else:
-            ftype = 'slider'
+            ftypes = ['slider']
 
-    noise = product.fidget_noise_level
-    if not noise:
-        if ftype == 'clicker':
-            noise = 'loud'
-        elif ftype == 'gear_spinner':
-            noise = 'soft'
+    noises = _split_fidget_csv(product.fidget_noise_level)
+    if not noises:
+        if 'clicker' in ftypes:
+            noises = ['loud']
+        elif 'gear_spinner' in ftypes:
+            noises = ['soft']
         else:
-            noise = 'silent'
+            noises = ['silent']
 
-    use_case = product.fidget_use_case
-    if not use_case:
+    use_cases = _split_fidget_csv(product.fidget_use_case)
+    if not use_cases:
         if any(k in text for k in ['llavero', 'bolsillo', 'mini', 'portátil', 'pocket']):
-            use_case = 'pocket'
-        elif ftype in ('passthrough', 'articulated'):
-            use_case = 'desk'
+            use_cases = ['pocket']
+        elif any(t in ('passthrough', 'articulated') for t in ftypes):
+            use_cases = ['desk']
         else:
-            use_case = 'both'
+            use_cases = ['both']
 
-    goal = product.fidget_focus_goal
-    if not goal:
-        if ftype in ('slider', 'gear_spinner'):
-            goal = 'concentration'
-        elif ftype in ('articulated', 'passthrough'):
-            goal = 'stress'
+    goals = _split_fidget_csv(product.fidget_focus_goal)
+    if not goals:
+        if any(t in ('slider', 'gear_spinner') for t in ftypes):
+            goals = ['concentration']
+        elif any(t in ('articulated', 'passthrough') for t in ftypes):
+            goals = ['stress']
         else:
-            goal = 'gift'
+            goals = ['gift']
 
-    return ftype, noise, use_case, goal
+    return ftypes, noises, use_cases, goals
 
 
 def _get_product_fidget_badges(product):
@@ -332,7 +336,7 @@ def _get_product_fidget_badges(product):
     if not is_fidget:
         return []
 
-    ftype, noise, use_case, goal = _infer_fidget_attrs(product)
+    ftypes, noises, use_cases, goals = _infer_fidget_attrs(product)
     type_map = {
         'clicker': ('🔘 Clicker mecánico', 'bg-violet-500/10 text-violet-700 dark:text-violet-300 border-violet-500/25'),
         'slider': ('🧲 Slider / Infinito', 'bg-violet-500/10 text-violet-700 dark:text-violet-300 border-violet-500/25'),
@@ -356,10 +360,11 @@ def _get_product_fidget_badges(product):
         'gift': ('🎁 Regalo / Colección', 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-indigo-500/25'),
     }
     badges = []
-    for mapping, key in [(noise_map, noise), (type_map, ftype), (use_map, use_case), (goal_map, goal)]:
-        if key in mapping:
-            label, css = mapping[key]
-            badges.append({'label': label, 'css': css})
+    for mapping, keys in [(noise_map, noises), (type_map, ftypes), (use_map, use_cases), (goal_map, goals)]:
+        for key in keys:
+            if key in mapping:
+                label, css = mapping[key]
+                badges.append({'label': label, 'css': css})
     return badges
 
 
@@ -375,6 +380,9 @@ def fidget_toys_view(request):
             Q(categories__slug__icontains='fidget')
             | Q(categories__name__icontains='fidget')
             | ~Q(fidget_type='')
+            | ~Q(fidget_noise_level='')
+            | ~Q(fidget_use_case='')
+            | ~Q(fidget_focus_goal='')
             | Q(title__icontains='fidget')
             | Q(description__icontains='fidget')
         )
@@ -385,7 +393,7 @@ def fidget_toys_view(request):
 
     fidget_products = []
     for p in fidget_qs:
-        ftype, noise, use_case, goal = _infer_fidget_attrs(p)
+        ftypes, noises, use_cases, goals = _infer_fidget_attrs(p)
         eff_price = float(p.sale_price if (p.is_on_sale and p.sale_price) else p.price)
         fidget_products.append({
             'id': p.id,
@@ -397,10 +405,10 @@ def fidget_toys_view(request):
             'original_price': float(p.price),
             'is_on_sale': bool(p.is_on_sale and p.sale_price),
             'description': (p.description or '')[:160],
-            'fidget_type': ftype,
-            'noise_level': noise,
-            'use_case': use_case,
-            'focus_goal': goal,
+            'fidget_types': ftypes,
+            'noise_levels': noises,
+            'use_cases': use_cases,
+            'focus_goals': goals,
         })
 
     fidget_category = Category.objects.filter(

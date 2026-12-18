@@ -121,9 +121,46 @@ class ProductFromCalcForm(forms.ModelForm):
         })
     )
 
+    fidget_type = forms.MultipleChoiceField(
+        choices=Product.FIDGET_TYPE_CHOICES,
+        required=False,
+        widget=forms.CheckboxSelectMultiple(attrs={'class': 'w-4 h-4 text-violet-600 rounded border-gray-300 dark:border-gray-600 focus:ring-violet-500'}),
+    )
+    fidget_noise_level = forms.MultipleChoiceField(
+        choices=Product.FIDGET_NOISE_CHOICES,
+        required=False,
+        widget=forms.CheckboxSelectMultiple(attrs={'class': 'w-4 h-4 text-violet-600 rounded border-gray-300 dark:border-gray-600 focus:ring-violet-500'}),
+    )
+    fidget_use_case = forms.MultipleChoiceField(
+        choices=Product.FIDGET_USE_CASE_CHOICES,
+        required=False,
+        widget=forms.CheckboxSelectMultiple(attrs={'class': 'w-4 h-4 text-violet-600 rounded border-gray-300 dark:border-gray-600 focus:ring-violet-500'}),
+    )
+    fidget_focus_goal = forms.MultipleChoiceField(
+        choices=Product.FIDGET_FOCUS_GOAL_CHOICES,
+        required=False,
+        widget=forms.CheckboxSelectMultiple(attrs={'class': 'w-4 h-4 text-violet-600 rounded border-gray-300 dark:border-gray-600 focus:ring-violet-500'}),
+    )
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['description'].required = False
+        if self.instance and self.instance.pk:
+            for fname in ('fidget_type', 'fidget_noise_level', 'fidget_use_case', 'fidget_focus_goal'):
+                raw = getattr(self.instance, fname, '') or ''
+                self.initial[fname] = [v.strip() for v in raw.split(',') if v.strip()]
+
+    def clean_fidget_type(self):
+        return ','.join(self.cleaned_data.get('fidget_type') or [])
+
+    def clean_fidget_noise_level(self):
+        return ','.join(self.cleaned_data.get('fidget_noise_level') or [])
+
+    def clean_fidget_use_case(self):
+        return ','.join(self.cleaned_data.get('fidget_use_case') or [])
+
+    def clean_fidget_focus_goal(self):
+        return ','.join(self.cleaned_data.get('fidget_focus_goal') or [])
 
     def clean(self):
         cleaned = super().clean()
@@ -168,10 +205,6 @@ class ProductFromCalcForm(forms.ModelForm):
                 'required': False,
                 'placeholder': 'Título del anuncio en Vinted...'
             }),
-            'fidget_type': forms.Select(attrs={'class': _FIELD_INPUT_CLS, 'required': False}),
-            'fidget_noise_level': forms.Select(attrs={'class': _FIELD_INPUT_CLS, 'required': False}),
-            'fidget_use_case': forms.Select(attrs={'class': _FIELD_INPUT_CLS, 'required': False}),
-            'fidget_focus_goal': forms.Select(attrs={'class': _FIELD_INPUT_CLS, 'required': False}),
             'vinted_ad_text': forms.Textarea(attrs={
                 'class': _FIELD_TEXTAREA_CLS,
                 'rows': 4,

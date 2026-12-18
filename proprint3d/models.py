@@ -294,10 +294,10 @@ class Product(models.Model):
         ('stress', 'Aliviar estrés / Ansiedad'),
         ('gift', 'Regalo / Colección curiosa'),
     ]
-    fidget_type = models.CharField(max_length=30, choices=FIDGET_TYPE_CHOICES, blank=True, default='')
-    fidget_noise_level = models.CharField(max_length=20, choices=FIDGET_NOISE_CHOICES, blank=True, default='')
-    fidget_use_case = models.CharField(max_length=20, choices=FIDGET_USE_CASE_CHOICES, blank=True, default='')
-    fidget_focus_goal = models.CharField(max_length=20, choices=FIDGET_FOCUS_GOAL_CHOICES, blank=True, default='')
+    fidget_type = models.CharField(max_length=150, blank=True, default='')
+    fidget_noise_level = models.CharField(max_length=150, blank=True, default='')
+    fidget_use_case = models.CharField(max_length=150, blank=True, default='')
+    fidget_focus_goal = models.CharField(max_length=150, blank=True, default='')
     
     # Archivo 3D privado (STL, 3MF, STEP, etc) accesible solo por administradores
     model_file = models.FileField(

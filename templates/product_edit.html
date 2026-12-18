@@ -306,31 +306,75 @@
                 </script>
             </div>
 
-            <!-- Atributos para el Recomendador de Fidget Toys (Opcional) -->
-            <details class="p-4 rounded-xl bg-violet-50/50 dark:bg-violet-950/20 border border-violet-200/80 dark:border-violet-800/50" {% if product.fidget_type or product.fidget_noise_level or product.fidget_use_case or product.fidget_focus_goal %}open{% endif %}>
+            <!-- Atributos para el Recomendador de Fidget Toys (Opcional, selección múltiple) -->
+            <details id="edit-product-fidget-details" class="p-4 rounded-xl bg-violet-50/50 dark:bg-violet-950/20 border border-violet-200/80 dark:border-violet-800/50" {% if product.fidget_type or product.fidget_noise_level or product.fidget_use_case or product.fidget_focus_goal %}open{% endif %}>
                 <summary class="text-xs font-black text-violet-800 dark:text-violet-300 uppercase tracking-wider flex items-center justify-between gap-2 cursor-pointer select-none">
-                    <span class="flex items-center gap-1.5"><span>🌀</span> Atributos Fidget Toy (Recomendador)</span>
+                    <span class="flex items-center gap-1.5"><span>🌀</span> Atributos Fidget Toy (Selección múltiple)</span>
                     <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-100 dark:bg-violet-900/50 text-violet-700 dark:text-violet-300">Opcional</span>
                 </summary>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">Tipo / Sensación</label>
-                        {{ form.fidget_type }}
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 mt-3">
+                    <div class="space-y-1.5">
+                        <label class="block text-xs font-bold text-gray-700 dark:text-gray-300">Tipo / Sensación</label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                            {% for choice in form.fidget_type %}
+                            <label class="flex items-center gap-2 p-2 rounded-lg bg-white dark:bg-gray-800/80 border border-violet-200/60 dark:border-violet-800/50 hover:border-violet-500 cursor-pointer text-xs text-gray-700 dark:text-gray-300 select-none">
+                                {{ choice.tag }}
+                                <span class="font-medium leading-tight">{{ choice.choice_label }}</span>
+                            </label>
+                            {% endfor %}
+                        </div>
                     </div>
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">Nivel de ruido</label>
-                        {{ form.fidget_noise_level }}
+                    <div class="space-y-1.5">
+                        <label class="block text-xs font-bold text-gray-700 dark:text-gray-300">Nivel de ruido</label>
+                        <div class="grid grid-cols-1 gap-1.5">
+                            {% for choice in form.fidget_noise_level %}
+                            <label class="flex items-center gap-2 p-2 rounded-lg bg-white dark:bg-gray-800/80 border border-violet-200/60 dark:border-violet-800/50 hover:border-violet-500 cursor-pointer text-xs text-gray-700 dark:text-gray-300 select-none">
+                                {{ choice.tag }}
+                                <span class="font-medium leading-tight">{{ choice.choice_label }}</span>
+                            </label>
+                            {% endfor %}
+                        </div>
                     </div>
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">Uso principal</label>
-                        {{ form.fidget_use_case }}
+                    <div class="space-y-1.5">
+                        <label class="block text-xs font-bold text-gray-700 dark:text-gray-300">Uso principal</label>
+                        <div class="grid grid-cols-1 gap-1.5">
+                            {% for choice in form.fidget_use_case %}
+                            <label class="flex items-center gap-2 p-2 rounded-lg bg-white dark:bg-gray-800/80 border border-violet-200/60 dark:border-violet-800/50 hover:border-violet-500 cursor-pointer text-xs text-gray-700 dark:text-gray-300 select-none">
+                                {{ choice.tag }}
+                                <span class="font-medium leading-tight">{{ choice.choice_label }}</span>
+                            </label>
+                            {% endfor %}
+                        </div>
                     </div>
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">Objetivo</label>
-                        {{ form.fidget_focus_goal }}
+                    <div class="space-y-1.5">
+                        <label class="block text-xs font-bold text-gray-700 dark:text-gray-300">Objetivo</label>
+                        <div class="grid grid-cols-1 gap-1.5">
+                            {% for choice in form.fidget_focus_goal %}
+                            <label class="flex items-center gap-2 p-2 rounded-lg bg-white dark:bg-gray-800/80 border border-violet-200/60 dark:border-violet-800/50 hover:border-violet-500 cursor-pointer text-xs text-gray-700 dark:text-gray-300 select-none">
+                                {{ choice.tag }}
+                                <span class="font-medium leading-tight">{{ choice.choice_label }}</span>
+                            </label>
+                            {% endfor %}
+                        </div>
                     </div>
                 </div>
             </details>
+            <script>
+                (function () {
+                    const details = document.getElementById('edit-product-fidget-details');
+                    if (!details) return;
+                    const catChecks = Array.from(document.querySelectorAll('input[name="categories"]'));
+                    const newCatInput = document.querySelector('input[name="new_category"]');
+                    function syncOpen() {
+                        const hasFidget = catChecks.some(cb => cb.checked && (cb.closest('label')?.textContent || '').toLowerCase().includes('fidget'))
+                            || (newCatInput && (newCatInput.value || '').toLowerCase().includes('fidget'));
+                        if (hasFidget) details.open = true;
+                    }
+                    catChecks.forEach(cb => cb.addEventListener('change', syncOpen));
+                    if (newCatInput) newCatInput.addEventListener('input', syncOpen);
+                    syncOpen();
+                })();
+            </script>
 
             {% if product.catalog_status == 'pending' %}
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-6">

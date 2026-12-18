@@ -200,6 +200,86 @@
                     </div>
                 </div>
 
+                <!-- 2B. ATRIBUTOS FIDGET TOY (aparece al seleccionar categoría Fidget) -->
+                <div id="add-product-fidget-section" class="hidden p-4 rounded-xl bg-violet-50/60 dark:bg-violet-950/20 border border-violet-200/80 dark:border-violet-800/50 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-black text-violet-800 dark:text-violet-300 uppercase tracking-wider flex items-center gap-1.5">
+                            <span>🌀</span> Características Fidget Toy (Selección múltiple)
+                        </span>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-100 dark:bg-violet-900/50 text-violet-700 dark:text-violet-300">Para el Test</span>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                        <div class="space-y-1.5">
+                            <label class="block text-xs font-bold text-gray-700 dark:text-gray-300">Tipo / Sensación</label>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                                {% for choice in product_form.fidget_type %}
+                                <label class="flex items-center gap-2 p-2 rounded-lg bg-white dark:bg-gray-800/80 border border-violet-200/60 dark:border-violet-800/50 hover:border-violet-500 cursor-pointer text-xs text-gray-700 dark:text-gray-300 select-none">
+                                    {{ choice.tag }}
+                                    <span class="font-medium leading-tight">{{ choice.choice_label }}</span>
+                                </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <div class="space-y-1.5">
+                            <label class="block text-xs font-bold text-gray-700 dark:text-gray-300">Nivel de ruido</label>
+                            <div class="grid grid-cols-1 gap-1.5">
+                                {% for choice in product_form.fidget_noise_level %}
+                                <label class="flex items-center gap-2 p-2 rounded-lg bg-white dark:bg-gray-800/80 border border-violet-200/60 dark:border-violet-800/50 hover:border-violet-500 cursor-pointer text-xs text-gray-700 dark:text-gray-300 select-none">
+                                    {{ choice.tag }}
+                                    <span class="font-medium leading-tight">{{ choice.choice_label }}</span>
+                                </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <div class="space-y-1.5">
+                            <label class="block text-xs font-bold text-gray-700 dark:text-gray-300">Uso principal</label>
+                            <div class="grid grid-cols-1 gap-1.5">
+                                {% for choice in product_form.fidget_use_case %}
+                                <label class="flex items-center gap-2 p-2 rounded-lg bg-white dark:bg-gray-800/80 border border-violet-200/60 dark:border-violet-800/50 hover:border-violet-500 cursor-pointer text-xs text-gray-700 dark:text-gray-300 select-none">
+                                    {{ choice.tag }}
+                                    <span class="font-medium leading-tight">{{ choice.choice_label }}</span>
+                                </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <div class="space-y-1.5">
+                            <label class="block text-xs font-bold text-gray-700 dark:text-gray-300">Objetivo</label>
+                            <div class="grid grid-cols-1 gap-1.5">
+                                {% for choice in product_form.fidget_focus_goal %}
+                                <label class="flex items-center gap-2 p-2 rounded-lg bg-white dark:bg-gray-800/80 border border-violet-200/60 dark:border-violet-800/50 hover:border-violet-500 cursor-pointer text-xs text-gray-700 dark:text-gray-300 select-none">
+                                    {{ choice.tag }}
+                                    <span class="font-medium leading-tight">{{ choice.choice_label }}</span>
+                                </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <script>
+                    (function () {
+                        const section = document.getElementById('add-product-fidget-section');
+                        if (!section) return;
+                        const catChecks = Array.from(document.querySelectorAll('input[name="categories"]'));
+                        const newCatInput = document.querySelector('input[name="new_category"]');
+                        const fidgetChecks = Array.from(section.querySelectorAll('input[type="checkbox"]'));
+
+                        function syncFidgetSectionVisibility() {
+                            const hasCheckedFidgetCat = catChecks.some(cb => {
+                                if (!cb.checked) return false;
+                                const lbl = (cb.closest('label')?.textContent || '').toLowerCase();
+                                return lbl.includes('fidget');
+                            });
+                            const hasNewFidgetCat = newCatInput && (newCatInput.value || '').toLowerCase().includes('fidget');
+                            const hasAnyFidgetAttr = fidgetChecks.some(cb => cb.checked);
+                            section.classList.toggle('hidden', !(hasCheckedFidgetCat || hasNewFidgetCat || hasAnyFidgetAttr));
+                        }
+
+                        catChecks.forEach(cb => cb.addEventListener('change', syncFidgetSectionVisibility));
+                        if (newCatInput) newCatInput.addEventListener('input', syncFidgetSectionVisibility);
+                        syncFidgetSectionVisibility();
+                    })();
+                </script>
+
                 <!-- 3. IMÁGENES Y ARCHIVO 3D -->
                 <div class="space-y-3.5 bg-gray-50/60 dark:bg-gray-900/30 p-3.5 rounded-xl border border-gray-200/60 dark:border-gray-800">
                     <span class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider block">
