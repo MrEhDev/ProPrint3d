@@ -1057,6 +1057,60 @@
             inputEl.click();
         });
     };
+
+    window.copyAdSequence = async function(btn, rawDesc, rawTitle, doneTwoLabel, doneOneLabel) {
+        const desc = (rawDesc || '').trim();
+        const title = (rawTitle || '').trim();
+        if (!desc && !title) return;
+        if (btn && btn.dataset.copying === '1') return;
+
+        const writeText = async (text) => {
+            try {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    await navigator.clipboard.writeText(text);
+                    return;
+                }
+            } catch (err) {
+                // Fallback a execCommand si el navegador restringe Clipboard API tras el retardo
+            }
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+        };
+
+        const orig = btn ? btn.textContent : '';
+        if (btn) btn.dataset.copying = '1';
+        try {
+            if (desc && title) {
+                await writeText(desc);
+                if (btn) btn.textContent = '⏳ 1/2 Descripción...';
+                // 800ms evita que el historial del portapapeles de Windows (Win+V) pierda la descripción y duplique el título
+                await new Promise(r => setTimeout(r, 800));
+                await writeText(title);
+                if (btn) btn.textContent = doneTwoLabel || '✅ ¡Copiados (2)!';
+            } else {
+                await writeText(desc || title);
+                if (btn) btn.textContent = doneOneLabel || '✅ ¡Copiado!';
+            }
+            if (btn) {
+                setTimeout(() => {
+                    btn.textContent = orig;
+                    delete btn.dataset.copying;
+                }, 1600);
+            }
+        } catch (err) {
+            if (btn) {
+                btn.textContent = orig;
+                delete btn.dataset.copying;
+            }
+        }
+    };
     </script>
 </body>
 </html>

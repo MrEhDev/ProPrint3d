@@ -296,22 +296,12 @@
                     </div>
                 </div>
                 <script>
-                    async function copyAdFields(descId, titleId, btn) {
+                    function copyAdFields(descId, titleId, btn) {
                         const descEl = document.getElementById(descId);
                         const titleEl = document.getElementById(titleId);
-                        const desc = descEl ? (descEl.value || '').trim() : '';
-                        const title = titleEl ? (titleEl.value || '').trim() : '';
-                        if (!desc && !title) return;
-                        if (desc && title) {
-                            await navigator.clipboard.writeText(desc);
-                            await new Promise(r => setTimeout(r, 250));
-                            await navigator.clipboard.writeText(title);
-                        } else {
-                            await navigator.clipboard.writeText(desc || title);
-                        }
-                        const orig = btn.textContent;
-                        btn.textContent = (desc && title) ? '✅ Copiados (2)' : '✅ Copiado';
-                        setTimeout(() => { btn.textContent = orig; }, 1600);
+                        const desc = descEl ? descEl.value || '' : '';
+                        const title = titleEl ? titleEl.value || '' : '';
+                        window.copyAdSequence(btn, desc, title, '✅ Copiados (2)', '✅ Copiado');
                     }
                 </script>
             </div>

@@ -5891,17 +5891,8 @@
                 b.type = 'button';
                 b.className = cls;
                 b.textContent = label;
-                b.addEventListener('click', async () => {
-                    if (desc && title) {
-                        await navigator.clipboard.writeText(desc);
-                        await new Promise(r => setTimeout(r, 250));
-                        await navigator.clipboard.writeText(title);
-                    } else {
-                        await navigator.clipboard.writeText(desc || title);
-                    }
-                    const orig = b.textContent;
-                    b.textContent = (desc && title) ? '✅ ¡Copiados (2)!' : '✅ ¡Copiado!';
-                    setTimeout(() => { b.textContent = orig; }, 1600);
+                b.addEventListener('click', () => {
+                    window.copyAdSequence(b, desc, title, '✅ ¡Copiados (2)!', '✅ ¡Copiado!');
                 });
                 return b;
             };

@@ -8,8 +8,10 @@
 {% block og_description %}{{ product.description|truncatewords:20|striptags }}{% endblock %}
 {% block canonical_url %}https://proprint3d.shop{{ product.get_absolute_url }}{% endblock %}
 {% block og_url %}https://proprint3d.shop{{ product.get_absolute_url }}{% endblock %}
-{% block og_image %}{% if product.main_image %}https://proprint3d.shop{{ product.main_image.url }}{% else %}https://proprint3d.shop{% static 'images/hero_3d_render.png' %}{% endif %}{% endblock %}
-{% block twitter_image %}{% if product.main_image %}https://proprint3d.shop{{ product.main_image.url }}{% else %}https://proprint3d.shop{% static 'images/hero_3d_render.png' %}{% endif %}{% endblock %}
+{% block og_image %}{% if product.main_image %}https://proprint3d.shop{{ product.main_image.url }}{% else
+%}https://proprint3d.shop{% static 'images/hero_3d_render.png' %}{% endif %}{% endblock %}
+{% block twitter_image %}{% if product.main_image %}https://proprint3d.shop{{ product.main_image.url }}{% else
+%}https://proprint3d.shop{% static 'images/hero_3d_render.png' %}{% endif %}{% endblock %}
 
 {% block extra_head %}
 <!-- Schema.org Product para Google Search -->
@@ -48,52 +50,53 @@
         onclick="return handleBackToCatalog(this.href);"
         class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-gray-600 dark:text-gray-300 bg-white/60 dark:bg-dark/60 hover:bg-white dark:hover:bg-dark hover:text-primary dark:hover:text-primary border border-gray-200/60 dark:border-gray-800 shadow-sm backdrop-blur-md mb-8 transition-all hover:-translate-x-0.5 cursor-pointer">
         <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18">
+            </path>
         </svg>
         <span>Volver al Catálogo</span>
     </a>
 
     <script>
-    function handleBackToCatalog(fallbackHref) {
-        if (window.history.length > 1 && document.referrer) {
-            try {
-                const refUrl = new URL(document.referrer);
-                // Si el usuario navegó desde el catálogo en este mismo sitio web:
-                if (refUrl.origin === window.location.origin && (refUrl.pathname === '{% url 'catalog' %}' || refUrl.pathname === '/')) {
-                    window.history.back();
-                    return false;
-                }
-            } catch (err) {}
+        function handleBackToCatalog(fallbackHref) {
+            if (window.history.length > 1 && document.referrer) {
+                try {
+                    const refUrl = new URL(document.referrer);
+                    // Si el usuario navegó desde el catálogo en este mismo sitio web:
+                    if (refUrl.origin === window.location.origin && (refUrl.pathname === '{% url 'catalog' %}' || refUrl.pathname === '/')) {
+                        window.history.back();
+                        return false;
+                    }
+                } catch (err) { }
+            }
+            window.location.href = fallbackHref;
+            return false;
         }
-        window.location.href = fallbackHref;
-        return false;
-    }
     </script>
 
     <!-- Layout Principal: Galería Sticky a la izquierda y Detalles a la derecha -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-        
+
         <!-- =============================================================
              COLUMNA IZQUIERDA: Galería Fotográfica Flotante (Sticky)
         ============================================================== -->
         <div class="lg:col-span-6 xl:col-span-6 lg:sticky lg:top-24 space-y-4">
             <!-- Tarjeta Glass de la Galería -->
-            <div class="bg-white/80 dark:bg-dark/80 backdrop-blur-xl rounded-3xl p-3 sm:p-4 border border-gray-200/80 dark:border-gray-800 shadow-xl shadow-slate-900/5 dark:shadow-black/40 relative">
-                
+            <div
+                class="bg-white/80 dark:bg-dark/80 backdrop-blur-xl rounded-3xl p-3 sm:p-4 border border-gray-200/80 dark:border-gray-800 shadow-xl shadow-slate-900/5 dark:shadow-black/40 relative">
+
                 <!-- Badge Oferta Especial -->
                 {% if product.is_on_sale %}
-                <div class="absolute top-6 left-6 z-20 backdrop-blur-md bg-red-600/90 text-white text-xs font-black px-3.5 py-1.5 rounded-full shadow-lg border border-red-400/30 uppercase tracking-wider transform -rotate-1">
+                <div
+                    class="absolute top-6 left-6 z-20 backdrop-blur-md bg-red-600/90 text-white text-xs font-black px-3.5 py-1.5 rounded-full shadow-lg border border-red-400/30 uppercase tracking-wider transform -rotate-1">
                     ¡Oferta Especial!
                 </div>
                 {% endif %}
 
                 {% if product.main_image or product.images.all %}
                 <!-- Visor Principal Cuadrado con Fondo Suave y Apertura Lightbox al hacer clic -->
-                <div class="relative w-full aspect-square max-h-[380px] sm:max-h-none rounded-2xl overflow-hidden bg-gradient-to-b from-gray-100/90 to-gray-200/90 dark:from-slate-800/80 dark:to-slate-900/90 group cursor-zoom-in select-none" 
-                     id="product-carousel" 
-                     onclick="openLightbox()" 
-                     title="Haz clic para ver en pantalla completa">
-                    
+                <div class="relative w-full aspect-square max-h-[380px] sm:max-h-none rounded-2xl overflow-hidden bg-gradient-to-b from-gray-100/90 to-gray-200/90 dark:from-slate-800/80 dark:to-slate-900/90 group cursor-zoom-in select-none"
+                    id="product-carousel" onclick="openLightbox()" title="Haz clic para ver en pantalla completa">
+
                     {% if product.main_image %}
                     <img src="{{ product.main_image.url }}" alt="{{ product.title }}"
                         class="absolute inset-0 w-full h-full object-cover rounded-2xl transition-opacity duration-300 opacity-100 carousel-image pointer-events-none">
@@ -104,8 +107,12 @@
                     {% endfor %}
 
                     <!-- Indicador Flotante Pantalla Completa -->
-                    <div class="absolute bottom-3 right-3 z-10 pointer-events-none px-2.5 py-1 rounded-xl bg-black/50 text-white/90 text-xs font-semibold backdrop-blur-md opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1.5 shadow-sm">
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v6m3-3H7"/></svg>
+                    <div
+                        class="absolute bottom-3 right-3 z-10 pointer-events-none px-2.5 py-1 rounded-xl bg-black/50 text-white/90 text-xs font-semibold backdrop-blur-md opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1.5 shadow-sm">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v6m3-3H7" />
+                        </svg>
                         <span>Pantalla completa</span>
                     </div>
 
@@ -115,45 +122,53 @@
                         class="absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 z-10 backdrop-blur-md bg-dark/60 hover:bg-dark/90 text-white border border-white/20 p-2 sm:p-2.5 rounded-full shadow-lg transition-all hover:scale-110 active:scale-95 focus:outline-none cursor-pointer"
                         aria-label="Foto anterior">
                         <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7">
+                            </path>
                         </svg>
                     </button>
                     <button type="button" onclick="event.stopPropagation(); nextImage();"
                         class="absolute right-2.5 sm:right-3 top-1/2 -translate-y-1/2 z-10 backdrop-blur-md bg-dark/60 hover:bg-dark/90 text-white border border-white/20 p-2 sm:p-2.5 rounded-full shadow-lg transition-all hover:scale-110 active:scale-95 focus:outline-none cursor-pointer"
                         aria-label="Siguiente foto">
                         <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7">
+                            </path>
                         </svg>
                     </button>
 
                     <!-- Indicador móvil de foto actual (ej. 1 / 3) -->
-                    <div class="absolute bottom-3 left-3 z-10 px-2.5 py-1 rounded-xl bg-black/55 text-white text-[11px] font-bold backdrop-blur-md shadow-sm sm:hidden pointer-events-none flex items-center gap-1">
+                    <div
+                        class="absolute bottom-3 left-3 z-10 px-2.5 py-1 rounded-xl bg-black/55 text-white text-[11px] font-bold backdrop-blur-md shadow-sm sm:hidden pointer-events-none flex items-center gap-1">
                         <span id="mobile-photo-indicator">1</span>
                         <span>/</span>
-                        <span>{% if product.main_image %}{{ product.images.all.count|add:1 }}{% else %}{{ product.images.all.count }}{% endif %}</span>
+                        <span>{% if product.main_image %}{{ product.images.all.count|add:1 }}{% else %}{{
+                            product.images.all.count }}{% endif %}</span>
                     </div>
                     {% endif %}
                 </div>
 
                 <!-- Tira de Miniaturas Glass -->
                 {% if product.images.all.count > 0 %}
-                <div class="mt-2.5 sm:mt-3 flex p-1.5 sm:p-2 gap-2 sm:gap-2.5 overflow-x-auto bg-gray-100/70 dark:bg-slate-900/60 rounded-2xl backdrop-blur-sm border border-gray-200/60 dark:border-gray-800/80 scrollbar-none">
+                <div
+                    class="mt-2.5 sm:mt-3 flex p-1.5 sm:p-2 gap-2 sm:gap-2.5 overflow-x-auto bg-gray-100/70 dark:bg-slate-900/60 rounded-2xl backdrop-blur-sm border border-gray-200/60 dark:border-gray-800/80 scrollbar-none">
                     {% if product.main_image %}
                     <div onclick="goToImage(0)"
                         class="w-14 h-14 sm:w-20 sm:h-20 aspect-square flex-shrink-0 rounded-xl cursor-pointer bg-white dark:bg-slate-800 border-2 border-primary overflow-hidden carousel-thumb transition-all hover:border-primary shadow-sm">
-                        <img src="{{ product.main_image.url }}" alt="{{ product.title }}" class="js-hover-zoom w-full h-full object-cover rounded-lg">
+                        <img src="{{ product.main_image.url }}" alt="{{ product.title }}"
+                            class="js-hover-zoom w-full h-full object-cover rounded-lg">
                     </div>
                     {% for img in product.images.all %}
                     <div onclick="goToImage({{ forloop.counter }})"
                         class="w-14 h-14 sm:w-20 sm:h-20 aspect-square flex-shrink-0 rounded-xl cursor-pointer bg-white dark:bg-slate-800 border-2 border-transparent overflow-hidden carousel-thumb transition-all hover:border-primary/50 shadow-sm">
-                        <img src="{{ img.image.url }}" alt="{{ product.title }}" class="js-hover-zoom w-full h-full object-cover rounded-lg">
+                        <img src="{{ img.image.url }}" alt="{{ product.title }}"
+                            class="js-hover-zoom w-full h-full object-cover rounded-lg">
                     </div>
                     {% endfor %}
                     {% else %}
                     {% for img in product.images.all %}
                     <div onclick="goToImage({{ forloop.counter0 }})"
                         class="w-14 h-14 sm:w-20 sm:h-20 aspect-square flex-shrink-0 rounded-xl cursor-pointer bg-white dark:bg-slate-800 border-2 {% if forloop.first %}border-primary{% else %}border-transparent{% endif %} overflow-hidden carousel-thumb transition-all hover:border-primary/50 shadow-sm">
-                        <img src="{{ img.image.url }}" alt="{{ product.title }}" class="js-hover-zoom w-full h-full object-cover rounded-lg">
+                        <img src="{{ img.image.url }}" alt="{{ product.title }}"
+                            class="js-hover-zoom w-full h-full object-cover rounded-lg">
                     </div>
                     {% endfor %}
                     {% endif %}
@@ -164,7 +179,7 @@
                     let currentImg = 0;
                     const images = document.querySelectorAll('.carousel-image');
                     const thumbs = document.querySelectorAll('.carousel-thumb');
-                    
+
                     function updateCarousel() {
                         images.forEach((img, idx) => {
                             img.classList.toggle('opacity-100', idx === currentImg);
@@ -180,24 +195,24 @@
                             thumbs[currentImg].scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
                         }
                     }
-                    function nextImage() { 
+                    function nextImage() {
                         if (images.length <= 1) return;
-                        currentImg = (currentImg + 1) % images.length; 
-                        updateCarousel(); 
+                        currentImg = (currentImg + 1) % images.length;
+                        updateCarousel();
                     }
-                    function prevImage() { 
+                    function prevImage() {
                         if (images.length <= 1) return;
-                        currentImg = (currentImg - 1 + images.length) % images.length; 
-                        updateCarousel(); 
+                        currentImg = (currentImg - 1 + images.length) % images.length;
+                        updateCarousel();
                     }
-                    function goToImage(idx) { 
-                        currentImg = idx; 
-                        updateCarousel(); 
+                    function goToImage(idx) {
+                        currentImg = idx;
+                        updateCarousel();
                     }
 
                     // Zoom interactivo con el puntero en la imagen principal (escritorio)
                     if (carouselEl && window.matchMedia && window.matchMedia('(hover: hover)').matches) {
-                        carouselEl.addEventListener('mousemove', function(e) {
+                        carouselEl.addEventListener('mousemove', function (e) {
                             const activeImg = images[currentImg];
                             if (!activeImg) return;
                             const rect = carouselEl.getBoundingClientRect();
@@ -206,7 +221,7 @@
                             activeImg.style.transformOrigin = `${xPct}% ${yPct}%`;
                             activeImg.style.transform = 'scale(1.85)';
                         });
-                        carouselEl.addEventListener('mouseleave', function() {
+                        carouselEl.addEventListener('mouseleave', function () {
                             images.forEach(img => {
                                 img.style.transform = '';
                                 img.style.transformOrigin = 'center center';
@@ -256,7 +271,7 @@
                         document.body.style.overflow = '';
                     }
 
-                    document.addEventListener('keydown', function(e) {
+                    document.addEventListener('keydown', function (e) {
                         const lightbox = document.getElementById('product-lightbox');
                         if (!lightbox || lightbox.classList.contains('hidden')) return;
                         if (e.key === 'Escape') closeLightbox();
@@ -266,7 +281,8 @@
                 </script>
 
                 {% else %}
-                <div class="w-full aspect-square flex flex-col items-center justify-center text-gray-400 bg-gray-100 dark:bg-gray-800/60 rounded-2xl">
+                <div
+                    class="w-full aspect-square flex flex-col items-center justify-center text-gray-400 bg-gray-100 dark:bg-gray-800/60 rounded-2xl">
                     <svg class="w-24 h-24 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
                             d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z">
@@ -280,20 +296,23 @@
             {% if request.user.is_staff %}
             {% if product.wallapop_ad_copy_text or product.vinted_ad_copy_text %}
             <!-- Accesos rápidos Anuncios Wallapop / Vinted (Solo Admin) -->
-            <div class="p-3 bg-teal-50/70 dark:bg-teal-950/30 backdrop-blur-xl rounded-2xl border border-teal-200/80 dark:border-teal-800/60 shadow-sm flex items-center justify-between gap-2 flex-wrap">
+            <div
+                class="p-3 bg-teal-50/70 dark:bg-teal-950/30 backdrop-blur-xl rounded-2xl border border-teal-200/80 dark:border-teal-800/60 shadow-sm flex items-center justify-between gap-2 flex-wrap">
                 <span class="text-xs font-black text-teal-800 dark:text-teal-300 flex items-center gap-1.5">
-                    <span>📣</span> Anuncios (🔒 Admin)
+                    <span>📣</span> Anuncios
                 </span>
                 <div class="flex items-center gap-2 flex-wrap">
                     {% if product.wallapop_ad_copy_text %}
-                    <button type="button" data-ad-desc="{{ product.wallapop_ad_text|escape }}" data-ad-title="{{ product.wallapop_ad_title|escape }}" onclick="copyDetailAdText(this)"
+                    <button type="button" data-ad-desc="{{ product.wallapop_ad_text|escape }}"
+                        data-ad-title="{{ product.wallapop_ad_title|escape }}" onclick="copyDetailAdText(this)"
                         class="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs transition cursor-pointer active:scale-95"
                         title="Copiar descripción y después título de Wallapop (2 copias)">
                         🟢 Copiar Wallapop
                     </button>
                     {% endif %}
                     {% if product.vinted_ad_copy_text %}
-                    <button type="button" data-ad-desc="{{ product.vinted_ad_text|escape }}" data-ad-title="{{ product.vinted_ad_title|escape }}" onclick="copyDetailAdText(this)"
+                    <button type="button" data-ad-desc="{{ product.vinted_ad_text|escape }}"
+                        data-ad-title="{{ product.vinted_ad_title|escape }}" onclick="copyDetailAdText(this)"
                         class="px-3 py-1.5 rounded-xl text-xs font-bold bg-cyan-600 hover:bg-cyan-500 text-white shadow-xs transition cursor-pointer active:scale-95"
                         title="Copiar descripción y después título de Vinted (2 copias)">
                         🔵 Copiar Vinted
@@ -305,13 +324,15 @@
             {% endif %}
 
             <!-- Badges de Confianza / Garantía (Bajo la Galería Sticky) -->
-            <div class="grid grid-cols-3 gap-2.5 p-3.5 bg-white/70 dark:bg-dark/70 backdrop-blur-xl rounded-2xl border border-gray-200/70 dark:border-gray-800/70 text-center shadow-sm">
+            <div
+                class="grid grid-cols-3 gap-2.5 p-3.5 bg-white/70 dark:bg-dark/70 backdrop-blur-xl rounded-2xl border border-gray-200/70 dark:border-gray-800/70 text-center shadow-sm">
                 <div class="flex flex-col items-center justify-center py-1">
                     <span class="text-primary text-base sm:text-lg mb-0.5">🛡️</span>
                     <span class="text-[11px] font-bold text-gray-800 dark:text-gray-200">Alta Calidad</span>
                     <span class="text-[10px] text-gray-400">Garantía taller</span>
                 </div>
-                <div class="flex flex-col items-center justify-center py-1 border-x border-gray-200/60 dark:border-gray-800/60">
+                <div
+                    class="flex flex-col items-center justify-center py-1 border-x border-gray-200/60 dark:border-gray-800/60">
                     <span class="text-amber-400 text-base sm:text-lg mb-0.5">⚡</span>
                     <span class="text-[11px] font-bold text-gray-800 dark:text-gray-200">Fabricación</span>
                     <span class="text-[10px] text-gray-400">24/48h lista</span>
@@ -328,30 +349,34 @@
              COLUMNA DERECHA: Datos del Producto, Precio y CTAs
         ============================================================== -->
         <div class="lg:col-span-6 xl:col-span-6 space-y-6">
-            <div class="bg-white/80 dark:bg-dark/80 backdrop-blur-xl rounded-3xl p-6 sm:p-8 lg:p-9 border border-gray-200/80 dark:border-gray-800 shadow-xl shadow-slate-900/5 dark:shadow-black/40 space-y-6">
-                
+            <div
+                class="bg-white/80 dark:bg-dark/80 backdrop-blur-xl rounded-3xl p-6 sm:p-8 lg:p-9 border border-gray-200/80 dark:border-gray-800 shadow-xl shadow-slate-900/5 dark:shadow-black/40 space-y-6">
+
                 <!-- Categorías y badge Pack -->
                 <div class="flex flex-wrap items-center gap-2">
                     {% if product.is_pack %}
-                    <span class="inline-flex items-center gap-1 text-xs font-black uppercase tracking-wider px-3.5 py-1.5 rounded-full bg-indigo-600 text-white shadow-sm">
+                    <span
+                        class="inline-flex items-center gap-1 text-xs font-black uppercase tracking-wider px-3.5 py-1.5 rounded-full bg-indigo-600 text-white shadow-sm">
                         📦 Pack
                     </span>
                     {% endif %}
                     {% if parent_pack_entries %}
                     <a href="#included-in-packs-section"
-                       class="inline-flex items-center gap-1 text-xs font-black uppercase tracking-wider px-3.5 py-1.5 rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-400/30 hover:bg-indigo-600 hover:text-white transition-all shadow-sm">
+                        class="inline-flex items-center gap-1 text-xs font-black uppercase tracking-wider px-3.5 py-1.5 rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-400/30 hover:bg-indigo-600 hover:text-white transition-all shadow-sm">
                         <span>📦</span>
-                        <span>{% if parent_pack_entries|length == 1 %}Incluida en Pack{% else %}En {{ parent_pack_entries|length }} Packs{% endif %}</span>
+                        <span>{% if parent_pack_entries|length == 1 %}Incluida en Pack{% else %}En {{
+                            parent_pack_entries|length }} Packs{% endif %}</span>
                     </a>
                     {% endif %}
                     {% for cat in product.categories.all %}
-                    <a href="{% url 'catalog' %}?category={{ cat.slug }}" 
-                       class="inline-flex items-center text-xs font-bold uppercase tracking-wider px-3.5 py-1.5 rounded-full bg-primary/10 text-primary border border-primary/20 hover:bg-primary hover:text-white transition-all shadow-sm backdrop-blur-sm" 
-                       title="Ver más productos en {{ cat.name }}">
+                    <a href="{% url 'catalog' %}?category={{ cat.slug }}"
+                        class="inline-flex items-center text-xs font-bold uppercase tracking-wider px-3.5 py-1.5 rounded-full bg-primary/10 text-primary border border-primary/20 hover:bg-primary hover:text-white transition-all shadow-sm backdrop-blur-sm"
+                        title="Ver más productos en {{ cat.name }}">
                         {{ cat.name }}
                     </a>
                     {% empty %}
-                    <span class="text-xs font-bold uppercase tracking-wider px-3.5 py-1.5 rounded-full bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400">
+                    <span
+                        class="text-xs font-bold uppercase tracking-wider px-3.5 py-1.5 rounded-full bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400">
                         General
                     </span>
                     {% endfor %}
@@ -363,22 +388,28 @@
                 </h1>
 
                 <!-- Bloque de Precio y Estado con Efecto Glass -->
-                <div class="p-5 rounded-2xl bg-gradient-to-br from-gray-50/90 via-slate-50/70 to-gray-100/80 dark:from-slate-800/60 dark:via-slate-800/40 dark:to-slate-900/60 border border-gray-200/70 dark:border-gray-700/60 flex items-center justify-between flex-wrap gap-4 shadow-inner">
+                <div
+                    class="p-5 rounded-2xl bg-gradient-to-br from-gray-50/90 via-slate-50/70 to-gray-100/80 dark:from-slate-800/60 dark:via-slate-800/40 dark:to-slate-900/60 border border-gray-200/70 dark:border-gray-700/60 flex items-center justify-between flex-wrap gap-4 shadow-inner">
                     <div>
-                        <span class="block text-xs uppercase tracking-wider font-semibold text-gray-400 mb-0.5">Precio de venta</span>
+                        <span class="block text-xs uppercase tracking-wider font-semibold text-gray-400 mb-0.5">Precio
+                            de venta</span>
                         {% if product.is_on_sale and product.sale_price %}
                         <div class="flex items-baseline gap-3">
-                            <span class="text-3xl sm:text-4xl font-black text-red-600 dark:text-red-400">€{{ product.sale_price }}</span>
+                            <span class="text-3xl sm:text-4xl font-black text-red-600 dark:text-red-400">€{{
+                                product.sale_price }}</span>
                             <span class="text-xl font-medium text-gray-400 line-through">€{{ product.price }}</span>
                         </div>
                         {% else %}
-                        <div class="text-3xl sm:text-4xl font-black text-gray-900 dark:text-white">€{{ product.price }}</div>
+                        <div class="text-3xl sm:text-4xl font-black text-gray-900 dark:text-white">€{{ product.price }}
+                        </div>
                         {% endif %}
                     </div>
 
-                    <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 backdrop-blur-sm shadow-sm">
+                    <span
+                        class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 backdrop-blur-sm shadow-sm">
                         <span class="relative flex h-2 w-2">
-                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                            <span
+                                class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                             <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
                         </span>
                         Disponible
@@ -387,39 +418,50 @@
 
                 {% if product.is_pack and product.pack_items.all %}
                 <!-- Contenido incluido en el Pack -->
-                <div class="p-4 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/25 border border-indigo-200/80 dark:border-indigo-800/60 space-y-2.5">
+                <div
+                    class="p-4 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/25 border border-indigo-200/80 dark:border-indigo-800/60 space-y-2.5">
                     <div class="flex items-center justify-between gap-2 flex-wrap">
-                        <h2 class="text-xs font-black uppercase tracking-wider text-indigo-800 dark:text-indigo-300 flex items-center gap-1.5">
+                        <h2
+                            class="text-xs font-black uppercase tracking-wider text-indigo-800 dark:text-indigo-300 flex items-center gap-1.5">
                             <span>📦</span> Este pack incluye
                         </h2>
                         {% if product.pack_savings %}
-                        <span class="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 border border-emerald-300/60 dark:border-emerald-700/50">
+                        <span
+                            class="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 border border-emerald-300/60 dark:border-emerald-700/50">
                             Ahorras €{{ product.pack_savings|floatformat:2 }}
                         </span>
                         {% endif %}
                     </div>
                     <ul class="space-y-2">
                         {% for p_item in product.pack_items.all %}
-                        <li class="flex items-center justify-between gap-2.5 p-2 rounded-xl bg-white/80 dark:bg-slate-900/60 border border-indigo-100 dark:border-indigo-900/50">
+                        <li
+                            class="flex items-center justify-between gap-2.5 p-2 rounded-xl bg-white/80 dark:bg-slate-900/60 border border-indigo-100 dark:border-indigo-900/50">
                             <div class="flex items-center gap-2.5 min-w-0">
                                 {% if p_item.product and p_item.product.main_image %}
-                                <img src="{{ p_item.product.main_image.url }}" alt="{{ p_item.title }}" class="js-hover-zoom w-9 h-9 rounded-lg object-cover border border-gray-200 dark:border-gray-700 shrink-0">
+                                <img src="{{ p_item.product.main_image.url }}" alt="{{ p_item.title }}"
+                                    class="js-hover-zoom w-9 h-9 rounded-lg object-cover border border-gray-200 dark:border-gray-700 shrink-0">
                                 {% else %}
-                                <span class="w-9 h-9 rounded-lg bg-indigo-100/80 dark:bg-indigo-900/40 flex items-center justify-center text-sm shrink-0">🧩</span>
+                                <span
+                                    class="w-9 h-9 rounded-lg bg-indigo-100/80 dark:bg-indigo-900/40 flex items-center justify-center text-sm shrink-0">🧩</span>
                                 {% endif %}
                                 <div class="min-w-0">
                                     <div class="flex items-center gap-1.5 min-w-0">
-                                        <span class="text-xs font-black px-1.5 py-0.5 rounded bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 shrink-0">{{ p_item.quantity }}x</span>
+                                        <span
+                                            class="text-xs font-black px-1.5 py-0.5 rounded bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 shrink-0">{{
+                                            p_item.quantity }}x</span>
                                         {% if p_item.product and p_item.product.slug and p_item.product.is_active %}
-                                        <a href="{% url 'product_detail' p_item.product.slug %}" class="text-sm font-bold text-gray-900 dark:text-white hover:text-primary hover:underline truncate">
+                                        <a href="{% url 'product_detail' p_item.product.slug %}"
+                                            class="text-sm font-bold text-gray-900 dark:text-white hover:text-primary hover:underline truncate">
                                             {{ p_item.title }}
                                         </a>
                                         {% elif p_item.product and p_item.product.slug and request.user.is_staff %}
-                                        <a href="{% url 'product_detail' p_item.product.slug %}" class="text-sm font-bold text-gray-900 dark:text-white hover:text-primary hover:underline truncate">
+                                        <a href="{% url 'product_detail' p_item.product.slug %}"
+                                            class="text-sm font-bold text-gray-900 dark:text-white hover:text-primary hover:underline truncate">
                                             {{ p_item.title }}
                                         </a>
                                         {% else %}
-                                        <span class="text-sm font-bold text-gray-900 dark:text-white truncate">{{ p_item.title }}</span>
+                                        <span class="text-sm font-bold text-gray-900 dark:text-white truncate">{{
+                                            p_item.title }}</span>
                                         {% endif %}
                                     </div>
                                 </div>
@@ -432,10 +474,13 @@
 
                 {% if parent_pack_entries %}
                 <!-- Packs que incluyen esta pieza -->
-                <div id="included-in-packs-section" class="p-4 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/25 border border-indigo-200/80 dark:border-indigo-800/60 space-y-2.5">
+                <div id="included-in-packs-section"
+                    class="p-4 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/25 border border-indigo-200/80 dark:border-indigo-800/60 space-y-2.5">
                     <div class="flex items-center justify-between gap-2 flex-wrap">
-                        <h2 class="text-xs font-black uppercase tracking-wider text-indigo-800 dark:text-indigo-300 flex items-center gap-1.5">
-                            <span>📦</span> Esta pieza pertenece {% if parent_pack_entries|length == 1 %}al Pack{% else %}a {{ parent_pack_entries|length }} Packs{% endif %}
+                        <h2
+                            class="text-xs font-black uppercase tracking-wider text-indigo-800 dark:text-indigo-300 flex items-center gap-1.5">
+                            <span>📦</span> Esta pieza pertenece {% if parent_pack_entries|length == 1 %}al Pack{% else
+                            %}a {{ parent_pack_entries|length }} Packs{% endif %}
                         </h2>
                         <span class="text-[11px] font-semibold text-indigo-700/80 dark:text-indigo-300/80">
                             Ahorra comprando el conjunto
@@ -445,29 +490,37 @@
                         {% for p_entry in parent_pack_entries %}
                         <li>
                             <a href="{% url 'product_detail' p_entry.pack.slug %}"
-                               class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-white/85 dark:bg-slate-900/70 border border-indigo-100 dark:border-indigo-900/50 hover:border-indigo-400 dark:hover:border-indigo-500 transition shadow-xs group">
+                                class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-white/85 dark:bg-slate-900/70 border border-indigo-100 dark:border-indigo-900/50 hover:border-indigo-400 dark:hover:border-indigo-500 transition shadow-xs group">
                                 <div class="flex items-center gap-2.5 min-w-0">
                                     {% if p_entry.pack.main_image %}
-                                    <img src="{{ p_entry.pack.main_image.url }}" alt="{{ p_entry.pack.title }}" class="js-hover-zoom w-10 h-10 rounded-lg object-cover border border-gray-200 dark:border-gray-700 shrink-0">
+                                    <img src="{{ p_entry.pack.main_image.url }}" alt="{{ p_entry.pack.title }}"
+                                        class="js-hover-zoom w-10 h-10 rounded-lg object-cover border border-gray-200 dark:border-gray-700 shrink-0">
                                     {% else %}
-                                    <span class="w-10 h-10 rounded-lg bg-indigo-100/80 dark:bg-indigo-900/40 flex items-center justify-center text-base shrink-0">📦</span>
+                                    <span
+                                        class="w-10 h-10 rounded-lg bg-indigo-100/80 dark:bg-indigo-900/40 flex items-center justify-center text-base shrink-0">📦</span>
                                     {% endif %}
                                     <div class="min-w-0">
                                         <div class="flex items-center gap-1.5 flex-wrap">
-                                            <span class="text-sm font-bold text-gray-900 dark:text-white group-hover:text-primary transition truncate">{{ p_entry.pack.title }}</span>
+                                            <span
+                                                class="text-sm font-bold text-gray-900 dark:text-white group-hover:text-primary transition truncate">{{
+                                                p_entry.pack.title }}</span>
                                             {% if not p_entry.pack.is_active %}
-                                            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-300">Oculto</span>
+                                            <span
+                                                class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-300">Oculto</span>
                                             {% endif %}
                                         </div>
                                         <p class="text-xs text-gray-500 dark:text-gray-400">
-                                            Incluye <strong class="text-indigo-600 dark:text-indigo-400">{{ p_entry.quantity }}x</strong> de esta pieza
+                                            Incluye <strong class="text-indigo-600 dark:text-indigo-400">{{
+                                                p_entry.quantity }}x</strong> de esta pieza
                                         </p>
                                     </div>
                                 </div>
                                 <div class="text-right shrink-0">
-                                    <div class="text-sm font-black text-primary">€{{ p_entry.pack.effective_price|floatformat:2 }}</div>
+                                    <div class="text-sm font-black text-primary">€{{
+                                        p_entry.pack.effective_price|floatformat:2 }}</div>
                                     {% if p_entry.pack.pack_savings %}
-                                    <div class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">Ahorras €{{ p_entry.pack.pack_savings|floatformat:2 }}</div>
+                                    <div class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">Ahorras
+                                        €{{ p_entry.pack.pack_savings|floatformat:2 }}</div>
                                     {% endif %}
                                 </div>
                             </a>
@@ -479,13 +532,20 @@
 
                 <!-- Especificaciones Rápidas (Medidas) -->
                 {% if product.dimensions %}
-                <div class="flex items-center gap-3 p-3.5 bg-gray-50/80 dark:bg-slate-800/50 rounded-2xl border border-gray-200/70 dark:border-gray-700/60">
-                    <span class="flex items-center justify-center w-9 h-9 rounded-xl bg-primary/10 text-primary border border-primary/20">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
+                <div
+                    class="flex items-center gap-3 p-3.5 bg-gray-50/80 dark:bg-slate-800/50 rounded-2xl border border-gray-200/70 dark:border-gray-700/60">
+                    <span
+                        class="flex items-center justify-center w-9 h-9 rounded-xl bg-primary/10 text-primary border border-primary/20">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                        </svg>
                     </span>
                     <div>
-                        <span class="block text-[11px] font-bold uppercase tracking-wider text-gray-400">Dimensiones de la pieza</span>
-                        <span class="block text-sm font-bold text-gray-900 dark:text-white">{{ product.dimensions }}</span>
+                        <span class="block text-[11px] font-bold uppercase tracking-wider text-gray-400">Dimensiones de
+                            la pieza</span>
+                        <span class="block text-sm font-bold text-gray-900 dark:text-white">{{ product.dimensions
+                            }}</span>
                     </div>
                 </div>
                 {% endif %}
@@ -495,43 +555,59 @@
                     <!-- Añadir al carrito -->
                     <form method="POST" action="{% url 'add_to_cart' product.id %}" class="flex-1">
                         {% csrf_token %}
-                        <button type="submit" 
-                                class="w-full inline-flex items-center justify-center gap-2.5 px-6 py-4 border border-transparent text-base font-bold rounded-2xl shadow-lg shadow-primary/25 text-white bg-gradient-to-r from-primary to-blue-600 hover:from-sky-400 hover:to-blue-500 hover:shadow-xl hover:shadow-primary/40 transform hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] transition-all duration-200 cursor-pointer">
-                            <svg class="w-5 h-5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                        <button type="submit"
+                            class="w-full inline-flex items-center justify-center gap-2.5 px-6 py-4 border border-transparent text-base font-bold rounded-2xl shadow-lg shadow-primary/25 text-white bg-gradient-to-r from-primary to-blue-600 hover:from-sky-400 hover:to-blue-500 hover:shadow-xl hover:shadow-primary/40 transform hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] transition-all duration-200 cursor-pointer">
+                            <svg class="w-5 h-5 pointer-events-none" fill="none" stroke="currentColor"
+                                viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z">
+                                </path>
+                            </svg>
                             <span class="pointer-events-none">Añadir al carrito</span>
                         </button>
                     </form>
-                    
+
                     <!-- WhatsApp (Compra Rápida) -->
                     <a href="{{ wa_url }}" target="_blank" rel="noopener noreferrer"
                         class="flex-1 inline-flex items-center justify-center gap-2.5 px-6 py-4 border border-emerald-500/30 text-base font-bold rounded-2xl shadow-lg shadow-emerald-600/20 text-white bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-500 hover:to-green-500 hover:shadow-xl hover:shadow-emerald-600/35 transform hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] transition-all duration-200 cursor-pointer">
                         <svg class="w-5 h-5 fill-current pointer-events-none" viewBox="0 0 24 24">
-                            <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.6-1.446c.152-.173.331-.216.441-.216.11 0 .22 0 .311.005.092.005.23-.05.356.253.128.305.434 1.056.477 1.143.043.087.073.188.026.289-.047.101-.073.159-.147.246l-.234.23c-.068.057-.143.152-.064.29.081.136.354.582.756.944.516.464.953.609 1.088.676.135.067.215.05.292-.036.077-.087.332-.387.42-.519.087-.132.174-.111.294-.067.121.043.763.36 893.424c.13.064.216.096.248.149.032.053.032.313-.112.718z"></path>
+                            <path
+                                d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.6-1.446c.152-.173.331-.216.441-.216.11 0 .22 0 .311.005.092.005.23-.05.356.253.128.305.434 1.056.477 1.143.043.087.073.188.026.289-.047.101-.073.159-.147.246l-.234.23c-.068.057-.143.152-.064.29.081.136.354.582.756.944.516.464.953.609 1.088.676.135.067.215.05.292-.036.077-.087.332-.387.42-.519.087-.132.174-.111.294-.067.121.043.763.36 893.424c.13.064.216.096.248.149.032.053.032.313-.112.718z">
+                            </path>
                         </svg>
                         <span class="pointer-events-none">Pedir por WhatsApp</span>
                     </a>
                 </div>
 
                 <!-- Garantía de Confianza / Wallapop -->
-                <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-teal-500/10 border border-teal-500/20 text-xs text-gray-700 dark:text-gray-300">
+                <div
+                    class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-teal-500/10 border border-teal-500/20 text-xs text-gray-700 dark:text-gray-300">
                     <div class="flex items-center gap-1.5 font-medium">
                         <span class="text-amber-400">★★★★★</span>
                         <span class="font-bold text-teal-700 dark:text-teal-400">5.0 en Wallapop</span>
                         <span class="hidden sm:inline text-gray-400">• Vendedor 100% recomendado</span>
                     </div>
-                    <a href="https://es.wallapop.com/user/proprint3-444369027" target="_blank" rel="noopener noreferrer" class="text-teal-600 dark:text-teal-400 hover:text-teal-700 dark:hover:text-teal-300 font-bold hover:underline inline-flex items-center gap-1">
+                    <a href="https://es.wallapop.com/user/proprint3-444369027" target="_blank" rel="noopener noreferrer"
+                        class="text-teal-600 dark:text-teal-400 hover:text-teal-700 dark:hover:text-teal-300 font-bold hover:underline inline-flex items-center gap-1">
                         <span>Ver perfil</span>
-                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                        </svg>
                     </a>
                 </div>
 
                 <!-- Sección de Descripción Detallada -->
                 <div class="pt-6 border-t border-gray-200/70 dark:border-gray-800/80">
                     <h2 class="text-xs font-bold uppercase tracking-wider text-gray-400 mb-3 flex items-center gap-2">
-                        <svg class="w-4 h-4 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        <svg class="w-4 h-4 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
                         Descripción y Acabados de la Pieza
                     </h2>
-                    <div class="text-gray-700 dark:text-gray-300 text-base leading-relaxed space-y-2 whitespace-pre-line font-normal">
+                    <div
+                        class="text-gray-700 dark:text-gray-300 text-base leading-relaxed space-y-2 whitespace-pre-line font-normal">
                         {{ product.description }}
                     </div>
                 </div>
@@ -548,23 +624,35 @@
             <h3 class="text-2xl font-black text-gray-900 dark:text-white flex items-center gap-2.5">
                 <span class="text-primary">✨</span> Piezas Relacionadas
             </h3>
-            <a href="{% url 'catalog' %}" class="text-xs sm:text-sm font-bold text-primary hover:text-secondary transition-colors">Ver catálogo completo &rarr;</a>
+            <a href="{% url 'catalog' %}"
+                class="text-xs sm:text-sm font-bold text-primary hover:text-secondary transition-colors">Ver catálogo
+                completo &rarr;</a>
         </div>
         <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
             {% for related in related_products %}
-            <a href="{% url 'product_detail' related.slug %}{% if request.GET.urlencode %}?{{ request.GET.urlencode }}{% endif %}" class="group block bg-white/70 dark:bg-dark/70 backdrop-blur-xl rounded-2xl shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden border border-gray-200/70 dark:border-gray-800/80 hover:-translate-y-1">
-                <div class="aspect-square bg-gradient-to-b from-gray-50 to-gray-100 dark:from-slate-800/50 dark:to-slate-900/60 relative overflow-hidden p-2">
+            <a href="{% url 'product_detail' related.slug %}{% if request.GET.urlencode %}?{{ request.GET.urlencode }}{% endif %}"
+                class="group block bg-white/70 dark:bg-dark/70 backdrop-blur-xl rounded-2xl shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden border border-gray-200/70 dark:border-gray-800/80 hover:-translate-y-1">
+                <div
+                    class="aspect-square bg-gradient-to-b from-gray-50 to-gray-100 dark:from-slate-800/50 dark:to-slate-900/60 relative overflow-hidden p-2">
                     {% if related.main_image %}
-                    <img src="{{ related.main_image.url }}" alt="{{ related.title }}" class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500">
+                    <img src="{{ related.main_image.url }}" alt="{{ related.title }}"
+                        class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500">
                     {% else %}
                     <div class="w-full h-full flex flex-1 items-center justify-center text-gray-400">
-                        <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                        <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                                d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z">
+                            </path>
+                        </svg>
                     </div>
                     {% endif %}
                 </div>
                 <div class="p-3.5">
-                    <h4 class="font-bold text-gray-900 dark:text-white line-clamp-1 text-sm group-hover:text-primary transition-colors">{{ related.title }}</h4>
-                    <p class="text-primary font-black mt-1 text-sm">€{% if related.is_on_sale and related.sale_price %}{{ related.sale_price }}{% else %}{{ related.price }}{% endif %}</p>
+                    <h4
+                        class="font-bold text-gray-900 dark:text-white line-clamp-1 text-sm group-hover:text-primary transition-colors">
+                        {{ related.title }}</h4>
+                    <p class="text-primary font-black mt-1 text-sm">€{% if related.is_on_sale and related.sale_price
+                        %}{{ related.sale_price }}{% else %}{{ related.price }}{% endif %}</p>
                 </div>
             </a>
             {% endfor %}
@@ -580,7 +668,9 @@
         class="mt-6 bg-amber-100 dark:bg-amber-900/30 border border-amber-400 dark:border-amber-700 rounded-2xl p-4 flex items-center justify-between flex-wrap gap-4">
         <div class="flex items-center gap-3">
             <span class="text-2xl">⏳</span>
-            <p class="text-amber-900 dark:text-amber-200 font-bold">Este producto está en <strong>CATÁLOGO PENDIENTE</strong> (preguardado desde un pedido). Completa sus fotos/descripción y publícalo cuando esté listo.</p>
+            <p class="text-amber-900 dark:text-amber-200 font-bold">Este producto está en <strong>CATÁLOGO
+                    PENDIENTE</strong> (preguardado desde un pedido). Completa sus fotos/descripción y publícalo cuando
+                esté listo.</p>
         </div>
         <a href="{% url 'product_edit' product.slug %}"
             class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-black shadow transition">
@@ -723,20 +813,20 @@
                             <label
                                 class="flex items-center text-sm font-bold text-amber-900 dark:text-amber-300 cursor-pointer">
                                 <input type="checkbox" name="is_on_sale" onchange="this.form.submit()"
-                                    class="form-checkbox h-5 w-5 text-amber-600 rounded mr-2"
-{% if product.is_on_sale                  %}
-checked
-{% endif %}>
+                                    class="form-checkbox h-5 w-5 text-amber-600 rounded mr-2" {% if product.is_on_sale
+                                    %} checked {% endif %}>
                                 Activar Oferta
                             </label>
                         </div>
-                        <p class="text-xs text-gray-500 mt-2">Precio oferta actual guardado: <strong>€{{                product.sale_price|default:"No definido" }}</strong>. Modifícalo en "Editar Producto".
+                        <p class="text-xs text-gray-500 mt-2">Precio oferta actual guardado: <strong>€{{
+                                product.sale_price|default:"No definido" }}</strong>. Modifícalo en "Editar Producto".
                         </p>
                     </form>
 
                     <h4 class="font-bold mb-4">Metadatos Internos</h4>
                     <p class="text-sm text-gray-600 dark:text-gray-400 mb-2"><strong>ID:</strong> {{ product.id }}</p>
-                    <p class="text-sm text-gray-600 dark:text-gray-400 mb-2"><strong>Creado:</strong> {{            product.created_at|date:"d/m/Y H:i" }}</p>
+                    <p class="text-sm text-gray-600 dark:text-gray-400 mb-2"><strong>Creado:</strong> {{
+                        product.created_at|date:"d/m/Y H:i" }}</p>
                 </div>
 
                 {% if product.makerworld_url %}
@@ -762,20 +852,24 @@ checked
                     <h4 class="font-bold text-gray-900 dark:text-white text-base flex items-center gap-2">
                         <span>📣</span> Textos para Anuncios (Wallapop / Vinted)
                     </h4>
-                    <span class="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-teal-500/15 text-teal-700 dark:text-teal-300 border border-teal-500/30">🔒 Privado</span>
+                    <span
+                        class="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-teal-500/15 text-teal-700 dark:text-teal-300 border border-teal-500/30">🔒
+                        Privado</span>
                 </div>
-                <a href="{% url 'product_edit' product.slug %}"
-                    class="text-xs font-bold text-primary hover:underline">
+                <a href="{% url 'product_edit' product.slug %}" class="text-xs font-bold text-primary hover:underline">
                     ✏️ Editar textos
                 </a>
             </div>
             {% if product.wallapop_ad_copy_text or product.vinted_ad_copy_text %}
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div class="p-4 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-200/80 dark:border-emerald-800/50 space-y-2">
+                <div
+                    class="p-4 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-200/80 dark:border-emerald-800/50 space-y-2">
                     <div class="flex items-center justify-between gap-2">
-                        <span class="text-xs font-black text-emerald-800 dark:text-emerald-300 uppercase">🟢 Wallapop</span>
+                        <span class="text-xs font-black text-emerald-800 dark:text-emerald-300 uppercase">🟢
+                            Wallapop</span>
                         {% if product.wallapop_ad_copy_text %}
-                        <button type="button" data-ad-desc="{{ product.wallapop_ad_text|escape }}" data-ad-title="{{ product.wallapop_ad_title|escape }}" onclick="copyDetailAdText(this)"
+                        <button type="button" data-ad-desc="{{ product.wallapop_ad_text|escape }}"
+                            data-ad-title="{{ product.wallapop_ad_title|escape }}" onclick="copyDetailAdText(this)"
                             class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition cursor-pointer"
                             title="Copiar descripción y después título en 2 copias">
                             📋 Copiar
@@ -783,19 +877,23 @@ checked
                         {% endif %}
                     </div>
                     {% if product.wallapop_ad_title %}
-                    <p class="text-xs font-bold text-emerald-900 dark:text-emerald-200">{{ product.wallapop_ad_title }}</p>
+                    <p class="text-xs font-bold text-emerald-900 dark:text-emerald-200">{{ product.wallapop_ad_title }}
+                    </p>
                     {% endif %}
                     {% if product.wallapop_ad_text %}
-                    <pre class="text-xs text-gray-800 dark:text-gray-200 whitespace-pre-wrap font-sans leading-relaxed max-h-48 overflow-y-auto">{{ product.wallapop_ad_text }}</pre>
+                    <pre
+                        class="text-xs text-gray-800 dark:text-gray-200 whitespace-pre-wrap font-sans leading-relaxed max-h-48 overflow-y-auto">{{ product.wallapop_ad_text }}</pre>
                     {% elif not product.wallapop_ad_title %}
                     <p class="text-xs text-gray-400 italic">Sin texto guardado para Wallapop.</p>
                     {% endif %}
                 </div>
-                <div class="p-4 rounded-xl bg-cyan-50/60 dark:bg-cyan-950/20 border border-cyan-200/80 dark:border-cyan-800/50 space-y-2">
+                <div
+                    class="p-4 rounded-xl bg-cyan-50/60 dark:bg-cyan-950/20 border border-cyan-200/80 dark:border-cyan-800/50 space-y-2">
                     <div class="flex items-center justify-between gap-2">
                         <span class="text-xs font-black text-cyan-800 dark:text-cyan-300 uppercase">🔵 Vinted</span>
                         {% if product.vinted_ad_copy_text %}
-                        <button type="button" data-ad-desc="{{ product.vinted_ad_text|escape }}" data-ad-title="{{ product.vinted_ad_title|escape }}" onclick="copyDetailAdText(this)"
+                        <button type="button" data-ad-desc="{{ product.vinted_ad_text|escape }}"
+                            data-ad-title="{{ product.vinted_ad_title|escape }}" onclick="copyDetailAdText(this)"
                             class="px-2.5 py-1 rounded-lg text-xs font-bold bg-cyan-600 hover:bg-cyan-500 text-white transition cursor-pointer"
                             title="Copiar descripción y después título en 2 copias">
                             📋 Copiar
@@ -806,32 +904,25 @@ checked
                     <p class="text-xs font-bold text-cyan-900 dark:text-cyan-200">{{ product.vinted_ad_title }}</p>
                     {% endif %}
                     {% if product.vinted_ad_text %}
-                    <pre class="text-xs text-gray-800 dark:text-gray-200 whitespace-pre-wrap font-sans leading-relaxed max-h-48 overflow-y-auto">{{ product.vinted_ad_text }}</pre>
+                    <pre
+                        class="text-xs text-gray-800 dark:text-gray-200 whitespace-pre-wrap font-sans leading-relaxed max-h-48 overflow-y-auto">{{ product.vinted_ad_text }}</pre>
                     {% elif not product.vinted_ad_title %}
                     <p class="text-xs text-gray-400 italic">Sin texto guardado para Vinted.</p>
                     {% endif %}
                 </div>
             </div>
             <script>
-                async function copyDetailAdText(btn) {
-                    const desc = (btn ? btn.getAttribute('data-ad-desc') || '' : '').trim();
-                    const title = (btn ? btn.getAttribute('data-ad-title') || '' : '').trim();
-                    if (!desc && !title) return;
-                    if (desc && title) {
-                        await navigator.clipboard.writeText(desc);
-                        await new Promise(r => setTimeout(r, 250));
-                        await navigator.clipboard.writeText(title);
-                    } else {
-                        await navigator.clipboard.writeText(desc || title);
-                    }
-                    const orig = btn.textContent;
-                    btn.textContent = (desc && title) ? '✅ ¡Copiados (2)!' : '✅ ¡Copiado!';
-                    setTimeout(() => { btn.textContent = orig; }, 1600);
+                function copyDetailAdText(btn) {
+                    const desc = btn ? btn.getAttribute('data-ad-desc') || '' : '';
+                    const title = btn ? btn.getAttribute('data-ad-title') || '' : '';
+                    window.copyAdSequence(btn, desc, title, '✅ ¡Copiados (2)!', '✅ ¡Copiado!');
                 }
             </script>
             {% else %}
             <p class="text-xs text-gray-500 dark:text-gray-400">
-                Aún no hay textos de anuncio guardados para Wallapop o Vinted. Pulsa en <a href="{% url 'product_edit' product.slug %}" class="text-primary font-bold hover:underline">Editar textos</a> para añadirlos y tenerlos listos para copiar y pegar.
+                Aún no hay textos de anuncio guardados para Wallapop o Vinted. Pulsa en <a
+                    href="{% url 'product_edit' product.slug %}" class="text-primary font-bold hover:underline">Editar
+                    textos</a> para añadirlos y tenerlos listos para copiar y pegar.
             </p>
             {% endif %}
         </div>
@@ -840,19 +931,24 @@ checked
         <div class="mt-8 bg-slate-900 border border-cyan-500/30 rounded-2xl p-6 text-white shadow-lg space-y-4">
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div class="flex items-center gap-4">
-                    <div class="w-12 h-12 rounded-xl bg-cyan-500/20 border border-cyan-500/40 text-cyan-400 flex items-center justify-center font-black text-sm shrink-0">
+                    <div
+                        class="w-12 h-12 rounded-xl bg-cyan-500/20 border border-cyan-500/40 text-cyan-400 flex items-center justify-center font-black text-sm shrink-0">
                         3D
                     </div>
                     <div>
                         <div class="flex items-center gap-2 flex-wrap">
-                            <h4 class="font-bold text-white text-base">Archivos de Fabricación (3MF / STL / Tipografías)</h4>
-                            <span class="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">🔒 Privado</span>
+                            <h4 class="font-bold text-white text-base">Archivos de Fabricación (3MF / STL / Tipografías)
+                            </h4>
+                            <span
+                                class="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">🔒
+                                Privado</span>
                         </div>
                         <p class="text-xs text-gray-400 mt-0.5">
                             {% if product_files or legacy_model_file %}
                             Descarga individualmente los modelos 3D o fuentes tipográficas adjuntas a esta pieza.
                             {% else %}
-                            No hay archivos adjuntos a este producto. Solo los administradores pueden subirlos y descargarlos.
+                            No hay archivos adjuntos a este producto. Solo los administradores pueden subirlos y
+                            descargarlos.
                             {% endif %}
                         </p>
                     </div>
@@ -861,8 +957,12 @@ checked
                 <div class="flex items-center gap-2 shrink-0">
                     <a href="{% url 'product_edit' product.slug %}"
                         class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-gray-200 text-xs font-semibold rounded-xl transition-colors">
-                        <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
-                        {% if not product_files and not legacy_model_file %}Subir Archivos{% else %}Gestionar Archivos{% endif %}
+                        <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                        </svg>
+                        {% if not product_files and not legacy_model_file %}Subir Archivos{% else %}Gestionar Archivos{%
+                        endif %}
                     </a>
                 </div>
             </div>
@@ -870,12 +970,16 @@ checked
             {% if product_files or legacy_model_file %}
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-slate-800">
                 {% for pf in product_files %}
-                <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-800/80 border border-slate-700/80">
+                <div
+                    class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-800/80 border border-slate-700/80">
                     <div class="flex items-center gap-2.5 min-w-0">
-                        <span class="text-[10px] font-black px-2 py-1 rounded uppercase shrink-0 {% if pf.file_type == 'font' %}bg-amber-500/20 text-amber-300 border border-amber-500/40{% else %}bg-cyan-500/20 text-cyan-300 border border-cyan-500/40{% endif %}">
-                            {% if pf.file_type == 'font' %}🔤 {{ pf.extension|default:"FONT" }}{% else %}{{ pf.extension|default:"3D" }}{% endif %}
+                        <span
+                            class="text-[10px] font-black px-2 py-1 rounded uppercase shrink-0 {% if pf.file_type == 'font' %}bg-amber-500/20 text-amber-300 border border-amber-500/40{% else %}bg-cyan-500/20 text-cyan-300 border border-cyan-500/40{% endif %}">
+                            {% if pf.file_type == 'font' %}🔤 {{ pf.extension|default:"FONT" }}{% else %}{{
+                            pf.extension|default:"3D" }}{% endif %}
                         </span>
-                        <span class="text-xs font-semibold text-gray-200 truncate" title="{{ pf.file_name }}">{{ pf.file_name }}</span>
+                        <span class="text-xs font-semibold text-gray-200 truncate" title="{{ pf.file_name }}">{{
+                            pf.file_name }}</span>
                     </div>
                     <a href="{% url 'download_product_extra_file' product.slug pf.id %}"
                         class="inline-flex items-center gap-1 px-3 py-1.5 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-bold text-xs rounded-lg transition shrink-0">
@@ -884,12 +988,15 @@ checked
                 </div>
                 {% endfor %}
                 {% if legacy_model_file %}
-                <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-800/80 border border-slate-700/80">
+                <div
+                    class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-800/80 border border-slate-700/80">
                     <div class="flex items-center gap-2.5 min-w-0">
-                        <span class="text-[10px] font-black px-2 py-1 rounded uppercase shrink-0 bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
+                        <span
+                            class="text-[10px] font-black px-2 py-1 rounded uppercase shrink-0 bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
                             {{ product.model_file_extension|default:"3D" }}
                         </span>
-                        <span class="text-xs font-semibold text-gray-200 truncate" title="{{ product.model_file_name }}">{{ product.model_file_name }}</span>
+                        <span class="text-xs font-semibold text-gray-200 truncate"
+                            title="{{ product.model_file_name }}">{{ product.model_file_name }}</span>
                     </div>
                     <a href="{% url 'download_product_model' product.slug %}"
                         class="inline-flex items-center gap-1 px-3 py-1.5 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-bold text-xs rounded-lg transition shrink-0">
@@ -949,36 +1056,56 @@ checked
 <!-- =====================================================================
      MODAL LIGHTBOX PANTALLA COMPLETA
 ====================================================================== -->
-<div id="product-lightbox" class="fixed inset-0 z-50 hidden bg-black/95 backdrop-blur-2xl flex flex-col items-center justify-center p-4 sm:p-6 select-none" onclick="closeLightbox()">
+<div id="product-lightbox"
+    class="fixed inset-0 z-50 hidden bg-black/95 backdrop-blur-2xl flex flex-col items-center justify-center p-4 sm:p-6 select-none"
+    onclick="closeLightbox()">
     <!-- Botón Cerrar -->
-    <button onclick="closeLightbox()" class="absolute top-5 right-5 z-20 text-white/80 hover:text-white p-3 rounded-2xl bg-white/10 hover:bg-white/20 backdrop-blur-md transition-all cursor-pointer" title="Cerrar (Esc)">
-        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+    <button onclick="closeLightbox()"
+        class="absolute top-5 right-5 z-20 text-white/80 hover:text-white p-3 rounded-2xl bg-white/10 hover:bg-white/20 backdrop-blur-md transition-all cursor-pointer"
+        title="Cerrar (Esc)">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
     </button>
-    
+
     <!-- Contador / Título -->
-    <div class="absolute top-6 left-6 text-white/80 text-xs sm:text-sm font-semibold tracking-wider flex items-center gap-2">
+    <div
+        class="absolute top-6 left-6 text-white/80 text-xs sm:text-sm font-semibold tracking-wider flex items-center gap-2">
         <span id="lightbox-counter" class="px-2 py-0.5 rounded-lg bg-white/10">1 / 1</span>
         <span class="hidden sm:inline text-white/50">&bull;</span>
         <span class="hidden sm:inline truncate max-w-md">{{ product.title }}</span>
     </div>
 
     <!-- Contenedor Imagen Central -->
-    <div class="relative max-w-5xl max-h-[85vh] w-full flex items-center justify-center p-2" onclick="event.stopPropagation()">
-        <img id="lightbox-img" src="" alt="{{ product.title }}" class="max-h-[85vh] max-w-full object-contain rounded-2xl shadow-2xl transition-all duration-300">
+    <div class="relative max-w-5xl max-h-[85vh] w-full flex items-center justify-center p-2"
+        onclick="event.stopPropagation()">
+        <img id="lightbox-img" src="" alt="{{ product.title }}"
+            class="max-h-[85vh] max-w-full object-contain rounded-2xl shadow-2xl transition-all duration-300">
     </div>
 
     <!-- Controles Next/Prev en Lightbox (solo visibles si hay más de 1 imagen) -->
     {% if product.images.all.count > 0 %}
-    <button onclick="event.stopPropagation(); prevImage(); syncLightbox();" class="absolute left-4 sm:left-8 top-1/2 -translate-y-1/2 p-3 sm:p-4 rounded-full bg-white/10 hover:bg-white/25 text-white backdrop-blur-md border border-white/20 transition-all hover:scale-110 active:scale-95 cursor-pointer" aria-label="Foto anterior">
-        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+    <button onclick="event.stopPropagation(); prevImage(); syncLightbox();"
+        class="absolute left-4 sm:left-8 top-1/2 -translate-y-1/2 p-3 sm:p-4 rounded-full bg-white/10 hover:bg-white/25 text-white backdrop-blur-md border border-white/20 transition-all hover:scale-110 active:scale-95 cursor-pointer"
+        aria-label="Foto anterior">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+        </svg>
     </button>
-    <button onclick="event.stopPropagation(); nextImage(); syncLightbox();" class="absolute right-4 sm:left-auto sm:right-8 top-1/2 -translate-y-1/2 p-3 sm:p-4 rounded-full bg-white/10 hover:bg-white/25 text-white backdrop-blur-md border border-white/20 transition-all hover:scale-110 active:scale-95 cursor-pointer" aria-label="Siguiente foto">
-        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+    <button onclick="event.stopPropagation(); nextImage(); syncLightbox();"
+        class="absolute right-4 sm:left-auto sm:right-8 top-1/2 -translate-y-1/2 p-3 sm:p-4 rounded-full bg-white/10 hover:bg-white/25 text-white backdrop-blur-md border border-white/20 transition-all hover:scale-110 active:scale-95 cursor-pointer"
+        aria-label="Siguiente foto">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+        </svg>
     </button>
     {% endif %}
 
     <div class="absolute bottom-6 text-white/50 text-xs hidden sm:block">
-        Presiona <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-white font-mono">Esc</kbd> para salir {% if product.images.all.count > 0 %}o usa las flechas del teclado <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-white font-mono">&larr;</kbd> <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-white font-mono">&rarr;</kbd>{% endif %}
+        Presiona <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-white font-mono">Esc</kbd> para salir {% if
+        product.images.all.count > 0 %}o usa las flechas del teclado <kbd
+            class="px-1.5 py-0.5 rounded bg-white/10 text-white font-mono">&larr;</kbd> <kbd
+            class="px-1.5 py-0.5 rounded bg-white/10 text-white font-mono">&rarr;</kbd>{% endif %}
     </div>
 </div>
 {% endblock %}
