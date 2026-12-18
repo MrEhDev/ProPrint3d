@@ -1792,8 +1792,13 @@ class Order(models.Model):
             return round(float(self.profit / p) * 100, 1)
         return 0.0
 
-    def update_totals_from_items(self):
-        """Recalcula los totales del pedido sumando las métricas de sus piezas."""
+    def update_totals_from_items(self, preserve_price=False):
+        """Recalcula los totales del pedido sumando las métricas de sus piezas.
+
+        Si `preserve_price=True` y el pedido ya tiene un precio fijado (por ejemplo,
+        un descuento aplicado en el presupuesto), conserva `self.price` sin
+        sobrescribirlo al actualizar métricas o costes de piezas.
+        """
         import decimal
         items = list(self.items.all())
         if not items:
@@ -1817,6 +1822,9 @@ class Order(models.Model):
         # Si el cliente desea incluir los gastos de envío en el presupuesto
         if self.include_shipping_in_total and self.shipping_cost:
             total_p += decimal.Decimal(str(self.shipping_cost))
+
+        if preserve_price and self.price is not None:
+            total_p = self.price
 
         if len(items) == 1:
             desc = items[0].description
@@ -2009,7 +2017,16 @@ class OrderItem(models.Model):
                 
         super().save(*args, **kwargs)
         if self.order_id:
-            self.order.update_totals_from_items()
+            update_fields = kwargs.get('update_fields')
+            metric_fields = {
+                'order', 'quantity', 'price', 'unit_price',
+                'total_cost', 'unit_cost', 'weight_grams',
+                'print_time_hours', 'print_time_minutes', 'extra_costs',
+            }
+            if update_fields is None or bool(set(update_fields) & metric_fields):
+                price_fields = {'order', 'quantity', 'price', 'unit_price'}
+                preserve_price = update_fields is not None and not bool(set(update_fields) & price_fields)
+                self.order.update_totals_from_items(preserve_price=preserve_price)
 
     @property
     def profit(self):

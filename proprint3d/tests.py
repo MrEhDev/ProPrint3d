@@ -2972,6 +2972,64 @@ class KanbanPaidAndCarrierBadgeTestCase(TestCase):
         self.assertIn('Precio original', dash_html)
         self.assertIn('-15%', dash_html)
 
+    def test_discount_preserved_when_order_or_item_status_changes(self):
+        order = Order.objects.create(
+            order_date=datetime.date.today(),
+            client_name='Cliente Envio Descuento',
+            description='Pieza 20 euros',
+            price=Decimal('20.00'),
+            status='Presupuestado',
+        )
+        resp_full = self.client.post(
+            self._reverse('update_order_full_api', args=[order.id]),
+            data=self._json.dumps({
+                'client_name': 'Cliente Envio Descuento',
+                'order_date': order.order_date.isoformat(),
+                'custom_total_price': '17.00',
+                'pieces': [{'description': 'Pieza 20 euros', 'quantity': 2, 'unit_price': 10, 'price': 20}],
+            }),
+            content_type='application/json',
+        )
+        self.assertEqual(resp_full.status_code, 200)
+        order.refresh_from_db()
+        item = order.items.first()
+        self.assertEqual(order.price, Decimal('17.00'))
+
+        # Cambiar progreso de la pieza no debe borrar el descuento
+        resp_prog = self.client.post(
+            self._reverse('update_item_progress_api', args=[item.id]),
+            data=self._json.dumps({'delta': 1}),
+            content_type='application/json',
+        )
+        self.assertEqual(resp_prog.status_code, 200)
+        order.refresh_from_db()
+        self.assertEqual(order.price, Decimal('17.00'))
+
+        # Cambiar coste de la pieza no debe borrar el descuento
+        resp_cost = self.client.post(
+            self._reverse('update_item_cost_api', args=[item.id]),
+            data=self._json.dumps({'cost': '4.50'}),
+            content_type='application/json',
+        )
+        self.assertEqual(resp_cost.status_code, 200)
+        order.refresh_from_db()
+        self.assertEqual(order.price, Decimal('17.00'))
+        self.assertEqual(order.total_cost, Decimal('4.50'))
+
+        # Mover pieza/pedido a Enviado, Entregado, Cobrado debe mantener el descuento
+        for st in ['En proceso', 'Realizado', 'Enviado', 'Entregado', 'Cobrado']:
+            resp_item = self.client.post(
+                self._reverse('update_item_status_api', args=[item.id]),
+                data=self._json.dumps({'status': st}),
+                content_type='application/json',
+            )
+            self.assertEqual(resp_item.status_code, 200)
+            order.refresh_from_db()
+            self.assertEqual(order.status, st)
+            self.assertEqual(order.price, Decimal('17.00'))
+            self.assertIsNotNone(order.discount_info)
+            self.assertEqual(order.discount_info['discount_amount'], Decimal('3.00'))
+
 
 class ProductMediaRenamingTestCase(TestCase):
     def _make_image(self, name='foto.png'):

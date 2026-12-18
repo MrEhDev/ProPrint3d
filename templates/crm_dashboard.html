@@ -5,6 +5,7 @@
 {% block title %}Mini-CRM - ProPrint3D{% endblock %}
 
 {% block content %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <script>
     (function () {
         const SERVER_ACTIVE_ONLY = {% if active_only %}true{% else %}false{% endif %};
@@ -415,6 +416,24 @@
                 {% endif %}
             </div>
             <div class="flex items-center gap-2 flex-wrap">
+                <button type="button" id="btn-filter-this-month" onclick="filterThisMonth()"
+                    class="text-xs sm:text-sm font-bold px-3.5 py-1.5 rounded-xl border transition-all flex items-center gap-1.5 cursor-pointer active:scale-95 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/40 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-700/70 shadow-2xs"
+                    title="Filtrar rápidamente los pedidos del mes actual">
+                    <span>📅</span>
+                    <span>Este mes</span>
+                </button>
+                <button type="button" id="btn-filter-last-6m" onclick="filterLastMonths(6)"
+                    class="text-xs sm:text-sm font-bold px-3 py-1.5 rounded-xl border transition-all flex items-center gap-1.5 cursor-pointer active:scale-95 bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/40 dark:hover:bg-sky-900/50 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-700/70 shadow-2xs"
+                    title="Filtrar últimos 6 meses (ideal para gráficas mensuales)">
+                    <span>📆</span>
+                    <span>6 meses</span>
+                </button>
+                <button type="button" id="btn-filter-this-year" onclick="filterThisYear()"
+                    class="text-xs sm:text-sm font-bold px-3 py-1.5 rounded-xl border transition-all flex items-center gap-1.5 cursor-pointer active:scale-95 bg-teal-50 hover:bg-teal-100 dark:bg-teal-950/40 dark:hover:bg-teal-900/50 text-teal-700 dark:text-teal-300 border-teal-200 dark:border-teal-700/70 shadow-2xs"
+                    title="Filtrar todo el año actual">
+                    <span>🗓️</span>
+                    <span>Este año</span>
+                </button>
                 <button type="button" id="btn-toggle-active-only" onclick="toggleActiveOnlyMode()"
                     class="text-xs sm:text-sm font-bold px-3.5 py-1.5 rounded-xl border transition-all flex items-center gap-1.5 cursor-pointer active:scale-95 {% if active_only %}bg-gradient-to-r from-primary to-cyan-600 text-white border-primary shadow-md shadow-primary/25{% else %}bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/50 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-700/70 shadow-2xs{% endif %}"
                     title="Mostrar únicamente pedidos activos (no cobrados) de todas las fechas en el tablero y la tabla">
@@ -2196,7 +2215,10 @@
             <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 my-5" id="analysis-kpis-grid">
                 <div class="p-3.5 rounded-xl bg-gray-50 dark:bg-gray-800/60 border border-gray-200/80 dark:border-gray-700/60">
                     <div class="text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase">Pedidos</div>
-                    <div id="an-kpi-orders" class="text-2xl font-black text-gray-900 dark:text-white mt-0.5">0</div>
+                    <div class="flex items-baseline gap-1.5 flex-wrap mt-0.5">
+                        <div id="an-kpi-orders" class="text-2xl font-black text-gray-900 dark:text-white">0</div>
+                        <span id="an-kpi-orders-delta" class="text-[11px] font-bold hidden"></span>
+                    </div>
                 </div>
                 <div class="p-3.5 rounded-xl bg-gray-50 dark:bg-gray-800/60 border border-gray-200/80 dark:border-gray-700/60">
                     <div class="text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase">Piezas Vendidas</div>
@@ -2204,11 +2226,20 @@
                 </div>
                 <div class="p-3.5 rounded-xl bg-gray-50 dark:bg-gray-800/60 border border-gray-200/80 dark:border-gray-700/60">
                     <div class="text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase">Facturación</div>
-                    <div id="an-kpi-sales" class="text-2xl font-black text-gray-900 dark:text-white mt-0.5">€0.00</div>
+                    <div class="flex items-baseline gap-1.5 flex-wrap mt-0.5">
+                        <div id="an-kpi-sales" class="text-2xl font-black text-gray-900 dark:text-white">€0.00</div>
+                        <span id="an-kpi-sales-delta" class="text-[11px] font-bold hidden"></span>
+                    </div>
                 </div>
                 <div class="p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/60">
-                    <div class="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 uppercase">Ganancia Neta</div>
-                    <div id="an-kpi-profit" class="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-0.5">€0.00</div>
+                    <div class="flex items-center justify-between gap-1">
+                        <span class="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 uppercase">Ganancia Neta</span>
+                        <span id="an-kpi-margin" class="text-[10px] font-black px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300">0%</span>
+                    </div>
+                    <div class="flex items-baseline gap-1.5 flex-wrap mt-0.5">
+                        <div id="an-kpi-profit" class="text-2xl font-black text-emerald-600 dark:text-emerald-400">€0.00</div>
+                        <span id="an-kpi-profit-delta" class="text-[11px] font-bold hidden"></span>
+                    </div>
                 </div>
                 <div class="p-3.5 rounded-xl bg-cyan-50/70 dark:bg-cyan-950/30 border border-cyan-200/80 dark:border-cyan-800/60">
                     <div class="text-[11px] font-bold text-cyan-700 dark:text-cyan-400 uppercase">Ticket / €/h Máq.</div>
@@ -2223,6 +2254,52 @@
                         <span id="an-kpi-conversion" class="text-2xl font-black text-indigo-600 dark:text-indigo-400">0%</span>
                         <span id="an-kpi-conversion-sub" class="text-[11px] font-semibold text-indigo-700/70 dark:text-indigo-300/70">0/0</span>
                     </div>
+                </div>
+            </div>
+
+            <!-- Evolución de Ventas (Por Meses / Por Semanas) -->
+            <div class="bg-gray-50/60 dark:bg-gray-900/40 rounded-2xl border border-gray-200/80 dark:border-gray-800 p-4 sm:p-5 mb-6">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <div>
+                        <h3 class="text-base sm:text-lg font-black text-gray-900 dark:text-white flex items-center gap-2">
+                            <span>📈</span> Evolución de Ventas
+                        </h3>
+                        <p id="an-chart-subtitle" class="text-[11px] sm:text-xs text-gray-500 dark:text-gray-400">
+                            Facturación y ganancia neta agrupadas por mes
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div class="inline-flex items-center p-0.5 rounded-xl bg-gray-200/80 dark:bg-gray-800 border border-gray-300/60 dark:border-gray-700 text-xs font-bold">
+                            <button type="button" id="an-chart-metric-revenue" onclick="setAnalysisChartMetric('revenue')"
+                                class="px-2.5 py-1 rounded-lg transition cursor-pointer bg-white dark:bg-dark text-primary shadow-2xs">
+                                💶 € Ventas
+                            </button>
+                            <button type="button" id="an-chart-metric-orders" onclick="setAnalysisChartMetric('orders')"
+                                class="px-2.5 py-1 rounded-lg transition cursor-pointer text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
+                                📦 Pedidos
+                            </button>
+                            <button type="button" id="an-chart-metric-platforms" onclick="setAnalysisChartMetric('platforms')"
+                                class="px-2.5 py-1 rounded-lg transition cursor-pointer text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
+                                🛒 Plataforma
+                            </button>
+                        </div>
+                        <div class="inline-flex items-center p-0.5 rounded-xl bg-gray-200/80 dark:bg-gray-800 border border-gray-300/60 dark:border-gray-700 text-xs font-bold">
+                            <button type="button" id="an-chart-btn-month" onclick="setAnalysisChartGranularity('month')"
+                                class="px-3 py-1 rounded-lg transition cursor-pointer bg-white dark:bg-dark text-primary shadow-2xs">
+                                Por meses
+                            </button>
+                            <button type="button" id="an-chart-btn-week" onclick="setAnalysisChartGranularity('week')"
+                                class="px-3 py-1 rounded-lg transition cursor-pointer text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
+                                Por semanas
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div id="an-sales-chart-empty" class="hidden text-sm text-gray-500 dark:text-gray-400 py-10 text-center">
+                    No hay ventas con fecha en el rango seleccionado para graficar.
+                </div>
+                <div id="an-sales-chart-wrap" class="relative h-64 sm:h-72 w-full">
+                    <canvas id="an-sales-chart"></canvas>
                 </div>
             </div>
 
@@ -5417,6 +5494,76 @@
         });
     }
 
+    function _applyQuickDateRange(yFrom, mFrom, yTo, mTo) {
+        const activeInput = document.getElementById('filter-active-only-input');
+        if (activeInput) activeInput.value = '';
+        localStorage.removeItem('crm_filter_active_only');
+        localStorage.setItem('crm_filter_year_from', yFrom);
+        localStorage.setItem('crm_filter_month_from', mFrom);
+        localStorage.setItem('crm_filter_year_to', yTo);
+        localStorage.setItem('crm_filter_month_to', mTo);
+
+        navigateCrmWithFilterParams(params => {
+            ['active_only', 'year', 'month', 'reset_filters'].forEach(k => params.delete(k));
+            params.set('year_from', yFrom);
+            params.set('month_from', mFrom);
+            params.set('year_to', yTo);
+            params.set('month_to', mTo);
+            params.set('date_apply', '1');
+        });
+    }
+
+    function filterThisMonth() {
+        const now = new Date();
+        const curMonth = String(now.getMonth() + 1);
+        const curYear = String(now.getFullYear());
+        _applyQuickDateRange(curYear, curMonth, curYear, curMonth);
+    }
+
+    function filterLastMonths(monthsCount) {
+        const now = new Date();
+        const toY = now.getFullYear();
+        const toM = now.getMonth() + 1;
+        const fromDt = new Date(toY, (toM - 1) - (monthsCount - 1), 1);
+        _applyQuickDateRange(
+            String(fromDt.getFullYear()),
+            String(fromDt.getMonth() + 1),
+            String(toY),
+            String(toM)
+        );
+    }
+
+    function filterThisYear() {
+        const curYear = String(new Date().getFullYear());
+        _applyQuickDateRange(curYear, '1', curYear, '12');
+    }
+
+    (function syncQuickPeriodBtnsState() {
+        const now = new Date();
+        const curM = String(now.getMonth() + 1);
+        const curY = String(now.getFullYear());
+        const from6 = new Date(now.getFullYear(), now.getMonth() - 5, 1);
+        const yFrom = document.getElementById('year_from')?.value || '';
+        const mFrom = document.getElementById('month_from')?.value || '';
+        const yTo = document.getElementById('year_to')?.value || '';
+        const mTo = document.getElementById('month_to')?.value || '';
+        const isActiveOnly = document.getElementById('filter-active-only-input')?.value === '1';
+        if (isActiveOnly) return;
+
+        const btnMonth = document.getElementById('btn-filter-this-month');
+        if (btnMonth && yFrom === curY && mFrom === curM && yTo === curY && mTo === curM) {
+            btnMonth.className = 'text-xs sm:text-sm font-bold px-3.5 py-1.5 rounded-xl border transition-all flex items-center gap-1.5 cursor-pointer active:scale-95 bg-gradient-to-r from-indigo-600 to-primary text-white border-indigo-600 shadow-md shadow-indigo-500/25';
+        }
+        const btn6m = document.getElementById('btn-filter-last-6m');
+        if (btn6m && yFrom === String(from6.getFullYear()) && mFrom === String(from6.getMonth() + 1) && yTo === curY && mTo === curM) {
+            btn6m.className = 'text-xs sm:text-sm font-bold px-3 py-1.5 rounded-xl border transition-all flex items-center gap-1.5 cursor-pointer active:scale-95 bg-gradient-to-r from-sky-600 to-cyan-600 text-white border-sky-600 shadow-md shadow-sky-500/25';
+        }
+        const btnYear = document.getElementById('btn-filter-this-year');
+        if (btnYear && yFrom === curY && mFrom === '1' && yTo === curY && mTo === '12') {
+            btnYear.className = 'text-xs sm:text-sm font-bold px-3 py-1.5 rounded-xl border transition-all flex items-center gap-1.5 cursor-pointer active:scale-95 bg-gradient-to-r from-teal-600 to-emerald-600 text-white border-teal-600 shadow-md shadow-teal-500/25';
+        }
+    })();
+
     function clearDateFilters() {
         localStorage.removeItem('crm_filter_active_only');
         localStorage.removeItem('crm_filter_year_from');
@@ -7820,109 +7967,6 @@
                     allOrdersData[orderId].shippingLabelUrl = '';
                     allOrdersData[orderId].shippingLabelName = '';
                     allOrdersData[orderId].shippingLabelIsPdf = false;
-                }
-                syncShippingLabelUi(mode, allOrdersData[orderId]);
-            } else {
-                alert('Error eliminando etiqueta: ' + (data.error || ''));
-            }
-        } catch (err) {
-            alert('Error de conexión al eliminar la etiqueta.');
-        }
-    }
-
-    function updateQuickShipTrackingPreview() {
-        const orderId = document.getElementById('quick-ship-order-id-input')?.value;
-        const order = orderId ? allOrdersData[orderId] : null;
-        const methodVal = document.getElementById('quick-ship-method')?.value || '';
-        const trackingVal = document.getElementById('quick-ship-tracking-input')?.value.trim() || '';
-        const previewLink = document.getElementById('quick-ship-tracking-preview-link');
-        if (!previewLink) return;
-
-        const info = resolveOrderTrackingInfo(trackingVal, methodVal || order?.shipping || '', order?.platform || '');
-        if (info.url) {
-            previewLink.href = info.url;
-            previewLink.textContent = `🔗 Abrir en ${info.label}`;
-            previewLink.classList.remove('hidden');
-        } else {
-            previewLink.href = '#';
-            previewLink.classList.add('hidden');
-        }
-    }
-
-    function onQuickShipMethodChange() {
-        const methodEl = document.getElementById('quick-ship-method');
-        const servGroup = document.getElementById('quick-ship-correos-service-group');
-        const methodVal = (methodEl ? methodEl.value : '').trim().toLowerCase();
-        const isCorreosOrEmpty = (!methodVal || methodVal === 'correos');
-        if (servGroup) {
-            servGroup.classList.toggle('hidden', !isCorreosOrEmpty);
-        }
-        onQuickShipServiceChange();
-    }
-
-    function onQuickShipServiceChange() {
-        const methodVal = (document.getElementById('quick-ship-method')?.value || '').trim().toLowerCase();
-        const servEl = document.getElementById('quick-ship-service');
-        const hintEl = document.getElementById('quick-ship-tracking-hint');
-        const inputEl = document.getElementById('quick-ship-tracking-input');
-        const orderId = document.getElementById('quick-ship-order-id-input')?.value;
-        const order = orderId ? allOrdersData[orderId] : null;
-        const isWallapop = (order?.platform || '').toLowerCase().includes('wallapop');
-
-        if (!hintEl) return;
-        if (methodVal === 'inpost') {
-            hintEl.textContent = isWallapop
-                ? 'Se generará enlace oficial directo de InPost (Wallapop).'
-                : 'Se generará enlace oficial directo al localizador de InPost.';
-            if (inputEl) inputEl.placeholder = 'Ej. 77594481';
-        } else if (servEl && servEl.value === 'carta_ordinaria' && (!methodVal || methodVal === 'correos')) {
-            hintEl.textContent = 'Envío por carta ordinaria sin seguimiento (no requiere localizador).';
-            if (inputEl) inputEl.placeholder = 'Opcional (carta ordinaria sin seguimiento)';
-        } else {
-            hintEl.textContent = 'Se generará enlace oficial directo al localizador de Correos o InPost según el envío.';
-            if (inputEl) inputEl.placeholder = 'Ej. PK012345678ES o 77594481';
-        }
-        updateQuickShipTrackingPreview();
-    }
-
-    function closeQuickShippingModal() {
-        const modal = document.getElementById('quick-shipping-modal');
-        if (modal) modal.classList.add('hidden');
-    }
-
-    function submitQuickShipping(event) {
-        event.preventDefault();
-        const orderId = document.getElementById('quick-ship-order-id-input').value;
-        if (!orderId) return;
-
-        const shippingMethod = document.getElementById('quick-ship-method') ? document.getElementById('quick-ship-method').value : '';
-        const trackingNumber = document.getElementById('quick-ship-tracking-input').value.trim();
-        const correosService = document.getElementById('quick-ship-service').value;
-
-        fetch(`/crm/api/order/${orderId}/shipping/`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRFToken': '{{ csrf_token }}'
-            },
-            body: JSON.stringify({
-                shipping: shippingMethod,
-                correos_tracking_number: trackingNumber,
-                correos_service: correosService,
-                mark_as_shipped: false
-            })
-        })
-        .then(res => res.json())
-        .then(data => {
-            if (data.success) {
-                closeQuickShippingModal();
-                reloadDashboardPreservingScroll();
-            } else {
-                alert('Error al guardar datos de envío: ' + (data.error || ''));
-            }
-        })
-        .catch(err => {
-            alert('Error de conexión al guardar el envío.');
         });
     }
 
@@ -8991,14 +9035,21 @@
         const elHourly = document.getElementById('an-kpi-hourly');
         const elConv = document.getElementById('an-kpi-conversion');
         const elConvSub = document.getElementById('an-kpi-conversion-sub');
+        const elMargin = document.getElementById('an-kpi-margin');
         if (elOrders) elOrders.textContent = String(validOrders.length);
         if (elUnits) elUnits.textContent = String(totalUnits);
         if (elSales) elSales.textContent = `€${totalSales.toFixed(2)}`;
         if (elProfit) elProfit.textContent = `€${totalProfit.toFixed(2)}`;
+        if (elMargin) {
+            const marginPct = totalSales > 0 ? ((totalProfit / totalSales) * 100).toFixed(1) : '0.0';
+            elMargin.textContent = `Margen ${marginPct}%`;
+        }
         if (elTicket) elTicket.textContent = `€${avgTicket.toFixed(2)}`;
         if (elHourly) elHourly.textContent = `· €${avgHourly.toFixed(2)}/h`;
         if (elConv) elConv.textContent = `${convRate}%`;
         if (elConvSub) elConvSub.textContent = `${confirmedCount}/${totalNonCancelledCount}`;
+
+        updateAnalysisKpiDeltas(validOrders.length, totalSales, totalProfit, excludePresupuestado);
 
         const prodList = Object.values(productStats).map(p => ({
             ...p,
@@ -9155,6 +9206,280 @@
 
         renderMiniBreakdown('analysis-platforms-list', platformStats);
         renderMiniBreakdown('analysis-shipping-list', shippingStats);
+        renderAnalysisSalesChart(validOrders);
+    }
+
+    const prevPeriodKpisData = {{ prev_period_kpis_json|default:"null"|safe }};
+    let analysisChartGranularity = 'month';
+    let analysisChartMetric = 'revenue';
+    let analysisSalesChartInstance = null;
+
+    function updateAnalysisKpiDeltas(curOrders, curSales, curProfit, excludePresupuestado) {
+        const setDeltaBadge = (elId, curVal, prevVal, prevLabel) => {
+            const el = document.getElementById(elId);
+            if (!el) return;
+            if (prevVal === null || prevVal === undefined || prevVal <= 0) {
+                el.classList.add('hidden');
+                el.textContent = '';
+                return;
+            }
+            const pct = Math.round(((curVal - prevVal) / prevVal) * 100);
+            const arrow = pct > 0 ? '▲' : (pct < 0 ? '▼' : '●');
+            const sign = pct > 0 ? '+' : '';
+            el.textContent = `${arrow} ${sign}${pct}%`;
+            el.title = `Comparado con período anterior (${prevLabel})`;
+            el.className = `text-[11px] font-bold ${pct >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500 dark:text-rose-400'}`;
+        };
+
+        if (prevPeriodKpisData) {
+            const bucket = excludePresupuestado ? prevPeriodKpisData.confirmed : prevPeriodKpisData.all;
+            const lbl = prevPeriodKpisData.label || 'período anterior';
+            setDeltaBadge('an-kpi-orders-delta', curOrders, bucket?.orders, lbl);
+            setDeltaBadge('an-kpi-sales-delta', curSales, bucket?.sales, lbl);
+            setDeltaBadge('an-kpi-profit-delta', curProfit, bucket?.profit, lbl);
+        } else {
+            ['an-kpi-orders-delta', 'an-kpi-sales-delta', 'an-kpi-profit-delta'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.add('hidden');
+            });
+        }
+    }
+
+    function setAnalysisChartMetric(metric) {
+        analysisChartMetric = ['revenue', 'orders', 'platforms'].includes(metric) ? metric : 'revenue';
+        const activeCls = 'px-2.5 py-1 rounded-lg transition cursor-pointer bg-white dark:bg-dark text-primary shadow-2xs';
+        const inactiveCls = 'px-2.5 py-1 rounded-lg transition cursor-pointer text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white';
+        ['revenue', 'orders', 'platforms'].forEach(m => {
+            const btn = document.getElementById(`an-chart-metric-${m}`);
+            if (btn) btn.className = (analysisChartMetric === m) ? activeCls : inactiveCls;
+        });
+        updateAnalysisChartSubtitle();
+        renderCrmAnalysisPanel();
+    }
+
+    function updateAnalysisChartSubtitle() {
+        const sub = document.getElementById('an-chart-subtitle');
+        if (!sub) return;
+        const unitText = analysisChartGranularity === 'week' ? 'semana (lunes a domingo)' : 'mes';
+        if (analysisChartMetric === 'orders') {
+            sub.textContent = `Pedidos confirmados/cobrados vs presupuestados por ${unitText}`;
+        } else if (analysisChartMetric === 'platforms') {
+            sub.textContent = `Facturación (€) desglosada por plataforma y ${unitText}`;
+        } else {
+            sub.textContent = `Facturación y ganancia neta (€) agrupadas por ${unitText}`;
+        }
+    }
+
+    function setAnalysisChartGranularity(mode) {
+        analysisChartGranularity = (mode === 'week') ? 'week' : 'month';
+        const activeCls = 'px-3 py-1 rounded-lg transition cursor-pointer bg-white dark:bg-dark text-primary shadow-2xs';
+        const inactiveCls = 'px-3 py-1 rounded-lg transition cursor-pointer text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white';
+        ['month', 'week'].forEach(m => {
+            const btn = document.getElementById(`an-chart-btn-${m}`);
+            if (btn) btn.className = (analysisChartGranularity === m) ? activeCls : inactiveCls;
+        });
+        updateAnalysisChartSubtitle();
+        renderCrmAnalysisPanel();
+    }
+
+    function renderAnalysisSalesChart(validOrders) {
+        const canvas = document.getElementById('an-sales-chart');
+        const wrap = document.getElementById('an-sales-chart-wrap');
+        const emptyEl = document.getElementById('an-sales-chart-empty');
+        if (!canvas || !wrap || !emptyEl) return;
+
+        if (typeof Chart === 'undefined') {
+            emptyEl.textContent = 'Cargando librería de gráficas...';
+            emptyEl.classList.remove('hidden');
+            wrap.classList.add('hidden');
+            return;
+        }
+
+        const monthNames = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+        const buckets = {};
+        const platformKeys = new Set();
+
+        (validOrders || []).forEach(o => {
+            const raw = (o.rawOrderDate || '').trim();
+            if (!raw || !/^\d{4}-\d{2}-\d{2}$/.test(raw)) return;
+            const [y, m, d] = raw.split('-').map(Number);
+            let key, label;
+            if (analysisChartGranularity === 'week') {
+                const dt = new Date(y, m - 1, d);
+                const day = dt.getDay();
+                const diffToMon = (day === 0 ? -6 : 1 - day);
+                dt.setDate(dt.getDate() + diffToMon);
+                const wy = dt.getFullYear();
+                const wm = String(dt.getMonth() + 1).padStart(2, '0');
+                const wd = String(dt.getDate()).padStart(2, '0');
+                key = `${wy}-${wm}-${wd}`;
+                label = `Sem ${dt.getDate()} ${monthNames[dt.getMonth()]}`;
+            } else {
+                key = `${y}-${String(m).padStart(2, '0')}`;
+                label = `${monthNames[m - 1]} ${y}`;
+            }
+            if (!buckets[key]) {
+                buckets[key] = {
+                    key, label,
+                    sales: 0, profit: 0, orders: 0,
+                    confirmedOrders: 0, quotedOrders: 0,
+                    platforms: {}
+                };
+            }
+            const price = Number(o.price || 0);
+            buckets[key].sales += price;
+            buckets[key].profit += Number(o.profit || 0);
+            buckets[key].orders += 1;
+            if (o.status === 'Presupuestado') buckets[key].quotedOrders += 1;
+            else buckets[key].confirmedOrders += 1;
+
+            const plat = (o.platform || 'Otros').trim() || 'Otros';
+            platformKeys.add(plat);
+            buckets[key].platforms[plat] = (buckets[key].platforms[plat] || 0) + price;
+        });
+
+        const sorted = Object.values(buckets).sort((a, b) => a.key.localeCompare(b.key));
+        if (sorted.length === 0) {
+            if (analysisSalesChartInstance) {
+                analysisSalesChartInstance.destroy();
+                analysisSalesChartInstance = null;
+            }
+            emptyEl.textContent = 'No hay ventas con fecha en el rango seleccionado para graficar.';
+            emptyEl.classList.remove('hidden');
+            wrap.classList.add('hidden');
+            return;
+        }
+
+        emptyEl.classList.add('hidden');
+        wrap.classList.remove('hidden');
+
+        const isDark = document.documentElement.classList.contains('dark');
+        const textColor = isDark ? '#cbd5e1' : '#475569';
+        const gridColor = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(15, 23, 42, 0.08)';
+
+        if (analysisSalesChartInstance) {
+            analysisSalesChartInstance.destroy();
+        }
+
+        let datasets = [];
+        let isStacked = false;
+        let yTickFormatter = (val) => `€${val}`;
+
+        if (analysisChartMetric === 'orders') {
+            isStacked = true;
+            yTickFormatter = (val) => `${val}`;
+            datasets = [
+                {
+                    label: 'Confirmados / Cobrados',
+                    data: sorted.map(b => b.confirmedOrders),
+                    backgroundColor: 'rgba(16, 185, 129, 0.82)',
+                    borderColor: 'rgb(16, 185, 129)',
+                    borderWidth: 1,
+                    borderRadius: 5,
+                },
+                {
+                    label: 'Presupuestados',
+                    data: sorted.map(b => b.quotedOrders),
+                    backgroundColor: 'rgba(245, 158, 11, 0.78)',
+                    borderColor: 'rgb(245, 158, 11)',
+                    borderWidth: 1,
+                    borderRadius: 5,
+                }
+            ];
+        } else if (analysisChartMetric === 'platforms') {
+            isStacked = true;
+            const platPalette = {
+                'Wallapop': 'rgba(6, 182, 212, 0.82)',
+                'Wallapop Elyest': 'rgba(168, 85, 247, 0.82)',
+                'Vinted': 'rgba(20, 184, 166, 0.82)',
+                'WhatsApp': 'rgba(16, 185, 129, 0.82)',
+                'Web': 'rgba(99, 102, 241, 0.82)',
+                'Otro': 'rgba(100, 116, 139, 0.82)',
+                'Otros': 'rgba(100, 116, 139, 0.82)',
+            };
+            const fallbackColors = [
+                'rgba(244, 63, 94, 0.82)',
+                'rgba(245, 158, 11, 0.82)',
+                'rgba(59, 130, 246, 0.82)',
+            ];
+            let fbIdx = 0;
+            datasets = Array.from(platformKeys).sort().map(plat => {
+                const bg = platPalette[plat] || fallbackColors[fbIdx++ % fallbackColors.length];
+                return {
+                    label: plat,
+                    data: sorted.map(b => Math.round((b.platforms[plat] || 0) * 100) / 100),
+                    backgroundColor: bg,
+                    borderWidth: 0,
+                    borderRadius: 4,
+                };
+            });
+        } else {
+            datasets = [
+                {
+                    label: 'Facturación (€)',
+                    data: sorted.map(b => Math.round(b.sales * 100) / 100),
+                    backgroundColor: 'rgba(14, 165, 233, 0.78)',
+                    borderColor: 'rgb(14, 165, 233)',
+                    borderWidth: 1,
+                    borderRadius: 6,
+                },
+                {
+                    label: 'Ganancia Neta (€)',
+                    data: sorted.map(b => Math.round(b.profit * 100) / 100),
+                    backgroundColor: 'rgba(16, 185, 129, 0.78)',
+                    borderColor: 'rgb(16, 185, 129)',
+                    borderWidth: 1,
+                    borderRadius: 6,
+                }
+            ];
+        }
+
+        analysisSalesChartInstance = new Chart(canvas.getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: sorted.map(b => b.label),
+                datasets
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                    legend: {
+                        labels: { color: textColor, font: { weight: 'bold', size: 12 } }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            afterBody: (items) => {
+                                const idx = items[0]?.dataIndex;
+                                if (idx === undefined || !sorted[idx]) return '';
+                                const b = sorted[idx];
+                                return analysisChartMetric === 'orders'
+                                    ? `Facturación: €${b.sales.toFixed(2)}`
+                                    : `Pedidos: ${b.orders} (${b.confirmedOrders} conf · ${b.quotedOrders} pres.)`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        stacked: isStacked,
+                        ticks: { color: textColor, font: { size: 11, weight: '600' } },
+                        grid: { display: false }
+                    },
+                    y: {
+                        stacked: isStacked,
+                        beginAtZero: true,
+                        ticks: {
+                            color: textColor,
+                            font: { size: 11 },
+                            callback: yTickFormatter
+                        },
+                        grid: { color: gridColor }
+                    }
+                }
+            }
+        });
     }
 
     // ==========================================

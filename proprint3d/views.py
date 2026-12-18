@@ -1997,9 +1997,63 @@ def crm_dashboard_view(request):
         300,
     )
 
+    prev_period_kpis = None
+    if date_from and date_to and date_to >= date_from:
+        def _shift_months(d, delta_months):
+            m_idx = (d.year * 12 + (d.month - 1)) - delta_months
+            ny, nm = divmod(m_idx, 12)
+            nm += 1
+            nd = min(d.day, calendar.monthrange(ny, nm)[1])
+            return datetime.date(ny, nm, nd)
+
+        is_full_months = (
+            date_from.day == 1
+            and date_to.day == calendar.monthrange(date_to.year, date_to.month)[1]
+        )
+        if is_full_months:
+            months_span = (date_to.year - date_from.year) * 12 + (date_to.month - date_from.month) + 1
+            prev_from = _shift_months(date_from, months_span)
+            prev_to_base = _shift_months(date_from, 1)
+            prev_to = datetime.date(
+                prev_to_base.year,
+                prev_to_base.month,
+                calendar.monthrange(prev_to_base.year, prev_to_base.month)[1],
+            )
+        else:
+            span_days = (date_to - date_from).days + 1
+            prev_to = date_from - datetime.timedelta(days=1)
+            prev_from = prev_to - datetime.timedelta(days=span_days - 1)
+
+        prev_qs = Order.objects.filter(
+            order_date__gte=prev_from,
+            order_date__lte=prev_to,
+        ).exclude(status='Cancelado')
+        if selected_branch:
+            if selected_branch.is_main:
+                prev_qs = prev_qs.filter(Q(branch=selected_branch) | Q(branch__isnull=True))
+            else:
+                prev_qs = prev_qs.filter(branch=selected_branch)
+
+        prev_all_orders = list(prev_qs)
+        prev_confirmed = [po for po in prev_all_orders if po.status != 'Presupuestado']
+        prev_period_kpis = {
+            'label': f"{prev_from.strftime('%d/%m/%Y')} - {prev_to.strftime('%d/%m/%Y')}",
+            'all': {
+                'orders': len(prev_all_orders),
+                'sales': round(sum(float(po.price or 0) for po in prev_all_orders), 2),
+                'profit': round(sum(float(po.profit or 0) for po in prev_all_orders), 2),
+            },
+            'confirmed': {
+                'orders': len(prev_confirmed),
+                'sales': round(sum(float(po.price or 0) for po in prev_confirmed), 2),
+                'profit': round(sum(float(po.profit or 0) for po in prev_confirmed), 2),
+            },
+        }
+
     context = {
         'orders': orders,
         'all_orders_data': all_orders_data,
+        'prev_period_kpis_json': json.dumps(prev_period_kpis),
         'kanban_columns': kanban_columns,
         'search_query': search_query,
         'active_only': active_only,
@@ -2155,7 +2209,7 @@ def update_item_status_api(request, item_id):
             item = OrderItem.objects.select_related('order').get(id=item_id)
             if new_status in [s[0] for s in Order.STATUS_CHOICES]:
                 item.status = new_status
-                item.save()
+                item.save(update_fields=['status'])
                 order = item.order
                 
                 order_items = list(order.items.all())
@@ -2209,8 +2263,7 @@ def update_item_cost_api(request, item_id):
                     item.total_cost = decimal.Decimal(cleaned_cost)
                     if item.quantity and item.quantity > 0:
                         item.unit_cost = item.total_cost / decimal.Decimal(str(item.quantity))
-                    item.save()
-                    item.order.update_totals_from_items()
+                    item.save(update_fields=['total_cost', 'unit_cost'])
                     return JsonResponse({'success': True, 'total_cost': str(item.total_cost)})
             return JsonResponse({'success': False, 'error': 'Coste inválido'})
         except Exception as e:
@@ -2236,7 +2289,7 @@ def update_item_progress_api(request, item_id):
             
             # Limitar entre 0 y total_qty
             item.completed_quantity = max(0, min(total_qty, new_completed))
-            item.save()
+            item.save(update_fields=['completed_quantity'])
 
             order = item.order
             all_order_items = list(order.items.all())
