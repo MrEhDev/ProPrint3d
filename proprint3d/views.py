@@ -270,6 +270,151 @@ def trophies_medals_view(request):
         'gallery_items': gallery_items,
     })
 
+
+def _infer_fidget_attrs(product):
+    """Devuelve metadatos fidget del producto con heurística de respaldo si no están etiquetados."""
+    text = f"{product.title or ''} {product.description or ''}".lower()
+
+    ftype = product.fidget_type
+    if not ftype:
+        if any(k in text for k in ['click', 'tecla', 'keyboard', 'switch', 'mecánic']):
+            ftype = 'clicker'
+        elif any(k in text for k in ['passthrough', 'espiral', 'spiral', 'cone', 'cono', 'ilusión', 'hipnót']):
+            ftype = 'passthrough'
+        elif any(k in text for k in ['engranaje', 'gear', 'spinner', 'giro', 'ruleta']):
+            ftype = 'gear_spinner'
+        elif any(k in text for k in ['flexi', 'articulad', 'dragón', 'dragon', 'pulpo', 'serpiente', 'gusano']):
+            ftype = 'articulated'
+        else:
+            ftype = 'slider'
+
+    noise = product.fidget_noise_level
+    if not noise:
+        if ftype == 'clicker':
+            noise = 'loud'
+        elif ftype == 'gear_spinner':
+            noise = 'soft'
+        else:
+            noise = 'silent'
+
+    use_case = product.fidget_use_case
+    if not use_case:
+        if any(k in text for k in ['llavero', 'bolsillo', 'mini', 'portátil', 'pocket']):
+            use_case = 'pocket'
+        elif ftype in ('passthrough', 'articulated'):
+            use_case = 'desk'
+        else:
+            use_case = 'both'
+
+    goal = product.fidget_focus_goal
+    if not goal:
+        if ftype in ('slider', 'gear_spinner'):
+            goal = 'concentration'
+        elif ftype in ('articulated', 'passthrough'):
+            goal = 'stress'
+        else:
+            goal = 'gift'
+
+    return ftype, noise, use_case, goal
+
+
+def _get_product_fidget_badges(product):
+    """Devuelve lista de badges legibles si el producto es un Fidget Toy (por categoría, título o atributos)."""
+    is_fidget = bool(
+        product.fidget_type
+        or product.fidget_noise_level
+        or product.fidget_use_case
+        or product.fidget_focus_goal
+        or any('fidget' in (c.name or '').lower() or 'fidget' in (c.slug or '').lower() for c in product.categories.all())
+        or 'fidget' in (product.title or '').lower()
+        or 'fidget' in (product.description or '').lower()
+    )
+    if not is_fidget:
+        return []
+
+    ftype, noise, use_case, goal = _infer_fidget_attrs(product)
+    type_map = {
+        'clicker': ('🔘 Clicker mecánico', 'bg-violet-500/10 text-violet-700 dark:text-violet-300 border-violet-500/25'),
+        'slider': ('🧲 Slider / Infinito', 'bg-violet-500/10 text-violet-700 dark:text-violet-300 border-violet-500/25'),
+        'gear_spinner': ('⚙️ Engranajes / Spinner', 'bg-violet-500/10 text-violet-700 dark:text-violet-300 border-violet-500/25'),
+        'articulated': ('🐍 Articulado / Flexi', 'bg-violet-500/10 text-violet-700 dark:text-violet-300 border-violet-500/25'),
+        'passthrough': ('🌀 Passthrough / Espiral', 'bg-violet-500/10 text-violet-700 dark:text-violet-300 border-violet-500/25'),
+    }
+    noise_map = {
+        'silent': ('🔇 Silencioso', 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25'),
+        'soft': ('🔉 Ruido suave', 'bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border-cyan-500/25'),
+        'loud': ('🔊 Clicky / Sonoro', 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/25'),
+    }
+    use_map = {
+        'desk': ('🖥️ Escritorio', 'bg-slate-500/10 text-slate-700 dark:text-slate-300 border-slate-500/25'),
+        'pocket': ('🎒 De bolsillo', 'bg-slate-500/10 text-slate-700 dark:text-slate-300 border-slate-500/25'),
+        'both': ('✨ Escritorio y bolsillo', 'bg-slate-500/10 text-slate-700 dark:text-slate-300 border-slate-500/25'),
+    }
+    goal_map = {
+        'concentration': ('🎯 Concentración', 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-indigo-500/25'),
+        'stress': ('😌 Anti-estrés', 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-indigo-500/25'),
+        'gift': ('🎁 Regalo / Colección', 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-indigo-500/25'),
+    }
+    badges = []
+    for mapping, key in [(noise_map, noise), (type_map, ftype), (use_map, use_case), (goal_map, goal)]:
+        if key in mapping:
+            label, css = mapping[key]
+            badges.append({'label': label, 'css': css})
+    return badges
+
+
+def fidget_toys_view(request):
+    """Landing especializada en Fidget Toys 3D con test interactivo recomendador."""
+    fidget_qs = (
+        Product.objects.filter(
+            is_active=True,
+            catalog_status='published',
+        )
+        .exclude(categories__is_private=True)
+        .filter(
+            Q(categories__slug__icontains='fidget')
+            | Q(categories__name__icontains='fidget')
+            | ~Q(fidget_type='')
+            | Q(title__icontains='fidget')
+            | Q(description__icontains='fidget')
+        )
+        .distinct()
+        .prefetch_related('categories')
+        .order_by('-created_at')
+    )
+
+    fidget_products = []
+    for p in fidget_qs:
+        ftype, noise, use_case, goal = _infer_fidget_attrs(p)
+        eff_price = float(p.sale_price if (p.is_on_sale and p.sale_price) else p.price)
+        fidget_products.append({
+            'id': p.id,
+            'title': p.title,
+            'slug': p.slug,
+            'url': p.get_absolute_url(),
+            'image_url': p.main_image.url if p.main_image else None,
+            'price': eff_price,
+            'original_price': float(p.price),
+            'is_on_sale': bool(p.is_on_sale and p.sale_price),
+            'description': (p.description or '')[:160],
+            'fidget_type': ftype,
+            'noise_level': noise,
+            'use_case': use_case,
+            'focus_goal': goal,
+        })
+
+    fidget_category = Category.objects.filter(
+        Q(slug__icontains='fidget') | Q(name__icontains='fidget'),
+        is_private=False,
+    ).first()
+
+    return render(request, 'fidget_toys.html', {
+        'fidget_products': fidget_products,
+        'fidget_products_json': json.dumps(fidget_products),
+        'fidget_category': fidget_category,
+        'reviews': get_verified_reviews(limit=6),
+    })
+
 @staff_member_required
 def add_trophy_gallery_item_api(request):
     """
@@ -420,6 +565,7 @@ def product_detail_view(request, slug):
         'parent_pack_entries': parent_pack_entries,
         'product_files': product_files,
         'legacy_model_file': legacy_model_file,
+        'fidget_badges': _get_product_fidget_badges(product),
     }
     return render(request, 'product_detail.html', context)
 

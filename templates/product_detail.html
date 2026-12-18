@@ -143,6 +143,17 @@
                     {% endif %}
                 </div>
 
+                {% if fidget_badges %}
+                <!-- Badges especializados Fidget Toy (parte baja de la foto) -->
+                <div class="mt-2.5 flex flex-wrap items-center gap-1.5">
+                    {% for fb in fidget_badges %}
+                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold border shadow-2xs {{ fb.css }}">
+                        {{ fb.label }}
+                    </span>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
                 <!-- Tira de Miniaturas Glass -->
                 {% if product.images.all.count > 0 %}
                 <div
@@ -382,6 +393,15 @@
                 <h1 class="text-3xl sm:text-4xl font-black text-gray-900 dark:text-white tracking-tight leading-tight">
                     {{ product.title }}
                 </h1>
+
+                {% if fidget_badges %}
+                <div>
+                    <a href="{% url 'fidget_toys' %}#fidget-quiz-section"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-violet-600/10 hover:bg-violet-600 text-violet-700 dark:text-violet-300 hover:text-white border border-violet-500/25 transition">
+                        🌀 Hacer test Fidget →
+                    </a>
+                </div>
+                {% endif %}
 
                 <!-- Bloque de Precio y Estado con Efecto Glass -->
                 <div

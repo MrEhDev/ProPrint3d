@@ -14,6 +14,7 @@ urlpatterns = [
     path('api/catalog/search/', views.catalog_search_api, name='catalog_search_api'),
     path('quienes-somos/', views.about_view, name='about_us'),
     path('trofeos-medallas-personalizadas/', views.trophies_medals_view, name='trophies_medals'),
+    path('fidget-toys/', views.fidget_toys_view, name='fidget_toys'),
     path('trofeos-medallas/api/add/', views.add_trophy_gallery_item_api, name='add_trophy_gallery_item_api'),
     path('trofeos-medallas/api/<int:item_id>/delete/', views.delete_trophy_gallery_item_api, name='delete_trophy_gallery_item_api'),
     path('cambiar-sede/<slug:branch_slug>/', views.switch_branch_view, name='switch_branch'),

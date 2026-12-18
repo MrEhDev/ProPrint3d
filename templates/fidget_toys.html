@@ -1,0 +1,459 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Fidget Toys 3D | Test Recomendador - ProPrint3D{% endblock %}
+{% block meta_description %}Descubre tu Fidget Toy 3D ideal con nuestro test interactivo de 20 segundos: clickers mecánicos, sliders silenciosos, engranajes y espirales passthrough impresos en 3D.{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-12">
+
+    <!-- HERO -->
+    <section class="relative overflow-hidden rounded-3xl bg-white/80 dark:bg-dark/80 backdrop-blur-xl border border-gray-200/80 dark:border-gray-800 shadow-xl p-6 sm:p-10">
+        <div class="absolute -top-24 -right-24 w-72 h-72 bg-violet-500/15 dark:bg-violet-500/10 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute -bottom-24 -left-24 w-72 h-72 bg-cyan-500/15 dark:bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+            <div class="max-w-2xl space-y-4">
+                <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-black uppercase tracking-wider bg-violet-500/10 text-violet-700 dark:text-violet-300 border border-violet-500/25">
+                    <span>🌀</span> Impresión 3D de Precisión · Tacto y Tolerancias
+                </span>
+                <h1 class="text-3xl sm:text-5xl font-black text-gray-900 dark:text-white tracking-tight leading-tight">
+                    Fidget Toys 3D hechos para tus manos
+                </h1>
+                <p class="text-sm sm:text-base text-gray-600 dark:text-gray-300 leading-relaxed">
+                    No todos los fidgets sirven para lo mismo: unos son <strong class="text-gray-900 dark:text-white">100% silenciosos</strong> para estudiar o trabajar, y otros tienen un <strong class="text-gray-900 dark:text-white">click mecánico</strong> adictivo. Responde 4 preguntas rápidas y te recomendamos el tuyo.
+                </p>
+                <div class="flex flex-wrap items-center gap-3 pt-1">
+                    <a href="#fidget-quiz-section"
+                        class="px-5 py-3 rounded-2xl bg-gradient-to-r from-violet-600 to-primary hover:from-violet-500 hover:to-cyan-500 text-white font-black text-sm shadow-lg shadow-violet-500/20 transition transform hover:-translate-y-0.5 flex items-center gap-2">
+                        <span>🎯</span> Hacer el test (20 seg)
+                    </a>
+                    <a href="#fidget-catalog-section"
+                        class="px-5 py-3 rounded-2xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-200 font-bold text-sm transition flex items-center gap-2">
+                        <span>🧩</span> Ver modelos ({{ fidget_products|length }})
+                    </a>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 sm:w-80 shrink-0">
+                <div class="p-4 rounded-2xl bg-gray-50/90 dark:bg-gray-800/60 border border-gray-200/70 dark:border-gray-700/60">
+                    <div class="text-2xl mb-1">🔇</div>
+                    <div class="text-xs font-black text-gray-900 dark:text-white">Modo Silencio</div>
+                    <div class="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">Ideales para clase, oficina o llamadas</div>
+                </div>
+                <div class="p-4 rounded-2xl bg-gray-50/90 dark:bg-gray-800/60 border border-gray-200/70 dark:border-gray-700/60">
+                    <div class="text-2xl mb-1">🔊</div>
+                    <div class="text-xs font-black text-gray-900 dark:text-white">Clicky / ASMR</div>
+                    <div class="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">Sensación mecánica nítida y firme</div>
+                </div>
+                <div class="p-4 rounded-2xl bg-gray-50/90 dark:bg-gray-800/60 border border-gray-200/70 dark:border-gray-700/60">
+                    <div class="text-2xl mb-1">⚙️</div>
+                    <div class="text-xs font-black text-gray-900 dark:text-white">Tolerancia Pro</div>
+                    <div class="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">Giros y deslizamientos sin atascos</div>
+                </div>
+                <div class="p-4 rounded-2xl bg-gray-50/90 dark:bg-gray-800/60 border border-gray-200/70 dark:border-gray-700/60">
+                    <div class="text-2xl mb-1">🎨</div>
+                    <div class="text-xs font-black text-gray-900 dark:text-white">Colores a gusto</div>
+                    <div class="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">Acabados mate, seda o bicolor</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- TEST INTERACTIVO -->
+    <section id="fidget-quiz-section" class="scroll-mt-24">
+        <div class="bg-white/85 dark:bg-dark/85 backdrop-blur-xl rounded-3xl border border-gray-200/80 dark:border-gray-800 shadow-xl p-6 sm:p-8">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-gray-200/70 dark:border-gray-800">
+                <div>
+                    <span class="text-xs font-black uppercase tracking-wider text-violet-600 dark:text-violet-400">Test Recomendador</span>
+                    <h2 class="text-xl sm:text-2xl font-black text-gray-900 dark:text-white">¿Qué Fidget va contigo?</h2>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span id="fq-step-label" class="text-xs font-bold text-gray-500 dark:text-gray-400">Pregunta 1 de 4</span>
+                    <button type="button" id="fq-reset-top-btn" onclick="resetFidgetQuiz()"
+                        class="hidden text-xs font-bold px-3 py-1.5 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 transition cursor-pointer">
+                        ↺ Reiniciar
+                    </button>
+                </div>
+            </div>
+
+            <!-- Barra de progreso -->
+            <div class="w-full h-2 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden my-5">
+                <div id="fq-progress-bar" class="h-full bg-gradient-to-r from-violet-600 to-cyan-500 rounded-full transition-all duration-300" style="width: 25%"></div>
+            </div>
+
+            <!-- Contenedor de preguntas -->
+            <div id="fq-question-container" class="space-y-5">
+                <h3 id="fq-question-title" class="text-lg sm:text-xl font-black text-gray-900 dark:text-white"></h3>
+                <div id="fq-options-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+                <div class="flex items-center justify-between pt-2">
+                    <button type="button" id="fq-prev-btn" onclick="prevFidgetQuestion()"
+                        class="hidden px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 transition cursor-pointer">
+                        ← Anterior
+                    </button>
+                    <span class="text-xs text-gray-400 ml-auto">Pulsa una opción para avanzar</span>
+                </div>
+            </div>
+
+            <!-- Resultado del Test -->
+            <div id="fq-result-container" class="hidden space-y-6">
+                <div class="p-5 rounded-2xl bg-gradient-to-br from-violet-50 via-cyan-50/60 to-white dark:from-violet-950/40 dark:via-slate-900/60 dark:to-dark border border-violet-200/80 dark:border-violet-800/60">
+                    <div class="flex flex-wrap items-start justify-between gap-4">
+                        <div class="space-y-1.5">
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-black uppercase bg-violet-600 text-white">
+                                ✨ Tu Perfil Fidget
+                            </span>
+                            <h3 id="fq-result-profile-title" class="text-xl sm:text-2xl font-black text-gray-900 dark:text-white"></h3>
+                            <p id="fq-result-profile-desc" class="text-sm text-gray-600 dark:text-gray-300 max-w-2xl"></p>
+                        </div>
+                        <button type="button" onclick="resetFidgetQuiz()"
+                            class="px-4 py-2 rounded-xl text-xs font-bold bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-200 border border-gray-200 dark:border-gray-700 shadow-2xs transition cursor-pointer shrink-0">
+                            ↺ Repetir test
+                        </button>
+                    </div>
+                </div>
+
+                <div id="fq-recommendations-grid" class="grid grid-cols-1 md:grid-cols-3 gap-5"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CATÁLOGO COMPLETO DE FIDGETS CON FILTROS RÁPIDOS -->
+    <section id="fidget-catalog-section" class="scroll-mt-24 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+                <h2 class="text-2xl font-black text-gray-900 dark:text-white flex items-center gap-2">
+                    <span>🧩</span> Todos los Fidget Toys
+                </h2>
+                <p class="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
+                    Filtra por nivel de ruido, sensación o tamaño para escritorio y bolsillo.
+                </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2" id="fc-filter-pills">
+                <button type="button" data-filter="all" onclick="setFidgetCatalogFilter('all')"
+                    class="fc-pill px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer bg-primary text-white shadow-sm">
+                    Todos
+                </button>
+                <button type="button" data-filter="silent" onclick="setFidgetCatalogFilter('silent')"
+                    class="fc-pill px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer bg-white dark:bg-dark border border-gray-200 dark:border-gray-800 text-gray-700 dark:text-gray-300 hover:border-primary">
+                    🔇 Silenciosos
+                </button>
+                <button type="button" data-filter="loud" onclick="setFidgetCatalogFilter('loud')"
+                    class="fc-pill px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer bg-white dark:bg-dark border border-gray-200 dark:border-gray-800 text-gray-700 dark:text-gray-300 hover:border-primary">
+                    🔊 Clickers
+                </button>
+                <button type="button" data-filter="pocket" onclick="setFidgetCatalogFilter('pocket')"
+                    class="fc-pill px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer bg-white dark:bg-dark border border-gray-200 dark:border-gray-800 text-gray-700 dark:text-gray-300 hover:border-primary">
+                    🎒 De bolsillo
+                </button>
+                <button type="button" data-filter="passthrough" onclick="setFidgetCatalogFilter('passthrough')"
+                    class="fc-pill px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer bg-white dark:bg-dark border border-gray-200 dark:border-gray-800 text-gray-700 dark:text-gray-300 hover:border-primary">
+                    🌀 Espirales / Flexi
+                </button>
+            </div>
+        </div>
+
+        <div id="fc-products-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"></div>
+        <div id="fc-products-empty" class="hidden bg-white/80 dark:bg-dark/80 rounded-2xl border border-gray-200 dark:border-gray-800 p-8 text-center space-y-3">
+            <div class="text-3xl">🌀</div>
+            <p class="text-sm font-bold text-gray-700 dark:text-gray-300">No hay fidgets publicados que coincidan con este filtro todavía.</p>
+            <p class="text-xs text-gray-500 dark:text-gray-400">Puedes encargarnos cualquier modelo de fidget personalizado o probar otro filtro.</p>
+            <a href="{% url 'custom_order' %}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-white text-xs font-bold hover:bg-secondary transition">
+                ✨ Encargar Fidget a medida
+            </a>
+        </div>
+    </section>
+
+    <!-- CTA PACK FIDGET PERSONALIZADO -->
+    <section class="bg-gradient-to-r from-violet-600/10 via-primary/10 to-cyan-500/10 dark:from-violet-950/40 dark:via-slate-900/60 dark:to-cyan-950/40 rounded-3xl border border-violet-200/70 dark:border-violet-800/50 p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6">
+        <div class="space-y-1.5 text-center md:text-left">
+            <h3 class="text-lg sm:text-xl font-black text-gray-900 dark:text-white">🎁 ¿Quieres un Pack Fidget (3 o 5 piezas) o colores a juego?</h3>
+            <p class="text-xs sm:text-sm text-gray-600 dark:text-gray-300">
+                Preparamos packs combinados para regalo, escritorio o eventos con descuento por lote y elección de filamentos.
+            </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 shrink-0">
+            <a href="{% url 'custom_order' %}"
+                class="px-5 py-2.5 rounded-xl bg-primary hover:bg-secondary text-white text-xs sm:text-sm font-black shadow-md transition">
+                ✨ Pedir Pack Personalizado
+            </a>
+            {% if current_branch.whatsapp %}
+            <a href="https://wa.me/{{ current_branch.whatsapp }}?text=Hola%20ProPrint3D!%20Quiero%20informaci%C3%B3n%20sobre%20un%20Pack%20de%20Fidget%20Toys%203D" target="_blank" rel="noopener"
+                class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-black shadow-md transition">
+                💬 Consultar por WhatsApp
+            </a>
+            {% endif %}
+        </div>
+    </section>
+
+</div>
+
+<script id="fidget-products-json" type="application/json">{{ fidget_products_json|safe }}</script>
+<script>
+(function () {
+    let fidgetProducts = [];
+    try {
+        fidgetProducts = JSON.parse(document.getElementById('fidget-products-json').textContent || '[]');
+    } catch (e) {
+        fidgetProducts = [];
+    }
+
+    const TYPE_LABELS = {
+        clicker: '🔘 Clicker mecánico',
+        slider: '🧲 Slider / Infinito',
+        gear_spinner: '⚙️ Engranajes / Spinner',
+        articulated: '🐍 Articulado / Flexi',
+        passthrough: '🌀 Passthrough / Espiral',
+    };
+
+    const NOISE_LABELS = {
+        silent: '🔇 Silencioso',
+        soft: '🔉 Suave',
+        loud: '🔊 Clicky',
+    };
+
+    const USE_LABELS = {
+        desk: '🖥️ Escritorio',
+        pocket: '🎒 Bolsillo',
+        both: '✨ Todo uso',
+    };
+
+    const QUESTIONS = [
+        {
+            key: 'use_case',
+            title: '1. ¿Dónde lo vas a usar más?',
+            options: [
+                { value: 'desk', icon: '🤫', title: 'Oficina / clase / estudio', desc: 'Para tener en la mesa sin molestar a nadie' },
+                { value: 'pocket', icon: '🎒', title: 'Bolsillo / transporte', desc: 'Compacto, ligero y resistente para llevar encima' },
+                { value: 'both', icon: '🏠', title: 'En casa o en cualquier sitio', desc: 'Me da igual el tamaño si la sensación es buena' },
+            ]
+        },
+        {
+            key: 'focus_goal',
+            title: '2. ¿Para qué lo buscas principalmente?',
+            options: [
+                { value: 'concentration', icon: '🎯', title: 'Concentración', desc: 'Mantener las manos ocupadas mientras trabajas o estudias' },
+                { value: 'stress', icon: '😌', title: 'Bajar estrés / ansiedad', desc: 'Relajar la mente con movimiento continuo' },
+                { value: 'gift', icon: '🎁', title: 'Regalo o colección', desc: 'Algo original, llamativo y divertido' },
+            ]
+        },
+        {
+            key: 'noise_level',
+            title: '3. ¿Qué nivel de ruido prefieres?',
+            options: [
+                { value: 'silent', icon: '🔇', title: 'Cero ruido', desc: 'Totalmente discreto' },
+                { value: 'soft', icon: '🔉', title: 'Suave', desc: 'Un roce o giro sutil' },
+                { value: 'loud', icon: '🔊', title: 'Clicky / ASMR', desc: 'Cuanto más marcado el sonido, mejor' },
+            ]
+        },
+        {
+            key: 'fidget_type',
+            title: '4. ¿Qué sensación prefieres en las manos?',
+            options: [
+                { value: 'clicker', icon: '🔘', title: 'Clicks tipo teclado', desc: 'Pulsación firme con retorno táctil' },
+                { value: 'slider', icon: '🧲', title: 'Deslizar o girar sin fin', desc: 'Movimiento fluido y repetitivo' },
+                { value: 'gear_spinner', icon: '⚙️', title: 'Engranajes y giros', desc: 'Mecánica precisa que rueda suave' },
+                { value: 'articulated', icon: '🐍', title: 'Doblar y articular', desc: 'Piezas flexibles con caída orgánica' },
+                { value: 'passthrough', icon: '🌀', title: 'Efecto hipnótico', desc: 'Conos y espirales que atraviesan entre sí' },
+            ]
+        }
+    ];
+
+    let currentStep = 0;
+    const answers = {};
+
+    function escapeHtml(str) {
+        return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function renderQuizStep() {
+        const q = QUESTIONS[currentStep];
+        const qContainer = document.getElementById('fq-question-container');
+        const rContainer = document.getElementById('fq-result-container');
+        const stepLabel = document.getElementById('fq-step-label');
+        const progress = document.getElementById('fq-progress-bar');
+        const prevBtn = document.getElementById('fq-prev-btn');
+        const resetTopBtn = document.getElementById('fq-reset-top-btn');
+
+        qContainer.classList.remove('hidden');
+        rContainer.classList.add('hidden');
+        stepLabel.textContent = `Pregunta ${currentStep + 1} de ${QUESTIONS.length}`;
+        progress.style.width = `${Math.round(((currentStep + 1) / QUESTIONS.length) * 100)}%`;
+        prevBtn.classList.toggle('hidden', currentStep === 0);
+        resetTopBtn.classList.toggle('hidden', currentStep === 0);
+
+        document.getElementById('fq-question-title').textContent = q.title;
+        const grid = document.getElementById('fq-options-grid');
+        grid.innerHTML = q.options.map(opt => {
+            const selected = answers[q.key] === opt.value;
+            return `
+                <button type="button" onclick="selectFidgetAnswer('${q.key}', '${opt.value}')"
+                    class="text-left p-4 rounded-2xl border transition-all cursor-pointer active:scale-[0.98] ${
+                        selected
+                            ? 'bg-violet-50 dark:bg-violet-950/40 border-violet-500 ring-2 ring-violet-500/20 shadow-md'
+                            : 'bg-gray-50/80 dark:bg-gray-800/50 border-gray-200/80 dark:border-gray-700/70 hover:border-violet-400 hover:bg-white dark:hover:bg-gray-800'
+                    }">
+                    <div class="text-2xl mb-2">${opt.icon}</div>
+                    <div class="font-black text-sm text-gray-900 dark:text-white">${escapeHtml(opt.title)}</div>
+                    <div class="text-xs text-gray-500 dark:text-gray-400 mt-1 leading-relaxed">${escapeHtml(opt.desc)}</div>
+                </button>
+            `;
+        }).join('');
+    }
+
+    window.selectFidgetAnswer = function (key, value) {
+        answers[key] = value;
+        if (currentStep < QUESTIONS.length - 1) {
+            currentStep += 1;
+            renderQuizStep();
+        } else {
+            showFidgetResults();
+        }
+    };
+
+    window.prevFidgetQuestion = function () {
+        if (currentStep > 0) {
+            currentStep -= 1;
+            renderQuizStep();
+        }
+    };
+
+    window.resetFidgetQuiz = function () {
+        currentStep = 0;
+        Object.keys(answers).forEach(k => delete answers[k]);
+        renderQuizStep();
+    };
+
+    function buildProfileCopy() {
+        const tLabel = TYPE_LABELS[answers.fidget_type] || 'Fidget 3D';
+        const nLabel = NOISE_LABELS[answers.noise_level] || '';
+        const goalDesc = {
+            concentration: 'pensados para mantener el enfoque mientras trabajas o estudias',
+            stress: 'ideales para descargar tensión con un movimiento fluido',
+            gift: 'llamativos y originales para regalar o coleccionar',
+        }[answers.focus_goal] || 'adaptados a tu estilo';
+        return {
+            title: `${tLabel} · ${nLabel}`,
+            desc: `Hemos priorizado modelos ${goalDesc}, ajustados a tu preferencia de uso y nivel de sonido.`
+        };
+    }
+
+    function scoreProduct(p) {
+        let score = 0;
+        if (p.fidget_type === answers.fidget_type) score += 4;
+        if (p.noise_level === answers.noise_level) score += 3;
+        else if (answers.noise_level === 'soft' && p.noise_level === 'silent') score += 1;
+        if (p.use_case === answers.use_case || p.use_case === 'both' || answers.use_case === 'both') score += 2;
+        if (p.focus_goal === answers.focus_goal) score += 2;
+        return score;
+    }
+
+    function renderProductCardHtml(p, badgeText) {
+        const imgHtml = p.image_url
+            ? `<img src="${escapeHtml(p.image_url)}" alt="${escapeHtml(p.title)}" class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300">`
+            : `<div class="w-full h-full flex items-center justify-center text-4xl text-gray-300 dark:text-gray-600">🌀</div>`;
+        const priceHtml = p.is_on_sale
+            ? `<span class="text-lg font-black text-red-600 dark:text-red-400">€${p.price.toFixed(2)}</span> <span class="text-xs text-gray-400 line-through">€${p.original_price.toFixed(2)}</span>`
+            : `<span class="text-lg font-black text-gray-900 dark:text-white">€${p.price.toFixed(2)}</span>`;
+
+        return `
+            <div class="group bg-white/90 dark:bg-dark/90 rounded-2xl border border-gray-200/80 dark:border-gray-800 overflow-hidden shadow-sm hover:shadow-xl transition-all flex flex-col">
+                <a href="${escapeHtml(p.url)}" class="relative aspect-square bg-gradient-to-b from-gray-50 to-gray-100 dark:from-slate-800/50 dark:to-slate-900/60 p-3 block overflow-hidden">
+                    ${badgeText ? `<span class="absolute top-2.5 left-2.5 z-10 px-2.5 py-1 rounded-full text-[10px] font-black bg-violet-600 text-white shadow">${escapeHtml(badgeText)}</span>` : ''}
+                    ${imgHtml}
+                </a>
+                <div class="p-4 flex-1 flex flex-col justify-between gap-3">
+                    <div>
+                        <div class="flex flex-wrap gap-1.5 mb-2">
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">${NOISE_LABELS[p.noise_level] || ''}</span>
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary">${USE_LABELS[p.use_case] || ''}</span>
+                        </div>
+                        <a href="${escapeHtml(p.url)}" class="font-black text-sm text-gray-900 dark:text-white hover:text-primary transition line-clamp-2">${escapeHtml(p.title)}</a>
+                        ${p.description ? `<p class="text-xs text-gray-500 dark:text-gray-400 mt-1 line-clamp-2">${escapeHtml(p.description)}</p>` : ''}
+                    </div>
+                    <div class="pt-2 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between gap-2">
+                        <div>${priceHtml}</div>
+                        <a href="${escapeHtml(p.url)}"
+                            class="px-3 py-1.5 rounded-xl bg-primary hover:bg-secondary text-white text-xs font-black transition shadow-xs">
+                            Ver modelo →
+                        </a>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    function showFidgetResults() {
+        document.getElementById('fq-question-container').classList.add('hidden');
+        document.getElementById('fq-result-container').classList.remove('hidden');
+        document.getElementById('fq-step-label').textContent = '¡Resultado listo!';
+        document.getElementById('fq-progress-bar').style.width = '100%';
+        document.getElementById('fq-reset-top-btn').classList.remove('hidden');
+
+        const profile = buildProfileCopy();
+        document.getElementById('fq-result-profile-title').textContent = profile.title;
+        document.getElementById('fq-result-profile-desc').textContent = profile.desc;
+
+        const grid = document.getElementById('fq-recommendations-grid');
+        if (fidgetProducts.length === 0) {
+            grid.innerHTML = `
+                <div class="md:col-span-3 p-6 rounded-2xl bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 text-center space-y-3">
+                    <p class="text-sm font-bold text-gray-800 dark:text-gray-200">Aún no hay fidgets etiquetados en el catálogo, pero podemos fabricarte este perfil al momento.</p>
+                    <a href="{% url 'custom_order' %}" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-primary text-white text-xs font-black hover:bg-secondary transition">
+                        ✨ Encargar ${escapeHtml(profile.title)}
+                    </a>
+                </div>
+            `;
+            return;
+        }
+
+        const ranked = fidgetProducts
+            .map(p => ({ p, score: scoreProduct(p) }))
+            .sort((a, b) => b.score - a.score)
+            .slice(0, 3);
+
+        grid.innerHTML = ranked.map((entry, idx) => {
+            const pct = Math.min(99, Math.max(65, Math.round((entry.score / 11) * 100)));
+            const badge = idx === 0 ? `🏆 #1 · ${pct}% afín` : `${pct}% afín`;
+            return renderProductCardHtml(entry.p, badge);
+        }).join('');
+    }
+
+    let currentCatalogFilter = 'all';
+    window.setFidgetCatalogFilter = function (filter) {
+        currentCatalogFilter = filter;
+        document.querySelectorAll('.fc-pill').forEach(btn => {
+            const active = btn.getAttribute('data-filter') === filter;
+            btn.className = active
+                ? 'fc-pill px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer bg-primary text-white shadow-sm'
+                : 'fc-pill px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer bg-white dark:bg-dark border border-gray-200 dark:border-gray-800 text-gray-700 dark:text-gray-300 hover:border-primary';
+        });
+        renderCatalogGrid();
+    };
+
+    function renderCatalogGrid() {
+        const grid = document.getElementById('fc-products-grid');
+        const empty = document.getElementById('fc-products-empty');
+        const filtered = fidgetProducts.filter(p => {
+            if (currentCatalogFilter === 'all') return true;
+            if (currentCatalogFilter === 'silent') return p.noise_level === 'silent';
+            if (currentCatalogFilter === 'loud') return p.noise_level === 'loud' || p.fidget_type === 'clicker';
+            if (currentCatalogFilter === 'pocket') return p.use_case === 'pocket' || p.use_case === 'both';
+            if (currentCatalogFilter === 'passthrough') return p.fidget_type === 'passthrough' || p.fidget_type === 'articulated';
+            return true;
+        });
+
+        if (filtered.length === 0) {
+            grid.innerHTML = '';
+            empty.classList.remove('hidden');
+            return;
+        }
+        empty.classList.add('hidden');
+        grid.innerHTML = filtered.map(p => renderProductCardHtml(p, '')).join('');
+    }
+
+    renderQuizStep();
+    renderCatalogGrid();
+})();
+</script>
+{% endblock %}

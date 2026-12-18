@@ -137,7 +137,7 @@ class ProductFromCalcForm(forms.ModelForm):
 
     class Meta:
         model = Product
-        fields = ['title', 'is_pack', 'categories', 'new_category', 'description', 'price', 'is_on_sale', 'sale_price', 'is_active', 'weight_grams', 'print_time_hours', 'print_time_minutes', 'extra_costs', 'dimensions', 'makerworld_url', 'wallapop_ad_title', 'wallapop_ad_text', 'vinted_ad_title', 'vinted_ad_text', 'main_image', 'model_file']
+        fields = ['title', 'is_pack', 'categories', 'new_category', 'description', 'price', 'is_on_sale', 'sale_price', 'is_active', 'weight_grams', 'print_time_hours', 'print_time_minutes', 'extra_costs', 'dimensions', 'makerworld_url', 'wallapop_ad_title', 'wallapop_ad_text', 'vinted_ad_title', 'vinted_ad_text', 'fidget_type', 'fidget_noise_level', 'fidget_use_case', 'fidget_focus_goal', 'main_image', 'model_file']
         widgets = {
             'title': forms.TextInput(attrs={'class': _FIELD_INPUT_CLS}),
             'is_pack': forms.CheckboxInput(attrs={'class': 'hidden', 'id': 'id_is_pack'}),
@@ -168,6 +168,10 @@ class ProductFromCalcForm(forms.ModelForm):
                 'required': False,
                 'placeholder': 'Título del anuncio en Vinted...'
             }),
+            'fidget_type': forms.Select(attrs={'class': _FIELD_INPUT_CLS, 'required': False}),
+            'fidget_noise_level': forms.Select(attrs={'class': _FIELD_INPUT_CLS, 'required': False}),
+            'fidget_use_case': forms.Select(attrs={'class': _FIELD_INPUT_CLS, 'required': False}),
+            'fidget_focus_goal': forms.Select(attrs={'class': _FIELD_INPUT_CLS, 'required': False}),
             'vinted_ad_text': forms.Textarea(attrs={
                 'class': _FIELD_TEXTAREA_CLS,
                 'rows': 4,

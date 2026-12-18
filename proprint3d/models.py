@@ -270,6 +270,34 @@ class Product(models.Model):
     wallapop_ad_text = models.TextField(blank=True, default='', help_text="Texto del anuncio para Wallapop (uso interno)")
     vinted_ad_title = models.CharField(max_length=200, blank=True, default='', help_text="Título del anuncio para Vinted (uso interno)")
     vinted_ad_text = models.TextField(blank=True, default='', help_text="Texto del anuncio para Vinted (uso interno)")
+
+    # Metadatos especializados para sección/recomendador de Fidget Toys (opcionales)
+    FIDGET_TYPE_CHOICES = [
+        ('clicker', 'Clicker (tipo teclado mecánico)'),
+        ('slider', 'Slider / Deslizante / Infinito'),
+        ('gear_spinner', 'Engranajes / Spinner'),
+        ('articulated', 'Articulado / Flexi'),
+        ('passthrough', 'Passthrough / Espiral hipnótica'),
+    ]
+    FIDGET_NOISE_CHOICES = [
+        ('silent', 'Silencioso (cero ruido)'),
+        ('soft', 'Suave (susurro / roce leve)'),
+        ('loud', 'Clicky (sonoro / ASMR)'),
+    ]
+    FIDGET_USE_CASE_CHOICES = [
+        ('desk', 'Escritorio / Casa'),
+        ('pocket', 'Bolsillo / Portátil'),
+        ('both', 'Ambos (escritorio y bolsillo)'),
+    ]
+    FIDGET_FOCUS_GOAL_CHOICES = [
+        ('concentration', 'Concentración / Estudio / Trabajo'),
+        ('stress', 'Aliviar estrés / Ansiedad'),
+        ('gift', 'Regalo / Colección curiosa'),
+    ]
+    fidget_type = models.CharField(max_length=30, choices=FIDGET_TYPE_CHOICES, blank=True, default='')
+    fidget_noise_level = models.CharField(max_length=20, choices=FIDGET_NOISE_CHOICES, blank=True, default='')
+    fidget_use_case = models.CharField(max_length=20, choices=FIDGET_USE_CASE_CHOICES, blank=True, default='')
+    fidget_focus_goal = models.CharField(max_length=20, choices=FIDGET_FOCUS_GOAL_CHOICES, blank=True, default='')
     
     # Archivo 3D privado (STL, 3MF, STEP, etc) accesible solo por administradores
     model_file = models.FileField(

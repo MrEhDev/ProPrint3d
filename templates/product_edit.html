@@ -306,6 +306,32 @@
                 </script>
             </div>
 
+            <!-- Atributos para el Recomendador de Fidget Toys (Opcional) -->
+            <details class="p-4 rounded-xl bg-violet-50/50 dark:bg-violet-950/20 border border-violet-200/80 dark:border-violet-800/50" {% if product.fidget_type or product.fidget_noise_level or product.fidget_use_case or product.fidget_focus_goal %}open{% endif %}>
+                <summary class="text-xs font-black text-violet-800 dark:text-violet-300 uppercase tracking-wider flex items-center justify-between gap-2 cursor-pointer select-none">
+                    <span class="flex items-center gap-1.5"><span>🌀</span> Atributos Fidget Toy (Recomendador)</span>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-100 dark:bg-violet-900/50 text-violet-700 dark:text-violet-300">Opcional</span>
+                </summary>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">Tipo / Sensación</label>
+                        {{ form.fidget_type }}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">Nivel de ruido</label>
+                        {{ form.fidget_noise_level }}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">Uso principal</label>
+                        {{ form.fidget_use_case }}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">Objetivo</label>
+                        {{ form.fidget_focus_goal }}
+                    </div>
+                </div>
+            </details>
+
             {% if product.catalog_status == 'pending' %}
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-6">
                 <button type="submit" id="btn-save-product-edit" class="w-full bg-gray-200 dark:bg-gray-800 hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-900 dark:text-white font-bold py-3 px-4 rounded-xl transition-all shadow cursor-pointer">
