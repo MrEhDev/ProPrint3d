@@ -7967,7 +7967,14 @@
                     allOrdersData[orderId].shippingLabelUrl = '';
                     allOrdersData[orderId].shippingLabelName = '';
                     allOrdersData[orderId].shippingLabelIsPdf = false;
-        });
+                }
+                syncShippingLabelUi(mode, allOrdersData[orderId]);
+            } else {
+                alert('Error eliminando etiqueta: ' + (data.error || ''));
+            }
+        } catch (err) {
+            alert('Error de conexión al eliminar la etiqueta.');
+        }
     }
 
     // Búsqueda y autocompletado interactivo de Clientes Habituales
